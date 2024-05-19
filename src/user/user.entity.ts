@@ -36,4 +36,14 @@ export class UserEntity {
         }
     )
     userType: UserType;
+
+
+
+    @Column({ nullable: true })
+    resetTokenPassword: string;
+
+    @Column({ type: 'timestamp', nullable: true })
+    resetTokenExpirationPassword: Date;
+
+
 }

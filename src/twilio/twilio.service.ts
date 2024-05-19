@@ -1,28 +1,31 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService as NestConfigService } from '@nestjs/config';
 import { OtpDto } from 'src/auth/dto/otp.dto';
 import { RedisService } from 'src/redis/redis.service';
+import * as dotenv from 'dotenv';
+dotenv.config();
 var https = require('follow-redirects').https;
 var fs = require('fs');
-// 'Authorization': 'App deeb8bd9d5ff98077d7ab75b0bb45a11-1120781a-8a01-460d-a722-3dd7d00eb5c1',
+// 'Authorization': this.apiKey,
 
 
 @Injectable()
 export class TwilioService {
     private readonly baseUrl = 'https://api.infobip.com';
-    private readonly apiKey = 'Your_API_Key';  // It's better to store this in environment variables
-
-    constructor(private _redisService: RedisService) { }
+    private apiKey: string = this._configService.get<string>('InfoBip_API_Key');
+  
+    
+    
+    constructor(private _redisService: RedisService,private _configService: NestConfigService) {}
+    
 
     async create2FA(phoneNumber: string): Promise<any> {
-        var https = require('follow-redirects').https;
-        var fs = require('fs');
-
-        var options = {
+        var options = { 
             'method': 'POST',
             'hostname': 'y3le21.api.infobip.com',
             'path': '/2fa/2/applications',
             'headers': {
-                'Authorization': 'App deeb8bd9d5ff98077d7ab75b0bb45a11-1120781a-8a01-460d-a722-3dd7d00eb5c1',
+                'Authorization': this.apiKey,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -71,16 +74,12 @@ export class TwilioService {
 
     async setUpMessage(appId: string, phoneNumber: string) {
 
-
-        var https = require('follow-redirects').https;
-        var fs = require('fs');
-
         var options = {
             'method': 'POST',
             'hostname': 'y3le21.api.infobip.com',
             'path': `/2fa/2/applications/${appId}/messages`,
             'headers': {
-                'Authorization': 'App deeb8bd9d5ff98077d7ab75b0bb45a11-1120781a-8a01-460d-a722-3dd7d00eb5c1',
+                'Authorization': this.apiKey,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -120,15 +119,14 @@ export class TwilioService {
     }
 
     async sendOtp(applicationId: string, messageId: string, phoneNumber: string) {
-        var https = require('follow-redirects').https;
-        var fs = require('fs');
+
 
         var options = {
             'method': 'POST',
             'hostname': 'y3le21.api.infobip.com',
             'path': '/2fa/2/pin',
             'headers': {
-                'Authorization': 'App deeb8bd9d5ff98077d7ab75b0bb45a11-1120781a-8a01-460d-a722-3dd7d00eb5c1',
+                'Authorization': this.apiKey,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -171,9 +169,10 @@ export class TwilioService {
 
     async verifyOtp(otpDto: OtpDto) {
         let phoneNumberWithCountryCode = `${otpDto.countryCode}${otpDto.phoneNumber}`;
+        console.log('phoneNumberWithCountryCode: ' + phoneNumberWithCountryCode);
+        
 
-        var https = require('follow-redirects').https;
-        var fs = require('fs');
+     
 
 
         const pinCode = await this._redisService.getKey(phoneNumberWithCountryCode);
@@ -188,7 +187,7 @@ export class TwilioService {
             'hostname': 'y3le21.api.infobip.com',
             'path': `/2fa/2/pin/${pinCode}/verify`,
             'headers': {
-                'Authorization': 'App deeb8bd9d5ff98077d7ab75b0bb45a11-1120781a-8a01-460d-a722-3dd7d00eb5c1',
+                'Authorization': this.apiKey,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },

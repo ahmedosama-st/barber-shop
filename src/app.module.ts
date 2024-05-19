@@ -9,20 +9,21 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TwilioService } from './twilio/twilio.service';
 import { TwilioModule } from './twilio/twilio.module';
 import { RedisModule } from './redis/redis.module';
+import { ConfigModule } from '@nestjs/config';
 
 
 @Module({
-  imports: [ TypeOrmModule.forRoot({
+  imports: [ConfigModule.forRoot({isGlobal: true}),TypeOrmModule.forRoot({
     type: 'postgres',
     host: 'localhost',
     port: 5432,
     username: 'postgres',
     password: 'Mm121212',
-    database: 'postgres',
+    database: process.env.DB_USERNAME,
     entities: [__dirname + '/**/*.entity{.ts,.js}'],
     synchronize: true, // set to false in production
-  }),AuthModule, UserModule, TwilioModule, RedisModule],
+  }), AuthModule, UserModule, TwilioModule, RedisModule],
   controllers: [AppController, UserController],
   providers: [AppService, UserService, TwilioService],
 })
-export class AppModule {}
+export class AppModule { }
