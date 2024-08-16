@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { UserType } from 'src/user/user-type.enum';
 
 export class SignupDto {
@@ -23,6 +23,15 @@ export class SignupDto {
     @IsNotEmpty()
     userName: string;
 
+    @IsOptional()
+    personalImage?: string;
+
+    @IsOptional()
+    bucketName?: string;
+
     @IsNotEmpty()
     userType: UserType;
+
+
+
 }

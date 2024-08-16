@@ -13,6 +13,7 @@ import { SignInDto } from './dto/sign-in.dto';
 import { v4 as uuid } from 'uuid';
 import { ForgetPasswordDto } from './dto/forget-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { MinIoService } from 'src/minio/minio.service';
 
 
 
@@ -21,11 +22,14 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 export class AuthService {
 
 
-    constructor(@InjectRepository(UserEntity) private _userRepository: Repository<UserEntity>, private jwtService: JwtService, private _twilioService: TwilioService, private _redisService: RedisService) { }
+    constructor(@InjectRepository(UserEntity) private _userRepository: Repository<UserEntity>, private jwtService: JwtService, private _twilioService: TwilioService, private _redisService: RedisService,private _minIoService:MinIoService) { }
 
 
 
-    async signUp(signupDto: SignupDto): Promise<{ user: User; message: string }> {
+    async signUp(signupDto: SignupDto, file: Express.Multer.File): Promise<{ user: User; message: string }> {
+
+        console.log('file', file);
+        
         let phoneNumberWithCountryCode = `${signupDto.countryCode}${signupDto.phoneNumber}`;
 
         console.log('signupDto', signupDto);
@@ -55,6 +59,11 @@ export class AuthService {
                 }
 
             }
+        }
+
+        if(file) {
+            this._minIoService.uploadFile(signupDto.bucketName,file)
+
         }
 
         const hashedPassword = await bcrypt.hash(signupDto.password, 10);

@@ -10,10 +10,12 @@ import { TwilioService } from './twilio/twilio.service';
 import { TwilioModule } from './twilio/twilio.module';
 import { RedisModule } from './redis/redis.module';
 import { ConfigModule } from '@nestjs/config';
+import { ShopModule } from './shop/shop.module';
+import { MinIoModule } from './minio/minio.module';
 
 
 @Module({
-  imports: [ConfigModule.forRoot({isGlobal: true}),TypeOrmModule.forRoot({
+  imports: [ConfigModule.forRoot({ isGlobal: true }), TypeOrmModule.forRoot({
     type: 'postgres',
     host: 'localhost',
     port: 5432,
@@ -22,7 +24,7 @@ import { ConfigModule } from '@nestjs/config';
     database: process.env.DB_USERNAME,
     entities: [__dirname + '/**/*.entity{.ts,.js}'],
     synchronize: true, // set to false in production
-  }), AuthModule, UserModule, TwilioModule, RedisModule],
+  }), AuthModule, UserModule, TwilioModule, RedisModule, ShopModule, MinIoModule],
   controllers: [AppController, UserController],
   providers: [AppService, UserService, TwilioService],
 })

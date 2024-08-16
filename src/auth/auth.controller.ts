@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Post, UploadedFile, UseInterceptors, UsePipes, ValidationPipe } from '@nestjs/common';
 import { SignupDto } from './dto/signup.dto';
 import { User } from 'src/user/user.dto';
 import { AuthService } from './auth.service';
@@ -6,6 +6,7 @@ import { OtpDto } from './dto/otp.dto';
 import { SignInDto } from './dto/sign-in.dto';
 import { ForgetPasswordDto } from './dto/forget-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('auth')
 @UsePipes(ValidationPipe)
@@ -15,8 +16,9 @@ export class AuthController {
 
 
     @Post('sign-up')
-    async signUp(@Body() signupDto: SignupDto): Promise<{ user: User; message: string }> {
-        return await this._authService.signUp(signupDto);
+    @UseInterceptors(FileInterceptor('file'))
+    async signUp(@Body() signupDto: SignupDto , @UploadedFile() file: Express.Multer.File): Promise<{ user: User; message: string }> {
+        return await this._authService.signUp(signupDto, file);
     }
 
 
