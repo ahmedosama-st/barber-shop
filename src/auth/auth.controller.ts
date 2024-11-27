@@ -33,6 +33,7 @@ export class AuthController {
     }
 
     @Post('forget-password-verify-otp')
+
     async verifyPasswordResetOtp(@Body() otpDto: OtpDto): Promise<string> {
         return await this._authService.verifyPasswordResetOtp(otpDto);
     }

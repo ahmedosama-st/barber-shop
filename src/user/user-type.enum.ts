@@ -1,7 +1,8 @@
 export enum UserType {
     SuperAdmin = 'SuperAdmin',
-    Admin = 'Admin',
+    Owner = 'Owner',
     Customer = 'Customer',
-    TailorAdmin = 'TailorAdmin',
-    Tailor = 'Tailor',
-  }
+    BarberManager = 'BarberManager',
+    Barber = 'Barber',
+
+}

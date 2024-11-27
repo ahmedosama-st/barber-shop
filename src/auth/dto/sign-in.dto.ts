@@ -5,7 +5,12 @@ export class SignInDto {
     @IsNotEmpty()
     @MinLength(9)
     @MaxLength(9)
-    phoneNumber: string;
+    @IsOptional()
+    phoneNumber?: string;
+
+    @IsEmail()
+    @IsOptional()
+    email?: string;
 
     @IsNotEmpty()
     @MinLength(6)
@@ -14,5 +19,6 @@ export class SignInDto {
     @IsNotEmpty()
     @MinLength(1)
     @MaxLength(5)
+    @IsOptional()
     countryCode: string;
 }

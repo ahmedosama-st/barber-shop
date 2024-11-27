@@ -28,11 +28,9 @@ export class AuthService {
 
     async signUp(signupDto: SignupDto, file: Express.Multer.File): Promise<{ user: User; message: string }> {
 
-        console.log('file', file);
         
         let phoneNumberWithCountryCode = `${signupDto.countryCode}${signupDto.phoneNumber}`;
 
-        console.log('signupDto', signupDto);
 
         let findUser = await this._userRepository.findOne({
             where: [
@@ -41,24 +39,25 @@ export class AuthService {
             ]
         });
 
-        console.log('findUser', findUser);
 
         if (findUser) {
 
             if (findUser.isActive == false) {
                 await this._twilioService.create2FA(phoneNumberWithCountryCode);
+                let { password, ...resultUser } = findUser; // Exclude password from the response object
+
                 return {
-                    user: findUser,
+                    user: resultUser,
                     message: 'Please verify your account'
                 };
             } else {
-                if (findUser.phoneNumber == signupDto.phoneNumber) {
+                if (findUser.phoneNumber == signupDto.phoneNumber) { 
                     throw new ConflictException('Phone number already exists');
                 } else {
                     throw new ConflictException('User with this email already exists');
                 }
 
-            }
+            } 
         }
 
         if(file) {
@@ -76,7 +75,9 @@ export class AuthService {
         await this._userRepository.save(newUser);
         await this._twilioService.create2FA(phoneNumberWithCountryCode);
 
-        const { password, ...resultUser } = newUser; // Exclude password from the response object
+        let { password, ...resultUser } = newUser; // Exclude password from the response object
+
+        
 
 
 
@@ -88,14 +89,15 @@ export class AuthService {
 
 
     async signIn(signInDto: SignInDto): Promise<{ token: string }> {
-        const { password, phoneNumber } = signInDto;
+        const { password, phoneNumber, email } = signInDto;
         let findUser = await this._userRepository.findOne({
             where: [
                 { phoneNumber: phoneNumber },
+                { email: email }
             ]
         });
         if (!findUser) {
-            throw new ConflictException('User with this phone number does not exist');
+            throw new ConflictException('User with this phone number or email does not exist');
         }
 
         if (await bcrypt.compare(password, findUser.password)) {

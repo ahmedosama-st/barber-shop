@@ -8,7 +8,7 @@ import { ParamDto } from './dto/param.dto';
 
 
 @Controller('shop')
-@UsePipes(ValidationPipe)
+// @UsePipes(ValidationPipe)
 export class ShopController {
 
     constructor(private ShopService: ShopService) { }
