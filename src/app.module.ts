@@ -5,6 +5,9 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ShopModule } from './modules/shop/shop.module';
 import { UserModule } from './modules/user/user.module';
 import { SharedModule } from './modules/shared/shared.module';
+import { APP_GUARD } from '@nestjs/core';
+import { AccessTokenGuard } from './guards/accessToken.guard';
+import { RoleGuard } from './guards/roles.guard';
 
 @Module({
   imports: [
@@ -30,6 +33,15 @@ import { SharedModule } from './modules/shared/shared.module';
     SharedModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AccessTokenGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RoleGuard,
+    },
+  ],
 })
 export class AppModule {}

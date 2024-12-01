@@ -5,7 +5,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { Roles } from '../../../constants/roles-enum';
+import { Roles } from '../../../constants/roles.enum';
 
 export class SignupDto {
   @IsEmail()

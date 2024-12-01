@@ -7,13 +7,13 @@ export class MinIoService {
   private minioClient: Minio.Client;
 
   constructor(private readonly configService: ConfigService) {
-    this.minioClient = new Minio.Client({
-      endPoint: this.configService.get<string>('MINIO_ENDPOINT'),
-      port: parseInt(this.configService.get<string>('MINIO_PORT')),
-      useSSL: false,
-      accessKey: this.configService.get<string>('MINIO_ACCESS_KEY'),
-      secretKey: this.configService.get<string>('MINIO_SECRET_KEY'),
-    });
+    // this.minioClient = new Minio.Client({
+    //   endPoint: this.configService.get<string>('MINIO_ENDPOINT'),
+    //   port: parseInt(this.configService.get<string>('MINIO_PORT')),
+    //   useSSL: false,
+    //   accessKey: this.configService.get<string>('MINIO_ACCESS_KEY'),
+    //   secretKey: this.configService.get<string>('MINIO_SECRET_KEY'),
+    // });
   }
 
   async uploadFile(

@@ -1,4 +1,3 @@
-import { Infobip } from '@infobip-api/sdk';
 import {
   BadRequestException,
   ConflictException,
@@ -24,7 +23,7 @@ export class AuthService {
   constructor(
     @Inject(forwardRef(() => UserService))
     private readonly _userService: UserService,
-    @Inject(Infobip)
+    @Inject(InfobipService)
     private readonly _infobipService: InfobipService,
     @Inject(MinIoService)
     private readonly _minIoService: MinIoService,
@@ -51,7 +50,6 @@ export class AuthService {
           findUser.id,
         );
         delete findUser.password;
-
         return {
           user: findUser,
           message: 'Please verify your account',
