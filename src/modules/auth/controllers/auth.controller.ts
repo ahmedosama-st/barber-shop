@@ -55,6 +55,7 @@ export class AuthController {
     return await this.service.resetPassword(resetPasswordDto);
   }
 
+  @Public()
   @Post('verify-otp')
   async verifyOtp(@Body() otpDto: OtpDto): Promise<{ message: string }> {
     return await this.service.verifyOtp(otpDto);
