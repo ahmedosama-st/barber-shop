@@ -1,28 +1,47 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { AuthModule } from './auth/auth.module';
-import { UserController } from './user/user.controller';
-import { UserService } from './user/user.service';
-import { UserModule } from './user/user.module';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { TwilioService } from './twilio/twilio.service';
-import { TwilioModule } from './twilio/twilio.module';
-import { RedisModule } from './redis/redis.module';
-
+import { AuthModule } from './modules/auth/auth.module';
+import { ShopModule } from './modules/shop/shop.module';
+import { UserModule } from './modules/user/user.module';
+import { SharedModule } from './modules/shared/shared.module';
+import { APP_GUARD } from '@nestjs/core';
+import { AccessTokenGuard } from './guards/accessToken.guard';
+import { RoleGuard } from './guards/roles.guard';
 
 @Module({
-  imports: [ TypeOrmModule.forRoot({
-    type: 'postgres',
-    host: 'localhost',
-    port: 5432,
-    username: 'postgres',
-    password: 'Mm121212',
-    database: 'postgres',
-    entities: [__dirname + '/**/*.entity{.ts,.js}'],
-    synchronize: true, // set to false in production
-  }),AuthModule, UserModule, TwilioModule, RedisModule],
-  controllers: [AppController, UserController],
-  providers: [AppService, UserService, TwilioService],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: process.env.POSTGRES_HOST,
+      port: Number(process.env.POSTGRES_PORT || 5432),
+      username: process.env.POSTGRES_USER,
+      password: process.env.POSTGRES_PASSWORD,
+      database: process.env.POSTGRES_DATABASE,
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
+      migrationsRun: true,
+      migrationsTableName: 'migrations',
+      synchronize: false, // set to false in production
+      autoLoadEntities: true,
+      keepConnectionAlive: true,
+      logging: process.env.POSTGRES_DEBUG == 'true',
+    }),
+    AuthModule,
+    UserModule,
+    ShopModule,
+    SharedModule,
+  ],
+  controllers: [],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AccessTokenGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RoleGuard,
+    },
+  ],
 })
 export class AppModule {}
