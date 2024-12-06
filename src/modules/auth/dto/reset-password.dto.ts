@@ -1,15 +1,18 @@
-import { IsNotEmpty, MaxLength, MinLength } from "class-validator";
+import { ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty } from 'class-validator';
 
 export class ResetPasswordDto {
+  @ApiProperty({
+    description: 'Token sent to email',
+    example: 'TokenGenerated',
+  })
+  @IsNotEmpty()
+  token: string;
 
-
-
-    @IsNotEmpty()
-    token: string;
-
-
-    @IsNotEmpty()
-    password: string;
-
-
+  @ApiProperty({
+    description: 'New password',
+    example: 'password',
+  })
+  @IsNotEmpty()
+  password: string;
 }

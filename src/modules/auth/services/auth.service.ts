@@ -64,7 +64,7 @@ export class AuthService {
     }
 
     if (file) {
-      this._minIoService.uploadFile(signupDto.bucketName, file);
+      // this._minIoService.uploadFile(signupDto.bucketName, file);
     }
 
     const hashedPassword = await bcrypt.hash(signupDto.password, 10);
@@ -111,7 +111,7 @@ export class AuthService {
     }
   }
 
-  async verifyOtp(otpDto: OtpDto): Promise<{ message: string }> {
+  async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
     const user = await this._userService.repository.findOne({
       where: { phoneNumber: otpDto.phoneNumber },
     });
@@ -125,8 +125,17 @@ export class AuthService {
     }
     user.isActive = true;
     await this._userService.repository.save(user);
+    const payLoad = {
+      id: user.id,
+      email: user.email,
+      userType: user.userType,
+    };
     return {
       message: 'OTP verified successfully',
+      token: this.jwtService.sign(payLoad, {
+        secret: process.env.JWT_SECRET,
+        expiresIn: '1d',
+      }),
     };
   }
 
