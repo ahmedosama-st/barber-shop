@@ -17,7 +17,7 @@ import { Public } from 'src/decorators/public.decorator';
 import { ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Authentication')
-@Controller('api/auth')
+@Controller('auth')
 export class AuthController {
   constructor(private service: AuthService) {}
 

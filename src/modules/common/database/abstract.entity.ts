@@ -5,10 +5,13 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
-export abstract class AbstractEntity {
+import { UUID } from '@common/types/uuid.type';
+import { v4 } from 'uuid';
+
+export class AbstractEntity {
   @ApiProperty()
   @PrimaryGeneratedColumn('uuid')
-  id: string;
+  id: UUID;
 
   @ApiProperty()
   @CreateDateColumn({ name: 'created_at' })
@@ -21,4 +24,14 @@ export abstract class AbstractEntity {
   @ApiProperty()
   @DeleteDateColumn({ name: 'deleted_at', default: null })
   deletedAt?: Date;
+
+  constructor(partial?: Partial<AbstractEntity>) {
+    partial = {
+      id: v4() as UUID,
+      updatedAt: new Date(),
+      createdAt: new Date(),
+      ...partial,
+    };
+    Object.assign(this, partial);
+  }
 }

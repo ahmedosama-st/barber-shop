@@ -1,10 +1,11 @@
-import { AbstractEntity } from '../../../abstract/abstract.entity';
-import { Column, Entity, OneToMany } from 'typeorm';
-import { Service } from './service.entity';
+import { AbstractEntity } from '@common/database/abstract.entity';
+import { Column, Entity, Index, JoinTable, ManyToMany } from 'typeorm';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
 
-@Entity()
-export class Shop extends AbstractEntity {
+@Entity('shops')
+export class ShopEntity extends AbstractEntity {
   @Column()
+  @Index('shop_name_UNIQUE', { unique: true })
   name: string;
 
   @Column()
@@ -25,12 +26,13 @@ export class Shop extends AbstractEntity {
   @Column()
   description: string;
 
-  @OneToMany(() => Service, ({ shop }) => shop, { cascade: true })
-  services: Service[];
-
   @Column({ nullable: true })
   mobileNumber: string;
 
   @Column({ nullable: true })
   workingHours: string;
+
+  @ManyToMany(() => ServiceEntity, (service) => service.shops)
+  @JoinTable()
+  services: ServiceEntity[];
 }

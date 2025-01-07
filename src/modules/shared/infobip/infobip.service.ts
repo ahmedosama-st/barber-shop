@@ -7,18 +7,20 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { Cache } from 'cache-manager';
-import { User } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 import { config } from 'dotenv';
+
 config();
 
 @Injectable()
 export class InfobipService {
-  constructor(@Inject(CACHE_MANAGER) private readonly cacheManager: Cache) {}
   private readonly infobip = new Infobip({
     baseUrl: process.env.INFOBIP_BASE_URL,
     apiKey: process.env.INFOBIP_API_KEY,
     authType: AuthType.ApiKey,
   });
+
+  constructor(@Inject(CACHE_MANAGER) private readonly cacheManager: Cache) {}
 
   async sendOtp(phoneNumber: string, id: string): Promise<any> {
     // const otp = Math.floor(1000 + Math.random() * 9000);
@@ -59,7 +61,7 @@ export class InfobipService {
     }
   }
 
-  async verifyOtp(user: User, otp: string): Promise<boolean> {
+  async verifyOtp(user: UserEntity, otp: string): Promise<boolean> {
     const { countryCode, id } = user;
     const phoneNumber = countryCode + user?.phoneNumber;
     const cacheKey = `otp-${phoneNumber}-${id}`;
