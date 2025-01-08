@@ -2,12 +2,13 @@ import { config } from 'dotenv';
 import { ConfigService } from '@nestjs/config';
 
 config();
-export const jwtConstants = (configService: ConfigService) => ({
+const configService = new ConfigService();
+export const jwtConstants = ((configService: ConfigService) => ({
   secretAccess: configService.get<string>('JWT_SECRET'),
   secretRefresh: configService.get<string>('JWT_REFRESH_SECRET'),
   expiresInAccess: configService.get<number>('JWT_EXPIRES_IN'),
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
-});
+}))(configService);
 
 export const MOBILE_NUMBER_VALIDATOR = {
   pattern: /^(\+966)(5\d{8})$/,

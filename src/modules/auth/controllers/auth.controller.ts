@@ -10,8 +10,8 @@ import { UserDto } from '../../user/dto/user.dto';
 import { ForgetPasswordDto } from '../dto/forget-password.dto';
 import { OtpDto } from '../dto/otp.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
-import { SignInDto } from '../dto/sign-in.dto';
-import { SignupDto } from '../dto/signup.dto';
+import { UserLoginRequest } from '../requests/user-login-request';
+import { CreateUserRequest } from '../requests/create-user.request';
 import { AuthService } from '../services/auth.service';
 import { Public } from 'src/decorators/public.decorator';
 import { ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
@@ -27,19 +27,19 @@ export class AuthController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     description: 'User signup',
-    type: SignupDto,
+    type: CreateUserRequest,
   })
   async signUp(
-    @Body() signupDto: SignupDto,
+    @Body() signupDto: CreateUserRequest,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<{ user: UserDto; message: string }> {
     return await this.service.signUp(signupDto, file);
   }
   @Public()
   @Post('sign-in')
-  @ApiBody({ type: SignInDto, description: 'User sign-in details' })
+  @ApiBody({ type: UserLoginRequest, description: 'User sign-in details' })
   async signIn(
-    @Body() signInDto: SignInDto,
+    @Body() signInDto: UserLoginRequest,
   ): Promise<Promise<{ token: string }>> {
     return await this.service.signIn(signInDto);
   }

@@ -3,10 +3,11 @@ import { AuthService } from './services/auth.service';
 import { AuthController } from './controllers/auth.controller';
 import { UserModule } from '../user/user.module';
 import { SharedModule } from '../shared/shared.module';
-import { jwtConstants } from 'src/constants/jwt-secret';
 import { JwtModule } from '@nestjs/jwt';
 import { RefreshTokenStrategy } from './strategies/refreshToken.strategy';
 import { AccessTokenStrategy } from './strategies/accessToken.strategy';
+import { jwtConstants } from '@common/constants';
+import { CommonModule } from '@common/common.module';
 
 @Module({
   imports: [
@@ -14,8 +15,9 @@ import { AccessTokenStrategy } from './strategies/accessToken.strategy';
     SharedModule,
     JwtModule.register({
       secret: jwtConstants.secretAccess,
-      signOptions: { expiresIn: Number(jwtConstants.expiresInAccess) },
+      signOptions: { expiresIn: jwtConstants.expiresInAccess },
     }),
+    CommonModule,
   ],
   providers: [AuthService, RefreshTokenStrategy, AccessTokenStrategy],
   controllers: [AuthController],

@@ -1,8 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, MaxLength, MinLength } from 'class-validator';
-import { Roles } from '../../../constants/roles.enum';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { Roles } from '@common/enums/roles.enum';
+import { IntersectionType, PickType } from '@nestjs/mapped-types';
+import { UserDto } from '@modules/user/dto/user.dto';
 
-export class SignupDto {
+class CreateUserProp extends PickType(UserDto, [
+  'email',
+  'phoneNumber',
+  'username',
+  'countryCode',
+  'role',
+]) {}
+
+export class CreateUserRequest extends IntersectionType(
+  CreateUserProp,
+  UserDto,
+) {
   @ApiProperty({
     description: 'User email',
     example: 'johnDoe@gmail.com',
@@ -25,6 +46,8 @@ export class SignupDto {
   @IsNotEmpty()
   @MinLength(9)
   @MaxLength(9)
+  @IsString()
+  @Matches(/^(5\d{8})$/, { message: 'Invalid phone number' })
   phoneNumber: string;
 
   @ApiProperty({
@@ -41,7 +64,8 @@ export class SignupDto {
     example: 'John Doe',
   })
   @IsNotEmpty()
-  userName: string;
+  @IsString()
+  username: string;
 
   @ApiProperty({
     description: 'User type',
@@ -50,5 +74,6 @@ export class SignupDto {
     example: Roles.Customer,
   })
   @IsNotEmpty()
+  @IsEnum(Roles)
   userType: Roles;
 }

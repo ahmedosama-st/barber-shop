@@ -11,71 +11,55 @@ import { InfobipService } from '../../shared/infobip/infobip.service';
 import { MinIoService } from '../../shared/minio/minio.service';
 import { UserDto } from '../../user/dto/user.dto';
 import { UserService } from '../../user/services/user.service';
+import { UserLoginRequest } from '../requests/user-login-request';
+import { CreateUserRequest } from '../requests/create-user.request';
+import { LoggerService } from '@common/logger.service';
+import { jwtConstants } from '@common/constants';
+import { OtpDto } from '@modules/auth/dto/otp.dto';
+import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
+import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { v4 as uuid } from 'uuid';
-import { ForgetPasswordDto } from '../dto/forget-password.dto';
-import { OtpDto } from '../dto/otp.dto';
-import { ResetPasswordDto } from '../dto/reset-password.dto';
-import { SignInDto } from '../dto/sign-in.dto';
-import { SignupDto } from '../dto/signup.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(forwardRef(() => UserService))
-    private readonly _userService: UserService,
+    private readonly userService: UserService,
     @Inject(InfobipService)
     private readonly _infobipService: InfobipService,
     @Inject(MinIoService)
     private readonly _minIoService: MinIoService,
     private jwtService: JwtService,
+    private readonly logger: LoggerService,
   ) {}
 
   async signUp(
-    signupDto: SignupDto,
+    createUserRequest: CreateUserRequest,
     file: Express.Multer.File,
   ): Promise<{ user: UserDto; message: string }> {
-    const phoneNumberWithCountryCode = `${signupDto.countryCode}${signupDto.phoneNumber}`;
-
-    const findUser = await this._userService.repository.findOne({
-      where: [
-        { email: signupDto.email },
-        { phoneNumber: signupDto.phoneNumber },
-      ],
-    });
-
-    if (findUser) {
-      if (findUser.isActive == false) {
-        await this._infobipService.sendOtp(
-          phoneNumberWithCountryCode,
-          findUser.id,
-        );
-        delete findUser.password;
-        return {
-          user: findUser,
-          message: 'Please verify your account',
-        };
-      } else {
-        if (findUser.phoneNumber == signupDto.phoneNumber) {
-          throw new ConflictException('Phone number already exists');
-        } else {
-          throw new ConflictException('User with this email already exists');
-        }
-      }
-    }
+    const phoneNumberWithCountryCode = `${createUserRequest.countryCode}${createUserRequest.phoneNumber}`;
 
     if (file) {
       // this._minIoService.uploadFile(signupDto.bucketName, file);
     }
 
-    const hashedPassword = await bcrypt.hash(signupDto.password, 10);
-
-    const newUser = this._userService.repository.create({
-      ...signupDto,
-      password: hashedPassword,
+    const userExists = await this.userService.findOneBy({
+      where: [
+        { phoneNumber: createUserRequest.phoneNumber },
+        { email: createUserRequest.email },
+        { username: createUserRequest.username },
+      ],
     });
-    await this._userService.repository.save(newUser);
+
+    if (userExists) {
+      this.logger.error(
+        `User already exists ${JSON.stringify(createUserRequest)}`,
+      );
+      throw new ConflictException('User already exists');
+    }
+    const newUser = await this.userService.create(createUserRequest);
+
     await this._infobipService.sendOtp(phoneNumberWithCountryCode, newUser.id);
-    delete newUser.password;
 
     return {
       user: newUser,
@@ -83,27 +67,34 @@ export class AuthService {
     };
   }
 
-  async signIn(signInDto: SignInDto): Promise<{ token: string }> {
-    const { password, phoneNumber, email } = signInDto;
-    const findUser = await this._userService.repository.findOne({
-      where: [{ phoneNumber: phoneNumber }, { email: email }],
+  async signIn(signInDto: UserLoginRequest): Promise<{ token: string }> {
+    const { password, identifier } = signInDto;
+    const user = await this.userService.findOneBy({
+      where: [{ email: identifier }, { phoneNumber: identifier }],
     });
-    if (!findUser) {
+
+    if (!user) {
       throw new ConflictException(
         'User with this phone number or email does not exist',
       );
     }
 
-    if (await bcrypt.compare(password, findUser.password)) {
-      const payLoad = {
-        id: findUser.id,
-        email: findUser.email,
-        userType: findUser.role,
+    if (!user.isActive) {
+      throw new ConflictException(
+        'Account is not active please verify your phone number',
+      );
+    }
+
+    if (await bcrypt.compare(password, user.password)) {
+      const payload = {
+        id: user.id,
+        email: user.email,
+        userType: user.role,
       };
       return {
-        token: this.jwtService.sign(payLoad, {
-          secret: process.env.JWT_SECRET,
-          expiresIn: '1d',
+        token: this.jwtService.sign(payload, {
+          secret: jwtConstants.secretAccess,
+          expiresIn: jwtConstants.expiresInAccess,
         }),
       };
     } else {
@@ -112,19 +103,23 @@ export class AuthService {
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
-    const user = await this._userService.repository.findOne({
+    const user = await this.userService.findOneBy({
       where: { phoneNumber: otpDto.phoneNumber },
     });
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    const result = await this._infobipService.verifyOtp(user, otpDto.otp);
+    const verification = await this._infobipService.verifyOtp(user, otpDto.otp);
 
-    if (!result) {
+    if (!verification) {
       throw new ConflictException('Invalid OTP');
     }
-    user.isActive = true;
-    await this._userService.repository.save(user);
+
+    await this.userService.update({
+      id: user.id,
+      isActive: true,
+    });
+
     const payLoad = {
       id: user.id,
       email: user.email,
@@ -133,14 +128,14 @@ export class AuthService {
     return {
       message: 'OTP verified successfully',
       token: this.jwtService.sign(payLoad, {
-        secret: process.env.JWT_SECRET,
-        expiresIn: '1d',
+        secret: jwtConstants.secretAccess,
+        expiresIn: jwtConstants.expiresInAccess,
       }),
     };
   }
 
   async generatePasswordResetToken(phoneNumber: string): Promise<string> {
-    const user = await this._userService.repository.findOne({
+    const user = await this.userService.findOneBy({
       where: { phoneNumber },
     });
 
@@ -154,13 +149,14 @@ export class AuthService {
 
     user.resetTokenPassword = resetToken;
     user.resetTokenExpirationPassword = expiration;
-    await this._userService.repository.save(user);
+
+    await this.userService.update(user);
 
     return resetToken;
   }
 
   async forgetPassword(forgetPasswordDto: ForgetPasswordDto) {
-    const user = await this._userService.repository.findOne({
+    const user = await this.userService.findOneBy({
       where: { phoneNumber: forgetPasswordDto.phoneNumber },
     });
     if (!user) {
@@ -175,7 +171,7 @@ export class AuthService {
   }
 
   async verifyPasswordResetOtp(otpDto: OtpDto): Promise<string> {
-    const user = await this._userService.repository.findOne({
+    const user = await this.userService.findOneBy({
       where: { phoneNumber: otpDto.phoneNumber },
     });
     if (!user) {
@@ -188,7 +184,7 @@ export class AuthService {
     }
     user.resetTokenPassword = null;
     user.resetTokenExpirationPassword = null;
-    await this._userService.repository.save(user);
+    await this.userService.update(user);
 
     return this.jwtService.sign(
       {
@@ -205,16 +201,15 @@ export class AuthService {
       if (!decoded.otpVerified) {
         throw new ConflictException('OTP verification required.');
       }
-      const user = await this._userService.repository.findOne({
+      const user = await this.userService.findOneBy({
         where: { id: decoded.id },
       });
       if (!user) {
         throw new BadRequestException('User not found.');
       }
 
-      const hashedPassword = await bcrypt.hash(resetPasswordDto.password, 10);
-      user.password = hashedPassword;
-      await this._userService.repository.save(user);
+      user.password = await bcrypt.hash(resetPasswordDto.password, 10);
+      await this.userService.update(user);
       return 'Password reset successfully';
     } catch (error) {
       throw new ConflictException('Invalid or expired token.');

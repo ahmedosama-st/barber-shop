@@ -1,5 +1,5 @@
 import { Column, Entity } from 'typeorm';
-import { Roles } from '@/constants/roles.enum';
+import { Roles } from '@common/enums/roles.enum';
 import { AbstractEntity } from '@common/database/abstract.entity';
 
 @Entity('users')
