@@ -1,0 +1,351 @@
+openapi: 3.0.0
+paths:
+  /api/auth/sign-up:
+    post:
+      operationId: AuthController_signUp
+      parameters: []
+      requestBody:
+        required: true
+        description: User signup
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/SignupDto"
+      responses:
+        "201":
+          description: ""
+      tags: &a1
+        - Authentication
+  /api/auth/sign-in:
+    post:
+      operationId: AuthController_signIn
+      parameters: []
+      requestBody:
+        required: true
+        description: User sign-in details
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/auth/forget-password:
+    post:
+      operationId: AuthController_forgetPassword
+      parameters: []
+      requestBody:
+        required: true
+        description: Forgot password details
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgetPasswordDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/auth/forget-password-verify-otp:
+    post:
+      operationId: AuthController_verifyPasswordResetOtp
+      parameters: []
+      requestBody:
+        required: true
+        description: OTP for password reset
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/auth/reset-password:
+    post:
+      operationId: AuthController_resetPassword
+      parameters: []
+      requestBody:
+        required: true
+        description: Reset password details
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/auth/verify-otp:
+    post:
+      operationId: AuthController_verifyOtp
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/shop:
+    post:
+      operationId: ShopController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShopRequest"
+      responses:
+        "201":
+          description: ""
+      tags: &a2
+        - Shop
+    get:
+      operationId: ShopController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a2
+  /api/shop/{id}:
+    get:
+      operationId: ShopController_findById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a2
+    patch:
+      operationId: ShopController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShopRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a2
+    delete:
+      operationId: ShopController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a2
+info:
+  title: Naima API service API
+  description: Naima API service API endpoints
+  version: "1.0"
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    Roles:
+      type: string
+      enum:
+        - Admin
+        - Owner
+        - Customer
+        - Manger
+        - Barber
+    SignupDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+        userName:
+          type: string
+          description: User name
+          example: John Doe
+        userType:
+          description: User type
+          example: Customer
+          allOf:
+            - $ref: "#/components/schemas/Roles"
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
+        - userName
+        - userType
+    SignInDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
+        - phoneNumber
+        - password
+    ForgetPasswordDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552123221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
+        - phoneNumber
+        - countryCode
+    OtpDto:
+      type: object
+      properties:
+        otp:
+          type: string
+          description: OTP
+          example: "1234"
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
+        - otp
+        - phoneNumber
+        - countryCode
+    ResetPasswordDto:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Token sent to email
+          example: TokenGenerated
+        password:
+          type: string
+          description: New password
+          example: password
+      required:
+        - token
+        - password
+    CreateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Shop Name
+        description:
+          type: string
+          example: Description
+        mobile_number:
+          type: string
+          example: "+966501234567"
+        working_hours:
+          type: string
+          example: 10:00 AM - 10:00 PM
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: number
+          example: "3.9"
+        latitude:
+          type: number
+          example: "24.6192"
+        longitude:
+          type: number
+          example: "-78.3716"
+      required:
+        - name
+        - description
+        - mobile_number
+        - working_hours
+        - category
+        - rate
+        - latitude
+        - longitude
+    UpdateShopRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          example: Description
+        mobileNumber:
+          type: string
+          example: "+966501234567"
+        workingHours:
+          type: string
+          example: 10:00 AM - 10:00 PM
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: string
+          example: "3.9"
+        latitude:
+          type: number
+          example: "24.6192"
+        longitude:
+          type: number
+          example: "-78.3716"
+      required:
+        - description
+        - mobileNumber
+        - workingHours
+        - category
+        - rate
+        - latitude
+        - longitude

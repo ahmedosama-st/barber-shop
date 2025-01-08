@@ -1,11 +1,35 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
-import { setupSwagger } from 'setup-swagger';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as fs from 'fs';
+import * as dotenv from 'dotenv';
+import { stringify } from 'yaml';
+
+const { NODE_ENV } = process.env;
 
 async function bootstrap() {
+  dotenv.config();
   const app = await NestFactory.create(AppModule);
-  setupSwagger(app);
+
+  app.setGlobalPrefix('api');
+  app.enableVersioning({
+    type: VersioningType.URI,
+  });
+
+  if (NODE_ENV != 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('Naima API service API')
+      .setDescription('Naima API service API endpoints')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+
+    fs.writeFileSync('./naima-swagger-spec.yaml', stringify(document, {}));
+    SwaggerModule.setup('api', app, document);
+  }
   app.enableCors({
     origin: '*',
   });

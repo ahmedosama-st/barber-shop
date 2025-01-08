@@ -1,0 +1,50 @@
+import { config } from 'dotenv';
+import { ConfigService } from '@nestjs/config';
+
+config();
+export const jwtConstants = (configService: ConfigService) => ({
+  secretAccess: configService.get<string>('JWT_SECRET'),
+  secretRefresh: configService.get<string>('JWT_REFRESH_SECRET'),
+  expiresInAccess: configService.get<number>('JWT_EXPIRES_IN'),
+  expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
+});
+
+export const MOBILE_NUMBER_VALIDATOR = {
+  pattern: /^(\+966)(5\d{8})$/,
+  options: {
+    message:
+      'Invalid phone number, please make sure you follow the format (+9665XXXXXXXX)',
+  },
+};
+
+export const WORKING_HOURS_VALIDATOR = {
+  pattern:
+    /^(1[0-2]|0?[1-9]):[0-5][0-9] (AM|PM) - (1[0-2]|0?[1-9]):[0-5][0-9] (AM|PM)$/,
+  options: {
+    message:
+      'Invalid working hours, please make sure you follow the format (HH:MM AM/PM - HH:MM AM/PM)',
+  },
+};
+
+export const RATE_VALIDATOR = {
+  pattern: /^(?:[0-4]\.[0-9]|5\.0)$/,
+  options: {
+    message: 'Invalid rate, please make sure you follow the format (X.X)',
+  },
+};
+
+export const LATITUDE_VALIDATOR = {
+  pattern: /^[-+]?([1-8]?[0-9](\.\d+)?|90(\.0+)?)$/,
+  options: {
+    message:
+      'Invalid latitude, please make sure you follow the format (+/-XX.XXXX)',
+  },
+};
+
+export const LONGITUDE_VALIDATOR = {
+  pattern: /^[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/,
+  options: {
+    message:
+      'Invalid longitude, please make sure you follow the format (+/-XXX.XXXX)',
+  },
+};

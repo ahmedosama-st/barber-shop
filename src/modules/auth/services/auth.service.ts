@@ -98,7 +98,7 @@ export class AuthService {
       const payLoad = {
         id: findUser.id,
         email: findUser.email,
-        userType: findUser.userType,
+        userType: findUser.role,
       };
       return {
         token: this.jwtService.sign(payLoad, {
@@ -128,7 +128,7 @@ export class AuthService {
     const payLoad = {
       id: user.id,
       email: user.email,
-      userType: user.userType,
+      userType: user.role,
     };
     return {
       message: 'OTP verified successfully',

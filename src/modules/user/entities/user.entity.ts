@@ -1,14 +1,14 @@
-import { Entity, Column } from 'typeorm';
-import { Roles } from '../../../constants/roles.enum';
-import { AbstractEntity } from '../../../abstract/abstract.entity';
+import { Column, Entity } from 'typeorm';
+import { Roles } from '@/constants/roles.enum';
+import { AbstractEntity } from '@common/database/abstract.entity';
 
-@Entity()
-export class User extends AbstractEntity {
+@Entity('users')
+export class UserEntity extends AbstractEntity {
   @Column({ unique: true })
   email: string;
 
-  @Column({ nullable: true })
-  userName: string;
+  @Column({ nullable: true, unique: true })
+  username: string;
 
   @Column()
   password: string;
@@ -27,7 +27,7 @@ export class User extends AbstractEntity {
     enum: Roles,
     default: Roles.Customer,
   })
-  userType: Roles;
+  role: Roles;
 
   @Column({ nullable: true })
   resetTokenPassword: string;
