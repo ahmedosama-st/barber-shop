@@ -7,8 +7,8 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { Cache } from 'cache-manager';
-import { UserEntity } from '../../user/entities/user.entity';
 import { config } from 'dotenv';
+import { UserDto } from '@modules/user/dto/user.dto';
 
 config();
 
@@ -61,23 +61,26 @@ export class InfobipService {
     }
   }
 
-  async verifyOtp(user: UserEntity, otp: string): Promise<boolean> {
+  async verifyOtp(user: UserDto, otp: string): Promise<boolean> {
     const { countryCode, id } = user;
-    const phoneNumber = countryCode + user?.phoneNumber;
+    const phoneNumber = countryCode + user.phoneNumber;
     const cacheKey = `otp-${phoneNumber}-${id}`;
-    if (!this.checkIfOtpExists(cacheKey)) {
-      throw new BadRequestException('OTP Expires');
+
+    const cacheOtp = await this.checkIfOtpExists(cacheKey);
+
+    if (!cacheOtp) {
+      throw new BadRequestException('OTP Expired');
     }
-    const cacheOtp = await this.cacheManager.get(cacheKey);
     if (cacheOtp != otp) {
       return false;
     }
+
     await this.cacheManager.del(cacheKey);
+
     return true;
   }
 
   async checkIfOtpExists(cacheKey: string): Promise<string | unknown> {
-    const cacheOtp = await this.cacheManager.get(cacheKey);
-    return cacheOtp;
+    return await this.cacheManager.get(cacheKey);
   }
 }

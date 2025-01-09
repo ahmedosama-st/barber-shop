@@ -38,6 +38,7 @@ export class CreateShopRequest extends IntersectionType(
   description: string;
 
   @ApiProperty({
+    description: 'Phone number with country code',
     example: '+966501234567',
     type: String,
     name: 'mobile_number',

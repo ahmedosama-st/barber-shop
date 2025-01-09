@@ -4,12 +4,12 @@ import { ShopController } from './controllers/shop.controller';
 import { ShopEntity } from './entities/shop.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
-import { LoggerService } from '@common/logger.service';
 import { ServiceMapper } from '@modules/service/mappers/service.mapper';
+import { CommonModule } from '@common/common.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ShopEntity])],
-  providers: [ShopService, ShopMapper, ServiceMapper, LoggerService],
+  imports: [TypeOrmModule.forFeature([ShopEntity]), CommonModule],
+  providers: [ShopService, ShopMapper, ServiceMapper],
   controllers: [ShopController],
 })
 export class ShopModule {}

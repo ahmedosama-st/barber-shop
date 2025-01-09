@@ -1,6 +1,7 @@
 import {
   Injectable,
-  LoggerService as NestLoggerService,
+  Logger as NestLogger,
+  LoggerService as NestLoggerServiceInterface,
   LogLevel,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -8,11 +9,14 @@ import * as Sentry from '@sentry/node';
 import axios from 'axios';
 
 @Injectable()
-export class LoggerService implements NestLoggerService {
+export class LoggerService implements NestLoggerServiceInterface {
   private readonly slackWebhookUrl: string;
   private readonly env: string;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly logger: NestLogger,
+  ) {
     this.env = this.configService.get<string>('NODE_ENV', 'local');
     this.slackWebhookUrl = this.configService.get<string>(
       'SLACK_WEBHOOK_URL',
@@ -28,11 +32,11 @@ export class LoggerService implements NestLoggerService {
   }
 
   log(message: string, ...optionalParams: any[]) {
-    this.console('log', message, optionalParams);
+    this.logger.log(message, optionalParams);
   }
 
   error(message: string, trace?: string, ...optionalParams: any[]) {
-    this.console('error', message, optionalParams);
+    this.logger.error(message, optionalParams);
 
     if (this.env === 'dev' || this.env === 'production') {
       Sentry.captureException(new Error(message));
@@ -41,7 +45,7 @@ export class LoggerService implements NestLoggerService {
   }
 
   async warn(message: string, ...optionalParams: any[]) {
-    this.console('warn', message, optionalParams);
+    this.logger.warn(message, optionalParams);
 
     if (this.env === 'dev' || this.env === 'production') {
       Sentry.captureMessage(message);
@@ -50,17 +54,7 @@ export class LoggerService implements NestLoggerService {
   }
 
   debug(message: string, ...optionalParams: any[]) {
-    this.console('debug', message, optionalParams);
-  }
-
-  verbose(message: string, ...optionalParams: any[]) {
-    this.console('verbose', message, optionalParams);
-  }
-
-  private console(level: LogLevel, message: string, optionalParams: any[]) {
-    if (this.env === 'local') {
-      console[level](message, ...optionalParams);
-    }
+    this.logger.debug(message, optionalParams);
   }
 
   private async sendToSlack(level: LogLevel, message: string, trace?: string) {

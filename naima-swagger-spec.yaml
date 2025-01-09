@@ -10,7 +10,7 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: "#/components/schemas/SignupDto"
+              $ref: "#/components/schemas/CreateUserRequest"
       responses:
         "201":
           description: ""
@@ -26,7 +26,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SignInDto"
+              $ref: "#/components/schemas/UserLoginRequest"
       responses:
         "201":
           description: ""
@@ -177,7 +177,7 @@ components:
         - Customer
         - Manger
         - Barber
-    SignupDto:
+    CreateUserRequest:
       type: object
       properties:
         email:
@@ -196,7 +196,7 @@ components:
           type: string
           description: Country code
           example: "+966"
-        userName:
+        username:
           type: string
           description: User name
           example: John Doe
@@ -210,29 +210,24 @@ components:
         - password
         - phoneNumber
         - countryCode
-        - userName
+        - username
         - userType
-    SignInDto:
+    UserLoginRequest:
       type: object
       properties:
-        phoneNumber:
+        identifier:
           type: string
-          description: Phone Number without country code
-          example: "552121221"
-        email:
-          type: string
-          description: User email
-          example: johnDoe@gmail.com
+          description: "User identifier: Email or Phone Number"
+          examples:
+            - john@doe.com
+            - "+966501234567"
+            - "501234567"
         password:
           type: string
           description: User password
-          example: password
-        countryCode:
-          type: string
-          description: Country code
-          example: "+966"
+          example: secret
       required:
-        - phoneNumber
+        - identifier
         - password
     ForgetPasswordDto:
       type: object
@@ -292,6 +287,7 @@ components:
           example: Description
         mobile_number:
           type: string
+          description: Phone number with country code
           example: "+966501234567"
         working_hours:
           type: string
