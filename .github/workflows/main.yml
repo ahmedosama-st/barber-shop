@@ -44,7 +44,7 @@ jobs:
 
       - name: Build and push Docker image
         run: |
-          docker build -f . -t ${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }} --no-cache .
+          docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }} --no-cache .
           docker push ${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}
 
       - name: SSH into DigitalOcean and update the image
