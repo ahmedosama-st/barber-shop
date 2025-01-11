@@ -60,5 +60,5 @@ WORKDIR /dist
 
 # Start the server using the production build
 USER node
-EXPOSE 3000
+EXPOSE 80
 CMD [ "node", "src/main.js" ]
