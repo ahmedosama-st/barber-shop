@@ -19,28 +19,28 @@ jobs:
       - name: Log in to Docker Hub
         run: docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_PASSWORD }}
 
-      - name: Populate .env file from .env.example and GitHub secrets
+      - name: Add environment variables to .env
         run: |
-          # Ensure .env starts clean
-          rm -f .env
-          
-          # Read each line from .env.example
-          while IFS= read -r line; do
-            if [[ "$line" =~ ^[A-Z_]+= ]]; then
-              # Extract the key from the line
-              key=$(echo "$line" | cut -d '=' -f 1)
-              # Check if the corresponding GitHub secret exists
-              value="${{ secrets[key] }}"
-              if [ -n "$value" ]; then
-                echo "$key=$value" >> .env
-              else
-                echo "Warning: Secret for $key not found. Skipping..." >&2
-              fi
-            fi
-          done < .env.example
-
-          # Display the generated .env file (optional, remove if not needed)
-          cat .env
+          echo "POSTGRES_HOST=${{ secrets.POSTGRES_HOST }}" >> .env
+          echo "POSTGRES_PORT=${{ secrets.POSTGRES_PORT }}" >> .env
+          echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> .env
+          echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env
+          echo "POSTGRES_DATABASE=${{ secrets.POSTGRES_DATABASE }}" >> .env
+          echo "POSTGRES_DEBUG=${{ secrets.POSTGRES_DEBUG }}" >> .env
+          echo "NODE_ENV=${{ secrets.NODE_ENV }}" >> .env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+          echo "JWT_EXPIRES_IN=${{ secrets.JWT_EXPIRES_IN }}" >> .env
+          echo "JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}" >> .env
+          echo "JWT_REFRESH_EXPIRES_IN=${{ secrets.JWT_REFRESH_EXPIRES_IN }}" >> .env
+          echo "MINIO_ENDPOINT=${{ secrets.MINIO_ENDPOINT }}" >> .env
+          echo "MINIO_PORT=${{ secrets.MINIO_PORT }}" >> .env
+          echo "MINIO_USE_SSL=${{ secrets.MINIO_USE_SSL }}" >> .env
+          echo "MINIO_ACCESS_KEY=${{ secrets.MINIO_ACCESS_KEY }}" >> .env
+          echo "MINIO_SECRET_KEY=${{ secrets.MINIO_SECRET_KEY }}" >> .env
+          echo "MINIO_BUCKET_NAME=${{ secrets.MINIO_BUCKET_NAME }}" >> .env
+          echo "INFOBIP_BASE_URL=${{ secrets.INFOBIP_BASE_URL }}" >> .env
+          echo "INFOBIP_API_KEY=${{ secrets.INFOBIP_API_KEY }}" >> .env
+          echo "INFOBIP_PHONE_NUMBER=${{ secrets.INFOBIP_PHONE_NUMBER }}" >> .env
 
       - name: Build and push Docker image
         run: |
