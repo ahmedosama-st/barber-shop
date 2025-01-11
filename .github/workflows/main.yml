@@ -1,0 +1,61 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - master # trigger pipeline on any change on this branch
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest # OS that handles pipeline steps
+
+    steps:
+      - name: Checkout code # pull latest code
+        uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Log in to Docker Hub
+        run: docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_PASSWORD }}
+
+      - name: Populate .env file from .env.example and GitHub secrets
+        run: |
+          # Ensure .env starts clean
+          rm -f .env
+          
+          # Read each line from .env.example
+          while IFS= read -r line; do
+            if [[ "$line" =~ ^[A-Z_]+= ]]; then
+              # Extract the key from the line
+              key=$(echo "$line" | cut -d '=' -f 1)
+              # Check if the corresponding GitHub secret exists
+              value="${{ secrets[key] }}"
+              if [ -n "$value" ]; then
+                echo "$key=$value" >> .env
+              else
+                echo "Warning: Secret for $key not found. Skipping..." >&2
+              fi
+            fi
+          done < .env.example
+
+          # Display the generated .env file (optional, remove if not needed)
+          cat .env
+
+      - name: Build and push Docker image
+        run: |
+          docker build -f . -t ${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }} --no-cache .
+          docker push ${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}
+
+      - name: SSH into DigitalOcean and update the image
+        uses: appleboy/ssh-action@v0.1.8
+        with:
+          host: ${{ secrets.DIGITAL_OCEAN_HOST }} # VM IP
+          username: ${{ secrets.DIGITAL_OCEAN_USER }} # VM User (ex root)
+          key: ${{ secrets.DIGITAL_OCEAN_SSH_PRIVATE_KEY }} # Private Key
+          # stop the docker compose and change the image tag and run it again
+          script: |
+            cd backend/
+            docker compose down
+            sed -i 's|image: .*$|image: '"${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}"'|' naima-compose.yaml
+            docker compose up -d
