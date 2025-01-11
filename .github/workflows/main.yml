@@ -56,6 +56,6 @@ jobs:
           # stop the docker compose and change the image tag and run it again
           script: |
             cd backend/
-            docker compose down
+            docker compose -f naima-compose.yaml down
             sed -i 's|image: .*$|image: '"${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}"'|' naima-compose.yaml
-            docker compose up -d
+            docker compose -f naima-compose.yaml up -d
