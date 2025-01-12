@@ -24,7 +24,9 @@ import { BranchModule } from '@modules/branch/branch.module';
         if (configService.get<string>('NODE_ENV') === 'local')
           return getLocalPostgresDbConfig(configService) as TypeOrmModule;
 
-        return (await getPostgresDbConfig()) as TypeOrmModuleOptions;
+        return (await getPostgresDbConfig(
+          configService,
+        )) as TypeOrmModuleOptions;
       },
       inject: [ConfigService],
     }),
