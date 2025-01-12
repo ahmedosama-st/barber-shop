@@ -14,6 +14,7 @@ import {
 } from './database-connection';
 import { CommonModule } from '@common/common.module';
 import { ServiceModule } from '@modules/service/service.module';
+import { BranchModule } from '@modules/branch/branch.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { ServiceModule } from '@modules/service/service.module';
     SharedModule,
     CommonModule,
     ServiceModule,
+    BranchModule,
   ],
   controllers: [],
   providers: [

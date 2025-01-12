@@ -1,41 +1,47 @@
 import { Mapper } from '@common/database/contracts/mapper';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { ServiceMapper } from '@modules/service/mappers/service.mapper';
+import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 
 @Injectable()
 export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
-  constructor(private readonly serviceMapper: ServiceMapper) {
+  constructor(
+    private readonly serviceMapper: ServiceMapper,
+    @Inject(forwardRef(() => BranchMapper))
+    private readonly branchMapper: BranchMapper,
+  ) {
     super();
   }
 
   entityToDto(entity: ShopEntity): ShopDto {
-    return {
-      id: entity.id,
-      name: entity.name,
-      latitude: entity.latitude,
-      longitude: entity.longitude,
-      pictureUrl: entity.pictureUrl,
-      rate: parseFloat(entity.rate),
-      category: entity.category,
-      description: entity.description,
-      services: entity.services?.length
-        ? entity.services.map(
-            this.serviceMapper.entityToDto.bind(this.serviceMapper),
-          )
-        : [],
-      mobileNumber: entity.mobileNumber,
-      workingHours: entity.workingHours,
-    };
+    if (entity)
+      return {
+        id: entity.id,
+        name: entity.name,
+        pictureUrl: entity.pictureUrl,
+        rate: parseFloat(entity.rate),
+        category: entity.category,
+        description: entity.description,
+        mobileNumber: entity.mobileNumber,
+        services: entity.services?.length
+          ? entity.services.map(
+              this.serviceMapper.entityToDto.bind(this.serviceMapper),
+            )
+          : [],
+        branches: entity.branches?.length
+          ? entity.branches.map(
+              this.branchMapper.entityToDto.bind(this.branchMapper),
+            )
+          : [],
+      };
   }
 
   dtoToEntity(dto: ShopDto): Partial<ShopEntity> {
     const entity = new ShopEntity();
 
     entity.name = dto.name;
-    entity.latitude = dto.latitude;
-    entity.longitude = dto.longitude;
     entity.pictureUrl = dto.pictureUrl;
     entity.rate = dto.rate?.toString();
     entity.category = dto.category;
@@ -44,7 +50,9 @@ export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
       this.serviceMapper.dtoToEntity.bind(this.serviceMapper),
     );
     entity.mobileNumber = dto.mobileNumber;
-    entity.workingHours = dto.workingHours;
+    entity.branches = dto.branches?.map(
+      this.branchMapper.dtoToEntity.bind(this.branchMapper),
+    );
 
     return entity;
   }

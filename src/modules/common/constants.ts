@@ -18,12 +18,14 @@ export const MOBILE_NUMBER_VALIDATOR = {
   },
 };
 
+export const EARTH_RADIUS_KM = 6371;
+export const RADUIS_THRESHOLD_KM = 20;
+
 export const WORKING_HOURS_VALIDATOR = {
-  pattern:
-    /^(1[0-2]|0?[1-9]):[0-5][0-9] (AM|PM) - (1[0-2]|0?[1-9]):[0-5][0-9] (AM|PM)$/,
+  pattern: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
   options: {
     message:
-      'Invalid working hours, please make sure you follow the format (HH:MM AM/PM - HH:MM AM/PM)',
+      'Invalid working hours format, please make sure you follow the format (HH:MM)',
   },
 };
 

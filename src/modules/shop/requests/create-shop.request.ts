@@ -2,23 +2,14 @@ import { IntersectionType, PickType } from '@nestjs/mapped-types';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  LATITUDE_VALIDATOR,
-  LONGITUDE_VALIDATOR,
-  MOBILE_NUMBER_VALIDATOR,
-  RATE_VALIDATOR,
-  WORKING_HOURS_VALIDATOR,
-} from '@common/constants';
+import { MOBILE_NUMBER_VALIDATOR, RATE_VALIDATOR } from '@common/constants';
 
 class CreateShopProp extends PickType(ShopDto, [
   'name',
-  'latitude',
-  'longitude',
   'rate',
   'category',
   'description',
   'mobileNumber',
-  'workingHours',
 ]) {}
 
 export class CreateShopRequest extends IntersectionType(
@@ -50,17 +41,6 @@ export class CreateShopRequest extends IntersectionType(
   mobileNumber: string;
 
   @ApiProperty({
-    example: '10:00 AM - 10:00 PM',
-    type: String,
-    name: 'working_hours',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @MaxLength(20)
-  @Matches(WORKING_HOURS_VALIDATOR.pattern, WORKING_HOURS_VALIDATOR.options)
-  workingHours: string;
-
-  @ApiProperty({
     example: 'Shop Category',
     type: String,
     name: 'category',
@@ -79,24 +59,4 @@ export class CreateShopRequest extends IntersectionType(
   @IsString()
   @Matches(RATE_VALIDATOR.pattern, RATE_VALIDATOR.options)
   rate: number;
-
-  @ApiProperty({
-    example: '24.6192',
-    type: Number,
-    name: 'latitude',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @Matches(LATITUDE_VALIDATOR.pattern, LATITUDE_VALIDATOR.options)
-  latitude: string;
-
-  @ApiProperty({
-    example: '-78.3716',
-    type: Number,
-    name: 'longitude',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @Matches(LONGITUDE_VALIDATOR.pattern, LONGITUDE_VALIDATOR.options)
-  longitude: string;
 }

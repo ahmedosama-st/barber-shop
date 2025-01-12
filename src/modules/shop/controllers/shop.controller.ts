@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseInterceptors,
 } from '@nestjs/common';
 import { ShopService } from '../services/shop.service';
@@ -16,6 +17,9 @@ import { CreateShopRequest } from '@modules/shop/requests/create-shop.request';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
 import { PaginatedResultsInterceptor } from '@common/interceptors/paginated-results.interceptor';
 import { PaginatedResults } from '@common/helpers/paginated-results';
+import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request';
+import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
+import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 
 @Controller('shop')
 export class ShopController {
@@ -28,8 +32,12 @@ export class ShopController {
 
   @Get()
   @UseInterceptors(new PaginatedResultsInterceptor())
-  async findAll(): Promise<PaginatedResults<ShopDto[]>> {
-    return this.service.findAll();
+  async findAll(
+    @Query() filters: FilterShopsRequest,
+    @Query('limit', new ValidateLimitParameter()) limit = 10,
+    @Query('offset', new ValidateOffsetParameter()) offset = 0,
+  ): Promise<PaginatedResults<ShopDto[]>> {
+    return this.service.findAll(limit, offset, filters);
   }
 
   @Get(':id')

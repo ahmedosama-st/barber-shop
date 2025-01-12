@@ -11,13 +11,10 @@ import {
 } from '@common/constants';
 
 class UpdateShopProp extends PickType(ShopDto, [
-  'latitude',
-  'longitude',
   'rate',
   'category',
   'description',
   'mobileNumber',
-  'workingHours',
 ]) {}
 
 export class UpdateShopRequest extends IntersectionType(
@@ -42,15 +39,26 @@ export class UpdateShopRequest extends IntersectionType(
   mobileNumber: string;
 
   @ApiProperty({
-    example: '10:00 AM - 10:00 PM',
+    example: '08:00',
     type: String,
-    name: 'workingHours',
+    name: 'start_time',
   })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   @Matches(WORKING_HOURS_VALIDATOR.pattern, WORKING_HOURS_VALIDATOR.options)
-  workingHours: string;
+  startTime: string;
+
+  @ApiProperty({
+    example: '20:00',
+    type: String,
+    name: 'end_time',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  @Matches(WORKING_HOURS_VALIDATOR.pattern, WORKING_HOURS_VALIDATOR.options)
+  endTime: string;
 
   @ApiProperty({
     example: 'Shop Category',
