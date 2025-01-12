@@ -1,6 +1,14 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, Index, JoinTable, ManyToMany } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinTable,
+  ManyToMany,
+  OneToMany,
+} from 'typeorm';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 @Entity('shops')
 export class ShopEntity extends AbstractEntity {
@@ -8,16 +16,10 @@ export class ShopEntity extends AbstractEntity {
   @Index('shop_name_UNIQUE', { unique: true })
   name: string;
 
-  @Column()
-  latitude: string;
-
-  @Column()
-  longitude: string;
-
   @Column({ nullable: true })
   pictureUrl: string;
 
-  @Column({ default: 0 })
+  @Column({ default: 0, type: 'decimal' })
   rate: string;
 
   @Column()
@@ -26,13 +28,13 @@ export class ShopEntity extends AbstractEntity {
   @Column()
   description: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar' })
   mobileNumber: string;
-
-  @Column({ nullable: true })
-  workingHours: string;
 
   @ManyToMany(() => ServiceEntity, (service) => service.shops)
   @JoinTable()
   services: ServiceEntity[];
+
+  @OneToMany(() => BranchEntity, (branch) => branch.shop)
+  branches: BranchEntity[];
 }

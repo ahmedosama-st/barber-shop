@@ -1,14 +1,11 @@
 import { UUID } from '@common/types/uuid.type';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { BranchDto } from '@modules/branch/dtos/branch.dto';
 
 export class ShopDto {
   id: UUID;
 
   name: string;
-
-  latitude: string;
-
-  longitude: string;
 
   pictureUrl?: string;
 
@@ -22,5 +19,5 @@ export class ShopDto {
 
   mobileNumber?: string;
 
-  workingHours?: string;
+  branches: BranchDto[];
 }
