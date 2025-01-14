@@ -21,7 +21,7 @@ import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request'
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 
-@Controller('shop')
+@Controller('shops')
 export class ShopController {
   constructor(private service: ShopService) {}
 

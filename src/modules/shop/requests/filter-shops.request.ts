@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsBoolean,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -24,15 +25,15 @@ export class FilterShopsRequest {
   @Type(() => Number)
   rate?: number;
 
-  @IsOptional()
+  @IsNotEmpty()
   @IsNumber()
   @Type(() => Number)
-  longitude?: number;
+  longitude: number;
 
-  @IsOptional()
+  @IsNotEmpty()
   @IsNumber()
   @Type(() => Number)
-  latitude?: number;
+  latitude: number;
 
   @IsOptional()
   @IsArray()

@@ -19,7 +19,7 @@ import { LoggerService } from '@common/logger.service';
 import { Collection } from '@common/helpers/collection';
 import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request';
 import { utc } from 'moment';
-import { EARTH_RADIUS_KM, RADUIS_THRESHOLD_KM } from '@common/constants';
+import { EARTH_RADIUS_KM } from '@common/constants';
 
 @Injectable()
 export class ShopService {
@@ -118,6 +118,27 @@ export class ShopService {
   ) {
     const query = shopRepository.createQueryBuilder('shop');
 
+    // Join branches table
+    query.leftJoinAndSelect('shop.branches', 'branch');
+
+    query.addSelect(
+      `(${EARTH_RADIUS_KM} * 
+    ACOS(
+      COS(RADIANS(:latitude)) * 
+      COS(RADIANS(branch.latitude)) * 
+      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+      SIN(RADIANS(:latitude)) * 
+      SIN(RADIANS(branch.latitude))
+    )
+  )`,
+      'distance',
+    );
+
+    query.orderBy('distance', 'ASC').setParameters({
+      latitude: filters.latitude,
+      longitude: filters.longitude,
+    });
+
     // Filter by shop name (case-insensitive)
     if (filters?.name) {
       query.andWhere('shop.name ILIKE :name', { name: `%${filters.name}%` });
@@ -128,9 +149,6 @@ export class ShopService {
       query.andWhere('shop.rate >= :rate', { rate: filters.rate });
     }
 
-    // Join branches table
-    query.leftJoinAndSelect('shop.branches', 'branch');
-
     // Filter by "open now" condition using branches
     if (filters?.openNow) {
       const currentTime = utc().format('HH:mm'); // Get current time in UTC
@@ -139,22 +157,6 @@ export class ShopService {
         branch.startTime <= :currentTime AND branch.endTime >= :currentTime
       )`,
         { currentTime },
-      );
-    }
-
-    // Filter by proximity (within 2KM radius)
-    if (filters?.latitude && filters?.longitude) {
-      query.andWhere(
-        `(${EARTH_RADIUS_KM} * 
-        ACOS(
-          COS(RADIANS(:latitude)) * 
-          COS(RADIANS(branch.latitude)) * 
-          COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
-          SIN(RADIANS(:latitude)) * 
-          SIN(RADIANS(branch.latitude))
-        )
-      ) <= ${RADUIS_THRESHOLD_KM}`,
-        { latitude: filters.latitude, longitude: filters.longitude },
       );
     }
 

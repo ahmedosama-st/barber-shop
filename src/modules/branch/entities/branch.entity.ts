@@ -1,22 +1,28 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-
-import { Column, Entity, ManyToOne } from 'typeorm';
+import { Column, Entity, JoinTable, ManyToMany, ManyToOne } from 'typeorm';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
+import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
-  @Column({ type: 'varchar' })
-  startTime: string;
-
-  @Column({ type: 'varchar' })
-  endTime: string;
-
   @Column({ type: 'decimal' })
   latitude: string;
 
   @Column({ type: 'decimal' })
   longitude: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  thumbnailUrl: string;
+
   @ManyToOne(() => ShopEntity, (shop) => shop.branches)
   shop: ShopEntity;
+
+  @ManyToMany(() => WorkingHourEntity, (workingHour) => workingHour.branches)
+  @JoinTable({ name: 'branches_working_hours' })
+  workingHours: WorkingHourEntity[];
+
+  @ManyToMany(() => ServiceEntity, (service) => service.branches)
+  @JoinTable({ name: 'branches_services' })
+  services: ServiceEntity[];
 }
