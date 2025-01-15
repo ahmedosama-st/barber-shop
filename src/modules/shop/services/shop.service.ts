@@ -66,24 +66,25 @@ export class ShopService {
     );
   }
 
-  async findById(id: UUID): Promise<ShopDto> {
+  async findById(id: UUID): Promise<PaginatedResults<ShopDto>> {
     const entity = await this.shopRepository.findOne({
       where: { id },
-      relations: ['services'],
+      relations: ['branches'],
     });
 
-    // TODO: Change with problems interface
     if (!entity) {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
 
-    return this.shopMapper.entityToDto(entity);
+    return PaginatedResults.fromSingleElement(
+      this.shopMapper.entityToDto(entity),
+    );
   }
 
   async update(
     id: UUID,
     updateShopRequest: UpdateShopRequest,
-  ): Promise<ShopDto> {
+  ): Promise<PaginatedResults<ShopDto>> {
     const entity = await this.shopRepository.findOne({
       where: { id },
     });

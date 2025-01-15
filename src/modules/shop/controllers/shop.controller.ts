@@ -42,7 +42,9 @@ export class ShopController {
 
   @Get(':id')
   @UseInterceptors(new PaginatedResultsInterceptor())
-  async findById(@Param('id', ParseUUIDPipe) shopId: UUID): Promise<ShopDto> {
+  async findById(
+    @Param('id', ParseUUIDPipe) shopId: UUID,
+  ): Promise<PaginatedResults<ShopDto>> {
     return this.service.findById(shopId);
   }
 
@@ -50,7 +52,7 @@ export class ShopController {
   async update(
     @Param('id', ParseUUIDPipe) id: UUID,
     @Body() updateShopRequest: UpdateShopRequest,
-  ): Promise<ShopDto> {
+  ): Promise<PaginatedResults<ShopDto>> {
     return this.service.update(id, updateShopRequest);
   }
 
