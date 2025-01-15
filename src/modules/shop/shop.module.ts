@@ -19,5 +19,6 @@ import { ServiceMapper } from '@modules/service/mappers/service.mapper';
     ServiceMapper,
   ],
   controllers: [ShopController],
+  exports: [ShopMapper],
 })
 export class ShopModule {}

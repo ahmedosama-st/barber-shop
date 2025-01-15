@@ -12,7 +12,9 @@ export class ShopDto {
 
   description: string;
 
-  mobileNumber?: string;
+  countryCode: string;
+
+  phoneNumber: string;
 
   branches: BranchDto[];
 }

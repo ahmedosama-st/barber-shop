@@ -162,8 +162,26 @@ paths:
       responses:
         "200":
           description: ""
-      tags:
+      tags: &a3
         - Branch
+    post:
+      operationId: BranchController_create
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBranchRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a3
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -294,10 +312,26 @@ components:
         description:
           type: string
           example: Description
-        mobile_number:
-          type: string
+        countryCode:
+          description: Country code
+          examples:
+            - "+966"
+            - "+1"
+            - "+20"
+            - "+44"
+          type: array
+          items:
+            type: string
+        phoneNumber:
           description: Phone number with country code
-          example: "+966501234567"
+          examples:
+            - "+966501234567"
+            - "+12025550199"
+            - "+442071838750"
+            - "+201234567890"
+          type: array
+          items:
+            type: string
         category:
           type: string
           example: Shop Category
@@ -307,7 +341,8 @@ components:
       required:
         - name
         - description
-        - mobile_number
+        - countryCode
+        - phoneNumber
         - category
         - rate
     UpdateShopRequest:
@@ -316,33 +351,38 @@ components:
         description:
           type: string
           example: Description
-        mobileNumber:
-          type: string
-          example: "+966501234567"
-        start_time:
-          type: string
-          example: 08:00
-        end_time:
-          type: string
-          example: 20:00
+        countryCode:
+          description: Country code
+          examples:
+            - "+966"
+            - "+1"
+            - "+20"
+            - "+44"
+          type: array
+          items:
+            type: string
+        phoneNumber:
+          description: Phone number with country code
+          examples:
+            - "+966501234567"
+            - "+12025550199"
+            - "+442071838750"
+            - "+201234567890"
+          type: array
+          items:
+            type: string
         category:
           type: string
           example: Shop Category
         rate:
           type: string
           example: "3.9"
-        latitude:
-          type: number
-          example: "24.6192"
-        longitude:
-          type: number
-          example: "-78.3716"
       required:
         - description
-        - mobileNumber
-        - start_time
-        - end_time
+        - countryCode
+        - phoneNumber
         - category
         - rate
-        - latitude
-        - longitude
+    CreateBranchRequest:
+      type: object
+      properties: {}

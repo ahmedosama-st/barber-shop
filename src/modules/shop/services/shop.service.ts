@@ -66,25 +66,28 @@ export class ShopService {
     );
   }
 
-  async findById(id: UUID): Promise<PaginatedResults<ShopDto>> {
+  async findById(id: UUID): Promise<ShopDto> {
     const entity = await this.shopRepository.findOne({
       where: { id },
-      relations: ['branches'],
+      relations: {
+        branches: {
+          workingHours: true,
+          services: true,
+        },
+      },
     });
 
     if (!entity) {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
 
-    return PaginatedResults.fromSingleElement(
-      this.shopMapper.entityToDto(entity),
-    );
+    return this.shopMapper.entityToDto(entity);
   }
 
   async update(
     id: UUID,
     updateShopRequest: UpdateShopRequest,
-  ): Promise<PaginatedResults<ShopDto>> {
+  ): Promise<ShopDto> {
     const entity = await this.shopRepository.findOne({
       where: { id },
     });
@@ -121,6 +124,8 @@ export class ShopService {
 
     // Join branches table
     query.leftJoinAndSelect('shop.branches', 'branch');
+    query.leftJoinAndSelect('branch.services', 'service');
+    query.leftJoinAndSelect('branch.workingHours', 'workingHour');
 
     query.addSelect(
       `(${EARTH_RADIUS_KM} * 
@@ -155,7 +160,7 @@ export class ShopService {
       const currentTime = utc().format('HH:mm'); // Get current time in UTC
       query.andWhere(
         `(
-        branch.startTime <= :currentTime AND branch.endTime >= :currentTime
+        workingHour.startTime <= :currentTime AND workingHour.endTime >= :currentTime
       )`,
         { currentTime },
       );
@@ -163,11 +168,9 @@ export class ShopService {
 
     // Filter by services
     if (filters?.services?.length) {
-      query
-        .leftJoinAndSelect('shop.services', 'service')
-        .andWhere('service.name IN (:...services)', {
-          services: filters.services,
-        });
+      query.andWhere('service.name IN (:...services)', {
+        services: filters.services,
+      });
     }
 
     // Apply limit and offset for pagination

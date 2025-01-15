@@ -18,7 +18,10 @@ export class ShopEntity extends AbstractEntity {
   description: string;
 
   @Column({ type: 'varchar' })
-  mobileNumber: string;
+  countryCode: string;
+
+  @Column({ type: 'varchar' })
+  phoneNumber: string;
 
   @OneToMany(() => BranchEntity, (branch) => branch.shop)
   branches: BranchEntity[];
