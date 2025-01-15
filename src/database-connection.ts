@@ -14,6 +14,7 @@ export function getLocalPostgresDbConfig(configService: ConfigService) {
     migrationsTableName: 'migrations',
     migrations: [__dirname + '/migration/*{.ts,.js}'],
     synchronize: true, // set to false in production
+    dropSchema: true,
     autoLoadEntities: true,
     keepConnectionAlive: true,
     logging: true,

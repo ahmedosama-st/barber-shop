@@ -90,7 +90,7 @@ paths:
         "201":
           description: ""
       tags: *a1
-  /api/shop:
+  /api/shops:
     post:
       operationId: ShopController_create
       parameters: []
@@ -112,7 +112,7 @@ paths:
         "200":
           description: ""
       tags: *a2
-  /api/shop/{id}:
+  /api/shops/{id}:
     get:
       operationId: ShopController_findById
       parameters:
@@ -155,6 +155,15 @@ paths:
         "200":
           description: ""
       tags: *a2
+  /api/shops/{shopId}/branches:
+    get:
+      operationId: BranchController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Branch
 info:
   title: Naima API service API
   description: Naima API service API endpoints

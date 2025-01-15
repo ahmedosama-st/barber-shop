@@ -3,11 +3,10 @@ import { ShopDto } from '../dtos/shop.dto';
 
 class ShopCreatedProp extends PickType(ShopDto, [
   'name',
-  'pictureUrl',
   'rate',
   'category',
   'description',
-  'services',
+  'branches',
   'mobileNumber',
 ]) {}
 export class ShopCreatedResponse extends IntersectionType(

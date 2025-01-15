@@ -1,4 +1,15 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 
-@Controller('branch')
-export class BranchController {}
+@Controller('shops/:shopId/branches')
+export class BranchController {
+  @Get()
+  async findAll() {}
+
+  async findById() {}
+
+  async create() {}
+
+  async update() {}
+
+  async delete() {}
+}
