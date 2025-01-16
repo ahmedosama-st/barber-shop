@@ -20,8 +20,8 @@ export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
       id: entity.id,
       name: entity.name,
       rate: parseFloat(entity.rate),
-      category: entity.category,
       description: entity.description,
+      category: entity.category,
       countryCode: entity.countryCode,
       phoneNumber: entity.phoneNumber,
       branches: entity.branches?.length
@@ -34,8 +34,6 @@ export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
 
   dtoToEntity(dto: ShopDto): Partial<ShopEntity> {
     const entity = new ShopEntity();
-    console.log('=>(shop.mapper.ts:37) dto', dto);
-    console.log('=>(shop.mapper.ts:39) entity', entity);
     entity.id = dto.id ?? (v4() as UUID);
     entity.name = dto.name;
     entity.rate = dto.rate?.toString();

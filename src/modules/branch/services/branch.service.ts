@@ -1,9 +1,4 @@
-import {
-  forwardRef,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { Repository } from 'typeorm';
@@ -33,15 +28,14 @@ export class BranchService {
       relations: ['services', 'workingHours', 'shop'],
     });
 
-    return PaginatedResults.from(entities.map(this.branchMapper.entityToDto));
+    return PaginatedResults.from(
+      entities.map(this.branchMapper.entityToDto.bind(this.branchMapper)),
+    );
   }
 
   async create(shopId: UUID, createBranchRequest: CreateBranchRequest) {
     // Check if the shop exists using ShopService
     const shop = await this.shopService.findById(shopId);
-    if (!shop) {
-      throw new NotFoundException('Shop not found');
-    }
 
     // Map the DTO to a BranchEntity using branchMapper
     const branchEntity = this.branchMapper.dtoToEntity({

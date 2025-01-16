@@ -8,6 +8,7 @@ import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
+import { Collection } from '@common/helpers/collection';
 
 @Injectable()
 export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
@@ -21,11 +22,6 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
   }
 
   entityToDto(entity: BranchEntity): BranchDto {
-    console.log('=>(branch.mapper.ts:25) this.shopMapper', this.shopMapper);
-    console.log(
-      '=>(branch.mapper.ts:26) shopDto',
-      this.shopMapper.entityToDto(entity.shop),
-    );
     return {
       id: entity.id,
       latitude: entity.latitude,
@@ -33,7 +29,9 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
       countryCode: entity.countryCode,
       phoneNumber: entity.phoneNumber,
       thumbnailUrl: entity.thumbnailUrl,
-      shop: this.shopMapper.entityToDto(entity.shop),
+      shop: Collection.from(this.shopMapper.entityToDto(entity.shop))
+        .without(['branches'])
+        .fold(),
       services:
         entity.services?.map(
           this.serviceMapper.entityToDto.bind(this.serviceMapper),

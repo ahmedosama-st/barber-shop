@@ -14,12 +14,12 @@ import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
 import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 import { ShopCreatedResponse } from '@modules/shop/responses/shop-created.response';
-import { PaginatedResults } from '@common/helpers/paginated-results';
 import { LoggerService } from '@common/logger.service';
 import { Collection } from '@common/helpers/collection';
 import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request';
 import { utc } from 'moment';
 import { EARTH_RADIUS_KM } from '@common/constants';
+import * as util from 'util';
 
 @Injectable()
 export class ShopService {
@@ -48,21 +48,39 @@ export class ShopService {
     return this.shopMapper.entityToDto(createdEntity);
   }
 
-  async findAll(
-    limit: number,
-    offset: number,
-    filters: FilterShopsRequest,
-  ): Promise<PaginatedResults<ShopDto[]>> {
+  async findAll(limit: number, offset: number, filters: FilterShopsRequest) {
     const query = this.buildQuery(limit, offset, filters, this.shopRepository);
 
     const entities = await query.getMany();
-
     this.logger.log(
-      `All shops fetched successfully ${JSON.stringify(entities)}`,
+      `All shops fetched successfully ${util.inspect(entities, false, null)}`,
     );
 
-    return PaginatedResults.from(
-      entities.map(this.shopMapper.entityToDto.bind(this.shopMapper)),
+    return entities.flatMap((shop) =>
+      shop.branches.map((branch) => ({
+        name: shop.name,
+        rate: shop.rate,
+        category: shop.category,
+        description: shop.description,
+        id: branch.id,
+        latitude: branch.latitude,
+        longitude: branch.longitude,
+        countryCode: branch.countryCode,
+        phoneNumber: branch.phoneNumber,
+        thumbnailUrl: branch.thumbnailUrl,
+        services: branch.services.map((service) => ({
+          id: service.id,
+          name: service.name,
+          price: service.price,
+          averageDuration: service.averageDuration,
+        })),
+        workingHours: branch.workingHours.map((hour) => ({
+          id: hour.id,
+          day: hour.day,
+          startTime: hour.startTime,
+          endTime: hour.endTime,
+        })),
+      })),
     );
   }
 
@@ -73,6 +91,7 @@ export class ShopService {
         branches: {
           workingHours: true,
           services: true,
+          shop: true,
         },
       },
     });
@@ -174,7 +193,11 @@ export class ShopService {
     }
 
     // Apply limit and offset for pagination
-    query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
+    query
+      .groupBy('shop.id, branch.id, service.id, workingHour.id')
+      .limit(limit)
+      .offset(offset)
+      .addOrderBy('shop.rate', 'DESC');
 
     return query;
   }

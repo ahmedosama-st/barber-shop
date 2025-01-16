@@ -25,7 +25,7 @@ export class AbstractEntity {
   deletedAt?: Date;
 
   constructor() {
-    this.createdAt = new Date();
-    this.updatedAt = new Date();
+    this.createdAt = this.createdAt ?? new Date();
+    this.updatedAt = this.createdAt ?? new Date();
   }
 }

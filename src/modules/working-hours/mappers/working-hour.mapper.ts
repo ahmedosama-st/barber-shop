@@ -19,12 +19,10 @@ export class WorkingHourMapper extends Mapper<
     };
   }
 
-  dtoToEntity(
-    dto: WorkingHourDto,
-  ): Partial<WorkingHourEntity> {
+  dtoToEntity(dto: WorkingHourDto): Partial<WorkingHourEntity> {
     const entity = new WorkingHourEntity();
 
-    entity.id = dto.id ?? v4() as UUID;
+    entity.id = dto.id ?? (v4() as UUID);
     entity.day = dto.day;
     entity.startTime = dto.startTime;
     entity.endTime = dto.endTime;
