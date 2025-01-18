@@ -7,9 +7,7 @@ import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 export class ShopResponse extends OmitType(ShopDto, [
   'branches',
   'id',
-  'countryCode',
   'rate',
-  'phoneNumber',
 ]) {
   id: UUID;
   latitude: string;

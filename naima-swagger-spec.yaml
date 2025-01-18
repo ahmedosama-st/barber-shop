@@ -313,6 +313,7 @@ components:
           type: string
           example: Description
         countryCode:
+          example: Shop Category
           description: Country code
           examples:
             - "+966"
@@ -322,19 +323,6 @@ components:
           type: array
           items:
             type: string
-        phoneNumber:
-          description: Phone number with country code
-          examples:
-            - "+966501234567"
-            - "+12025550199"
-            - "+442071838750"
-            - "+201234567890"
-          type: array
-          items:
-            type: string
-        category:
-          type: string
-          example: Shop Category
         rate:
           type: number
           example: "3.9"
@@ -342,8 +330,6 @@ components:
         - name
         - description
         - countryCode
-        - phoneNumber
-        - category
         - rate
     UpdateShopRequest:
       type: object
@@ -352,6 +338,7 @@ components:
           type: string
           example: Description
         countryCode:
+          example: Shop Category
           description: Country code
           examples:
             - "+966"
@@ -361,27 +348,12 @@ components:
           type: array
           items:
             type: string
-        phoneNumber:
-          description: Phone number with country code
-          examples:
-            - "+966501234567"
-            - "+12025550199"
-            - "+442071838750"
-            - "+201234567890"
-          type: array
-          items:
-            type: string
-        category:
-          type: string
-          example: Shop Category
         rate:
           type: string
           example: "3.9"
       required:
         - description
         - countryCode
-        - phoneNumber
-        - category
         - rate
     CreateBranchRequest:
       type: object

@@ -12,9 +12,5 @@ export class ShopDto {
 
   description: string;
 
-  countryCode: string;
-
-  phoneNumber: string;
-
   branches: BranchDto[];
 }

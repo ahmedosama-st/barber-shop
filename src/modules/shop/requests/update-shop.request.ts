@@ -2,18 +2,12 @@ import { IntersectionType, PickType } from '@nestjs/mapped-types';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR,
-  MOBILE_NUMBER_VALIDATOR,
-  RATE_VALIDATOR,
-} from '@common/constants';
+import { RATE_VALIDATOR } from '@common/constants';
 
 class UpdateShopProp extends PickType(ShopDto, [
   'rate',
   'category',
   'description',
-  'countryCode',
-  'phoneNumber',
 ]) {}
 
 export class UpdateShopRequest extends IntersectionType(
@@ -32,32 +26,6 @@ export class UpdateShopRequest extends IntersectionType(
     type: Array<string>,
     name: 'countryCode',
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  @Matches(
-    MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR.pattern,
-    MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR.options,
-  )
-  countryCode: string;
-
-  @ApiProperty({
-    description: 'Phone number with country code',
-    examples: [
-      '+966501234567',
-      '+12025550199',
-      '+442071838750',
-      '+201234567890',
-    ],
-    type: Array<string>,
-    name: 'phoneNumber',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  @Matches(MOBILE_NUMBER_VALIDATOR.pattern, MOBILE_NUMBER_VALIDATOR.options)
-  phoneNumber: string;
-
   @ApiProperty({
     example: 'Shop Category',
     type: String,

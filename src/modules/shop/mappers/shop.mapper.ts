@@ -22,8 +22,6 @@ export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
       rate: parseFloat(entity.rate),
       description: entity.description,
       category: entity.category,
-      countryCode: entity.countryCode,
-      phoneNumber: entity.phoneNumber,
       branches: entity.branches?.length
         ? entity.branches.map(
             this.branchMapper.entityToDto.bind(this.branchMapper),
@@ -38,8 +36,6 @@ export class ShopMapper extends Mapper<ShopEntity, ShopDto> {
     entity.name = dto.name;
     entity.rate = dto.rate?.toString();
     entity.category = dto.category;
-    entity.countryCode = dto.countryCode;
-    entity.phoneNumber = dto.phoneNumber;
     entity.description = dto.description;
     entity.branches = dto.branches?.map(
       this.branchMapper.dtoToEntity.bind(this.branchMapper),
