@@ -33,6 +33,10 @@ export class BranchEntity extends AbstractEntity {
   workingHours: WorkingHourEntity[];
 
   @ManyToMany(() => ServiceEntity, (service) => service.branches)
-  @JoinTable({ name: 'branches_services' })
+  @JoinTable({
+    name: 'branches_services',
+    joinColumn: { name: 'branch_id' },
+    inverseJoinColumn: { name: 'service_id' },
+  })
   services: ServiceEntity[];
 }
