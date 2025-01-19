@@ -10,6 +10,7 @@ export class ShopResponse extends OmitType(ShopDto, [
   'rate',
 ]) {
   id: UUID;
+  name: string;
   latitude: string;
   rate: string;
   longitude: string;

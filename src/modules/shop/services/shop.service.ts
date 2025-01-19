@@ -18,8 +18,9 @@ import { LoggerService } from '@common/logger.service';
 import { Collection } from '@common/helpers/collection';
 import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request';
 import { utc } from 'moment';
-import { EARTH_RADIUS_KM } from '@common/constants';
+import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
 import * as util from 'util';
+import { flatMap, map } from 'lodash';
 
 @Injectable()
 export class ShopService {
@@ -52,34 +53,24 @@ export class ShopService {
     const query = this.buildQuery(limit, offset, filters, this.shopRepository);
 
     const entities = await query.getMany();
+    console.log('=>(shop.service.ts:55) entities.length', entities.length);
     this.logger.log(
       `All shops fetched successfully ${util.inspect(entities, false, null)}`,
     );
 
-    return entities.flatMap((shop) =>
-      shop.branches.map((branch) => ({
+    return flatMap(entities, (shop) =>
+      map(shop.branches, (branch) => ({
         name: shop.name,
         rate: shop.rate,
         category: shop.category,
         description: shop.description,
         id: branch.id,
+        shopId: shop.id,
         latitude: branch.latitude,
         longitude: branch.longitude,
         countryCode: branch.countryCode,
         phoneNumber: branch.phoneNumber,
         thumbnailUrl: branch.thumbnailUrl,
-        services: branch.services.map((service) => ({
-          id: service.id,
-          name: service.name,
-          price: service.price,
-          averageDuration: service.averageDuration,
-        })),
-        workingHours: branch.workingHours.map((hour) => ({
-          id: hour.id,
-          day: hour.day,
-          startTime: hour.startTime,
-          endTime: hour.endTime,
-        })),
       })),
     );
   }
@@ -143,8 +134,6 @@ export class ShopService {
 
     // Join branches table
     query.leftJoinAndSelect('shop.branches', 'branch');
-    query.leftJoinAndSelect('branch.services', 'service');
-    query.leftJoinAndSelect('branch.workingHours', 'workingHour');
 
     query.addSelect(
       `(${EARTH_RADIUS_KM} * 
@@ -159,10 +148,26 @@ export class ShopService {
       'distance',
     );
 
-    query.orderBy('distance', 'ASC').setParameters({
+    query.addOrderBy('distance', 'ASC').setParameters({
       latitude: filters.latitude,
       longitude: filters.longitude,
     });
+
+    query
+      .andWhere(
+        `(${EARTH_RADIUS_KM} * 
+    ACOS(
+      COS(RADIANS(:latitude)) * 
+      COS(RADIANS(branch.latitude)) * 
+      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+      SIN(RADIANS(:latitude)) * 
+      SIN(RADIANS(branch.latitude))
+    )
+  ) <= :radius`,
+      )
+      .setParameters({
+        radius: RADIUS_THRESHOLD_KM,
+      });
 
     // Filter by shop name (case-insensitive)
     if (filters?.name) {
@@ -176,7 +181,9 @@ export class ShopService {
 
     // Filter by "open now" condition using branches
     if (filters?.openNow) {
+      console.log('=>(shop.service.ts:167) filters', filters);
       const currentTime = utc().format('HH:mm'); // Get current time in UTC
+      query.leftJoin('branch.workingHours', 'workingHour');
       query.andWhere(
         `(
         workingHour.startTime <= :currentTime AND workingHour.endTime >= :currentTime
@@ -187,6 +194,7 @@ export class ShopService {
 
     // Filter by services
     if (filters?.services?.length) {
+      query.leftJoin('branch.services', 'service');
       query.andWhere('service.name IN (:...services)', {
         services: filters.services,
       });
@@ -194,7 +202,7 @@ export class ShopService {
 
     // Apply limit and offset for pagination
     query
-      .groupBy('shop.id, branch.id, service.id, workingHour.id')
+      .groupBy('shop.id, branch.id')
       .limit(limit)
       .offset(offset)
       .addOrderBy('shop.rate', 'DESC');

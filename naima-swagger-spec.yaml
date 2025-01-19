@@ -113,18 +113,6 @@ paths:
           description: ""
       tags: *a2
   /api/shops/{id}:
-    get:
-      operationId: ShopController_findById
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a2
     patch:
       operationId: ShopController_update
       parameters:
@@ -155,15 +143,61 @@ paths:
         "200":
           description: ""
       tags: *a2
-  /api/shops/{shopId}/branches:
+  /api/shops/{shopId}/branches/{branchId}:
     get:
-      operationId: BranchController_findAll
-      parameters: []
+      operationId: BranchController_findById
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
       responses:
         "200":
           description: ""
       tags: &a3
         - Branch
+    put:
+      operationId: BranchController_update
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBranchRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a3
+    delete:
+      operationId: BranchController_delete
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      tags: *a3
+  /api/shops/{shopId}/branches:
     post:
       operationId: BranchController_create
       parameters:
@@ -356,5 +390,8 @@ components:
         - countryCode
         - rate
     CreateBranchRequest:
+      type: object
+      properties: {}
+    UpdateBranchRequest:
       type: object
       properties: {}

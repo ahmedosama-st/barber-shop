@@ -36,11 +36,6 @@ export class ShopController {
     return this.service.findAll(limit, offset, filters);
   }
 
-  @Get(':id')
-  async findById(@Param('id', ParseUUIDPipe) shopId: UUID): Promise<ShopDto> {
-    return this.service.findById(shopId);
-  }
-
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: UUID,

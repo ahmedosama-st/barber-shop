@@ -3,7 +3,7 @@ import { CreateServiceRequest } from '@modules/service/requests/create-service.r
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ServiceMapper } from '@modules/service/mappers/service.mapper';
-import { Repository } from 'typeorm';
+import { FindManyOptions, Repository } from 'typeorm';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Injectable()
@@ -27,5 +27,9 @@ export class ServiceService {
     return this.serviceMapper.entityToDto(
       await this.serviceRepository.save(createServiceRequest),
     );
+  }
+
+  async findBy(options: FindManyOptions): Promise<ServiceEntity[]> {
+    return await this.serviceRepository.find(options);
   }
 }

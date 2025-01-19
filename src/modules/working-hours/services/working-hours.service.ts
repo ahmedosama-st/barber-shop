@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
-import { Repository } from 'typeorm';
+import { FindManyOptions, Repository } from 'typeorm';
 import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
 
@@ -30,5 +30,9 @@ export class WorkingHoursService {
     return this.workingHourMapper.entityToDto(
       await this.workingHourRepository.save(createWorkingHourRequest),
     );
+  }
+
+  async findBy(options: FindManyOptions): Promise<WorkingHourEntity[]> {
+    return await this.workingHourRepository.find(options);
   }
 }
