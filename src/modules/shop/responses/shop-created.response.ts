@@ -7,7 +7,6 @@ class ShopCreatedProp extends PickType(ShopDto, [
   'category',
   'description',
   'branches',
-  'mobileNumber',
 ]) {}
 export class ShopCreatedResponse extends IntersectionType(
   ShopCreatedProp,

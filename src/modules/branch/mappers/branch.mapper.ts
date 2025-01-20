@@ -1,23 +1,37 @@
 import { Mapper } from '@common/database/contracts/mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
 import { ServiceMapper } from '@modules/service/mappers/service.mapper';
+import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
+import { ShopEntity } from '@modules/shop/entities/shop.entity';
+import { v4 } from 'uuid';
+import { UUID } from '@common/types/uuid.type';
+import { Collection } from '@common/helpers/collection';
 
 @Injectable()
 export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
   constructor(
     private readonly workingHourMapper: WorkingHourMapper,
     private readonly serviceMapper: ServiceMapper,
+    @Inject(forwardRef(() => ShopMapper))
+    private readonly shopMapper: ShopMapper,
   ) {
     super();
   }
 
   entityToDto(entity: BranchEntity): BranchDto {
     return {
+      id: entity.id,
       latitude: entity.latitude,
       longitude: entity.longitude,
+      countryCode: entity.countryCode,
+      phoneNumber: entity.phoneNumber,
+      thumbnailUrl: entity.thumbnailUrl,
+      shop: Collection.from(this.shopMapper.entityToDto(entity.shop))
+        .without(['branches'])
+        .fold(),
       services:
         entity.services?.map(
           this.serviceMapper.entityToDto.bind(this.serviceMapper),
@@ -32,8 +46,12 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
   dtoToEntity(dto: BranchDto): Partial<BranchEntity> {
     const entity = new BranchEntity();
 
+    entity.id = dto.id ?? (v4() as UUID);
     entity.latitude = dto.latitude;
     entity.longitude = dto.longitude;
+    entity.countryCode = dto.countryCode;
+    entity.phoneNumber = dto.phoneNumber;
+    entity.shop = this.shopMapper.dtoToEntity(dto.shop) as ShopEntity;
     entity.services = dto.services?.map(
       this.serviceMapper.dtoToEntity.bind(this.serviceMapper),
     );

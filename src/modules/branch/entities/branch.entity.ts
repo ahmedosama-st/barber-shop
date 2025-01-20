@@ -12,6 +12,12 @@ export class BranchEntity extends AbstractEntity {
   @Column({ type: 'decimal' })
   longitude: string;
 
+  @Column({ type: 'varchar' })
+  countryCode: string;
+
+  @Column({ type: 'varchar' })
+  phoneNumber: string;
+
   @Column({ type: 'varchar', nullable: true })
   thumbnailUrl: string;
 
@@ -19,10 +25,18 @@ export class BranchEntity extends AbstractEntity {
   shop: ShopEntity;
 
   @ManyToMany(() => WorkingHourEntity, (workingHour) => workingHour.branches)
-  @JoinTable({ name: 'branches_working_hours' })
+  @JoinTable({
+    name: 'branches_working_hours',
+    joinColumn: { name: 'branch_id' },
+    inverseJoinColumn: { name: 'working_hour_id' },
+  })
   workingHours: WorkingHourEntity[];
 
   @ManyToMany(() => ServiceEntity, (service) => service.branches)
-  @JoinTable({ name: 'branches_services' })
+  @JoinTable({
+    name: 'branches_services',
+    joinColumn: { name: 'branch_id' },
+    inverseJoinColumn: { name: 'service_id' },
+  })
   services: ServiceEntity[];
 }

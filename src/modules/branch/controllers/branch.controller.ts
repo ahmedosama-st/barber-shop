@@ -1,15 +1,51 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { BranchService } from '@modules/branch/services/branch.service';
+import { CreateBranchRequest } from '@modules/branch/requests/create-branch.request';
+import { UUID } from '@common/types/uuid.type';
+import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 
 @Controller('shops/:shopId/branches')
 export class BranchController {
-  @Get()
-  async findAll() {}
+  constructor(private readonly branchService: BranchService) {}
 
-  async findById() {}
+  @Get(':branchId')
+  async findById(@Param('branchId') branchId: UUID) {
+    return this.branchService.findById(branchId);
+  }
 
-  async create() {}
+  @Post()
+  async create(
+    @Param('shopId') shopId: UUID,
+    @Body() createBranchRequest: CreateBranchRequest,
+  ) {
+    return this.branchService.create(shopId, createBranchRequest);
+  }
 
-  async update() {}
+  @Put(':branchId')
+  async update(
+    @Param('shopId') shopId: UUID,
+    @Param('branchId') branchId: UUID,
+    @Body() updateBranchRequest: UpdateBranchRequest,
+  ) {
+    return this.branchService.update(shopId, branchId, updateBranchRequest);
+  }
 
-  async delete() {}
+  @Delete(':branchId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(
+    @Param('shopId') shopId: UUID,
+    @Param('branchId') branchId: UUID,
+  ) {
+    return this.branchService.delete(shopId, branchId);
+  }
 }

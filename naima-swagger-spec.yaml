@@ -113,18 +113,6 @@ paths:
           description: ""
       tags: *a2
   /api/shops/{id}:
-    get:
-      operationId: ShopController_findById
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a2
     patch:
       operationId: ShopController_update
       parameters:
@@ -155,15 +143,79 @@ paths:
         "200":
           description: ""
       tags: *a2
-  /api/shops/{shopId}/branches:
+  /api/shops/{shopId}/branches/{branchId}:
     get:
-      operationId: BranchController_findAll
-      parameters: []
+      operationId: BranchController_findById
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
       responses:
         "200":
           description: ""
-      tags:
+      tags: &a3
         - Branch
+    put:
+      operationId: BranchController_update
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBranchRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a3
+    delete:
+      operationId: BranchController_delete
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      tags: *a3
+  /api/shops/{shopId}/branches:
+    post:
+      operationId: BranchController_create
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBranchRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a3
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -294,21 +346,24 @@ components:
         description:
           type: string
           example: Description
-        mobile_number:
-          type: string
-          description: Phone number with country code
-          example: "+966501234567"
-        category:
-          type: string
+        countryCode:
           example: Shop Category
+          description: Country code
+          examples:
+            - "+966"
+            - "+1"
+            - "+20"
+            - "+44"
+          type: array
+          items:
+            type: string
         rate:
           type: number
           example: "3.9"
       required:
         - name
         - description
-        - mobile_number
-        - category
+        - countryCode
         - rate
     UpdateShopRequest:
       type: object
@@ -316,33 +371,27 @@ components:
         description:
           type: string
           example: Description
-        mobileNumber:
-          type: string
-          example: "+966501234567"
-        start_time:
-          type: string
-          example: 08:00
-        end_time:
-          type: string
-          example: 20:00
-        category:
-          type: string
+        countryCode:
           example: Shop Category
+          description: Country code
+          examples:
+            - "+966"
+            - "+1"
+            - "+20"
+            - "+44"
+          type: array
+          items:
+            type: string
         rate:
           type: string
           example: "3.9"
-        latitude:
-          type: number
-          example: "24.6192"
-        longitude:
-          type: number
-          example: "-78.3716"
       required:
         - description
-        - mobileNumber
-        - start_time
-        - end_time
-        - category
+        - countryCode
         - rate
-        - latitude
-        - longitude
+    CreateBranchRequest:
+      type: object
+      properties: {}
+    UpdateBranchRequest:
+      type: object
+      properties: {}
