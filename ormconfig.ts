@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import 'tsconfig-paths/register';
 import { config } from 'dotenv';
 import { ConfigService } from '@nestjs/config';
+import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 
 config();
 
@@ -17,8 +18,9 @@ export const connectionSource = new DataSource({
   entities: ['src/**/*.entity{.ts,.js}'],
   migrations: ['src/migration/*.{ts,js}'],
   migrationsTableName: 'migrations',
+  namingStrategy: new SnakeNamingStrategy(),
   migrationsRun: configService.get('NODE_ENV') !== 'production',
-  synchronize: configService.get<string>('NODE_ENV') !== 'production',
+  synchronize: false,
   extra: {
     ssl:
       configService.get<string>('NODE_ENV') === 'production'
