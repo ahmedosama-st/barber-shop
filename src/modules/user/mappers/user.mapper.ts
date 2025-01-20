@@ -3,8 +3,13 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
+import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 
 export class UserMapper extends Mapper<UserEntity, UserDto> {
+  constructor(protected readonly branchMapper: BranchMapper) {
+    super();
+  }
+
   entityToDto(entity: UserEntity): UserDto {
     return {
       countryCode: entity.countryCode,

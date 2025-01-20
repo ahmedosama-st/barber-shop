@@ -9,5 +9,6 @@ import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.m
   imports: [TypeOrmModule.forFeature([WorkingHourEntity])],
   providers: [WorkingHoursService, WorkingHourMapper],
   controllers: [WorkingHoursController],
+  exports: [WorkingHourMapper, WorkingHoursService],
 })
 export class WorkingHoursModule {}
