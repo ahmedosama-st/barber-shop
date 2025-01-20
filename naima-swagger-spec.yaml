@@ -90,55 +90,36 @@ paths:
         "201":
           description: ""
       tags: *a1
-  /api/shops:
+  /api/users/branches/{branchId}:
     post:
-      operationId: ShopController_create
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateShopRequest"
+      operationId: UserController_addBranchToFavorites
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
       responses:
         "201":
           description: ""
       tags: &a2
-        - Shop
-    get:
-      operationId: ShopController_findAll
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a2
-  /api/shops/{id}:
-    patch:
-      operationId: ShopController_update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateShopRequest"
-      responses:
-        "200":
-          description: ""
-      tags: *a2
+        - User
     delete:
-      operationId: ShopController_delete
+      operationId: UserController_removeBranchFromFavorites
       parameters:
-        - name: id
+        - name: branchId
           required: true
           in: path
           schema:
             type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a2
+  /api/users/branches/favorites:
+    get:
+      operationId: UserController_getFavoriteBranches
+      parameters: []
       responses:
         "200":
           description: ""
@@ -216,6 +197,59 @@ paths:
         "201":
           description: ""
       tags: *a3
+  /api/shops:
+    post:
+      operationId: ShopController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShopRequest"
+      responses:
+        "201":
+          description: ""
+      tags: &a4
+        - Shop
+    get:
+      operationId: ShopController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a4
+  /api/shops/{id}:
+    patch:
+      operationId: ShopController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShopRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a4
+    delete:
+      operationId: ShopController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a4
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -337,6 +371,12 @@ components:
       required:
         - token
         - password
+    CreateBranchRequest:
+      type: object
+      properties: {}
+    UpdateBranchRequest:
+      type: object
+      properties: {}
     CreateShopRequest:
       type: object
       properties:
@@ -389,9 +429,3 @@ components:
         - description
         - countryCode
         - rate
-    CreateBranchRequest:
-      type: object
-      properties: {}
-    UpdateBranchRequest:
-      type: object
-      properties: {}

@@ -1,6 +1,7 @@
-import { Column, Entity } from 'typeorm';
+import { Column, Entity, JoinTable, ManyToMany } from 'typeorm';
 import { Roles } from '@common/enums/roles.enum';
 import { AbstractEntity } from '@common/database/abstract.entity';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -34,4 +35,12 @@ export class UserEntity extends AbstractEntity {
 
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
+
+  @ManyToMany(() => BranchEntity, (branch) => branch.users)
+  @JoinTable({
+    name: 'user_favorite_branches',
+    joinColumn: { name: 'user_id' },
+    inverseJoinColumn: { name: 'branch_id' },
+  })
+  favoriteBranches: BranchEntity[];
 }
