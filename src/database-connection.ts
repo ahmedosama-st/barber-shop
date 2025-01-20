@@ -37,7 +37,6 @@ export async function getPostgresDbConfig(configService: ConfigService) {
     autoLoadEntities: true,
     keepConnectionAlive: true,
     logging: true,
-    // namingStrategy: new SnakeNamingStrategy(), <== Cause Error In Testing Environment
-    // TODO: Fix the naming strategy issue
+    namingStrategy: new SnakeNamingStrategy(),
   };
 }
