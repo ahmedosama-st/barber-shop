@@ -36,6 +36,6 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
     WorkingHourMapper,
   ],
   controllers: [BranchController],
-  exports: [BranchMapper],
+  exports: [BranchMapper, BranchService],
 })
 export class BranchModule {}

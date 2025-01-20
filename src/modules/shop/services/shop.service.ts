@@ -135,26 +135,8 @@ export class ShopService {
     // Join branches table
     query.leftJoinAndSelect('shop.branches', 'branch');
 
-    query.addSelect(
-      `(${EARTH_RADIUS_KM} * 
-    ACOS(
-      COS(RADIANS(:latitude)) * 
-      COS(RADIANS(branch.latitude)) * 
-      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
-      SIN(RADIANS(:latitude)) * 
-      SIN(RADIANS(branch.latitude))
-    )
-  )`,
-      'distance',
-    );
-
-    query.addOrderBy('distance', 'ASC').setParameters({
-      latitude: filters.latitude,
-      longitude: filters.longitude,
-    });
-
-    query
-      .andWhere(
+    if (filters.latitude && filters.longitude) {
+      query.addSelect(
         `(${EARTH_RADIUS_KM} * 
     ACOS(
       COS(RADIANS(:latitude)) * 
@@ -163,11 +145,31 @@ export class ShopService {
       SIN(RADIANS(:latitude)) * 
       SIN(RADIANS(branch.latitude))
     )
-  ) <= :radius`,
-      )
-      .setParameters({
-        radius: RADIUS_THRESHOLD_KM,
+  )`,
+        'distance',
+      );
+
+      query.addOrderBy('distance', 'ASC').setParameters({
+        latitude: filters.latitude,
+        longitude: filters.longitude,
       });
+
+      query
+        .andWhere(
+          `(${EARTH_RADIUS_KM} * 
+    ACOS(
+      COS(RADIANS(:latitude)) * 
+      COS(RADIANS(branch.latitude)) * 
+      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+      SIN(RADIANS(:latitude)) * 
+      SIN(RADIANS(branch.latitude))
+    )
+  ) <= :radius`,
+        )
+        .setParameters({
+          radius: RADIUS_THRESHOLD_KM,
+        });
+    }
 
     // Filter by shop name (case-insensitive)
     if (filters?.name) {

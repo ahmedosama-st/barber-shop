@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
 } from '@nestjs/common';
@@ -19,13 +20,13 @@ export class BranchController {
   constructor(private readonly branchService: BranchService) {}
 
   @Get(':branchId')
-  async findById(@Param('branchId') branchId: UUID) {
+  async findById(@Param('branchId', ParseUUIDPipe) branchId: UUID) {
     return this.branchService.findById(branchId);
   }
 
   @Post()
   async create(
-    @Param('shopId') shopId: UUID,
+    @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Body() createBranchRequest: CreateBranchRequest,
   ) {
     return this.branchService.create(shopId, createBranchRequest);
@@ -33,8 +34,8 @@ export class BranchController {
 
   @Put(':branchId')
   async update(
-    @Param('shopId') shopId: UUID,
-    @Param('branchId') branchId: UUID,
+    @Param('shopId', ParseUUIDPipe) shopId: UUID,
+    @Param('branchId', ParseUUIDPipe) branchId: UUID,
     @Body() updateBranchRequest: UpdateBranchRequest,
   ) {
     return this.branchService.update(shopId, branchId, updateBranchRequest);
@@ -43,8 +44,8 @@ export class BranchController {
   @Delete(':branchId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
-    @Param('shopId') shopId: UUID,
-    @Param('branchId') branchId: UUID,
+    @Param('shopId', ParseUUIDPipe) shopId: UUID,
+    @Param('branchId', ParseUUIDPipe) branchId: UUID,
   ) {
     return this.branchService.delete(shopId, branchId);
   }

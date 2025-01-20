@@ -3,6 +3,7 @@ import { Column, Entity, JoinTable, ManyToMany, ManyToOne } from 'typeorm';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { UserEntity } from '@modules/user/entities/user.entity';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -39,4 +40,7 @@ export class BranchEntity extends AbstractEntity {
     inverseJoinColumn: { name: 'service_id' },
   })
   services: ServiceEntity[];
+
+  @ManyToMany(() => UserEntity, (user) => user.favoriteBranches)
+  users: UserEntity[];
 }
