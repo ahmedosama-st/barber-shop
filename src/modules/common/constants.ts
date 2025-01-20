@@ -10,16 +10,24 @@ export const jwtConstants = ((configService: ConfigService) => ({
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
 }))(configService);
 
-export const MOBILE_NUMBER_VALIDATOR = {
-  pattern: /^(\+966)(5\d{8})$/,
+export const MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR = {
+  pattern: /^\+\d{1,4}$/,
   options: {
     message:
-      'Invalid phone number, please make sure you follow the format (+9665XXXXXXXX)',
+      'Invalid country code, please make sure you follow the format (+1, +44, +966, +20)',
+  },
+};
+
+export const MOBILE_NUMBER_VALIDATOR = {
+  pattern: /^\d{7,15}$/,
+  options: {
+    message:
+      'Invalid phone number, please make sure you follow the format (1234567, 123456789012345)',
   },
 };
 
 export const EARTH_RADIUS_KM = 6371;
-export const RADUIS_THRESHOLD_KM = 20;
+export const RADIUS_THRESHOLD_KM = 20;
 
 export const WORKING_HOURS_VALIDATOR = {
   pattern: /^(?:[01]\d|2[0-3]):[0-5]\d$/,

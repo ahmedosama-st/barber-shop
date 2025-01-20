@@ -15,6 +15,7 @@ import {
 import { CommonModule } from '@common/common.module';
 import { ServiceModule } from '@modules/service/service.module';
 import { BranchModule } from '@modules/branch/branch.module';
+import { WorkingHoursModule } from './modules/working-hours/working-hours.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { BranchModule } from '@modules/branch/branch.module';
     CommonModule,
     ServiceModule,
     BranchModule,
+    WorkingHoursModule,
   ],
   controllers: [],
   providers: [

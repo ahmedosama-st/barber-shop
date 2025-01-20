@@ -1,7 +1,6 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-
 import { Column, Entity, Index, ManyToMany } from 'typeorm';
-import { ShopEntity } from '@modules/shop/entities/shop.entity';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 @Entity('services')
 export class ServiceEntity extends AbstractEntity {
@@ -12,6 +11,9 @@ export class ServiceEntity extends AbstractEntity {
   @Column({ type: 'decimal' })
   price: number;
 
-  @ManyToMany(() => ShopEntity, (shop) => shop.services)
-  shops: ShopEntity[];
+  @Column({ type: 'integer' })
+  averageDuration: number;
+
+  @ManyToMany(() => BranchEntity, (branch) => branch.services)
+  branches: BranchEntity[];
 }

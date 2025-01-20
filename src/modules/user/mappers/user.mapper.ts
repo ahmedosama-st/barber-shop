@@ -1,6 +1,8 @@
 import { Mapper } from '@common/database/contracts/mapper';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserDto } from '@modules/user/dto/user.dto';
+import { v4 } from 'uuid';
+import { UUID } from '@common/types/uuid.type';
 
 export class UserMapper extends Mapper<UserEntity, UserDto> {
   entityToDto(entity: UserEntity): UserDto {
@@ -21,6 +23,7 @@ export class UserMapper extends Mapper<UserEntity, UserDto> {
   dtoToEntity(dto: UserDto): Partial<UserEntity> {
     const entity = new UserEntity();
 
+    entity.id = dto.id ?? (v4() as UUID);
     entity.countryCode = dto.countryCode;
     entity.isActive = dto.isActive ?? false;
     entity.phoneNumber = dto.phoneNumber;
