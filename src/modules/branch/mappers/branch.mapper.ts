@@ -29,6 +29,10 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
       countryCode: entity.countryCode,
       phoneNumber: entity.phoneNumber,
       thumbnailUrl: entity.thumbnailUrl,
+      buildingNumber: entity.buildingNumber,
+      city: entity.city,
+      postalCode: entity.postalCode,
+      street: entity.street,
       shop: Collection.from(this.shopMapper.entityToDto(entity.shop))
         .without(['branches'])
         .fold(),
@@ -51,6 +55,11 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
     entity.longitude = dto.longitude;
     entity.countryCode = dto.countryCode;
     entity.phoneNumber = dto.phoneNumber;
+    entity.street = dto.street;
+    entity.city = dto.city;
+    entity.buildingNumber = dto.buildingNumber;
+    entity.postalCode = dto.postalCode;
+    entity.thumbnailUrl = dto.thumbnailUrl;
     entity.shop = this.shopMapper.dtoToEntity(dto.shop) as ShopEntity;
     entity.services = dto.services?.map(
       this.serviceMapper.dtoToEntity.bind(this.serviceMapper),

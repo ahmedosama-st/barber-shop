@@ -20,7 +20,8 @@ import { FilterShopsRequest } from '@modules/shop/requests/filter-shops.request'
 import { utc } from 'moment';
 import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
 import * as util from 'util';
-import { flatMap, map } from 'lodash';
+import { ShopBranchMapper } from '@modules/shop/mappers/shop-branch.mapper';
+import { ShopBranchDto } from '@modules/shop/dtos/shop-branch.dto';
 
 @Injectable()
 export class ShopService {
@@ -30,6 +31,7 @@ export class ShopService {
     @Inject(forwardRef(() => ShopMapper))
     private readonly shopMapper: ShopMapper,
     private readonly logger: LoggerService,
+    private readonly shopBranchMapper: ShopBranchMapper,
   ) {}
 
   async create(
@@ -49,7 +51,11 @@ export class ShopService {
     return this.shopMapper.entityToDto(createdEntity);
   }
 
-  async findAll(limit: number, offset: number, filters: FilterShopsRequest) {
+  async findAll(
+    limit: number,
+    offset: number,
+    filters: FilterShopsRequest,
+  ): Promise<ShopBranchDto[]> {
     const query = this.buildQuery(limit, offset, filters, this.shopRepository);
 
     const entities = await query.getMany();
@@ -58,20 +64,8 @@ export class ShopService {
       `All shops fetched successfully ${util.inspect(entities, false, null)}`,
     );
 
-    return flatMap(entities, (shop) =>
-      map(shop.branches, (branch) => ({
-        name: shop.name,
-        rate: shop.rate,
-        category: shop.category,
-        description: shop.description,
-        id: branch.id,
-        shopId: shop.id,
-        latitude: branch.latitude,
-        longitude: branch.longitude,
-        countryCode: branch.countryCode,
-        phoneNumber: branch.phoneNumber,
-        thumbnailUrl: branch.thumbnailUrl,
-      })),
+    return entities.flatMap((entity) =>
+      this.shopBranchMapper.entityToDto(entity),
     );
   }
 

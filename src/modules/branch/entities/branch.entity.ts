@@ -16,11 +16,23 @@ export class BranchEntity extends AbstractEntity {
   @Column({ type: 'varchar' })
   countryCode: string;
 
-  @Column({ type: 'varchar' })
+  @Column({ type: 'varchar', unique: true })
   phoneNumber: string;
 
   @Column({ type: 'varchar', nullable: true })
   thumbnailUrl: string;
+
+  @Column({ type: 'varchar' })
+  street: string;
+
+  @Column({ type: 'varchar' })
+  city: string;
+
+  @Column({ type: 'integer', nullable: true })
+  buildingNumber: number;
+
+  @Column({ type: 'varchar', nullable: true })
+  postalCode: string;
 
   @ManyToOne(() => ShopEntity, (shop) => shop.branches)
   shop: ShopEntity;
