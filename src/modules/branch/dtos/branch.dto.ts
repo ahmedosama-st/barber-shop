@@ -10,6 +10,10 @@ export class BranchDto {
   countryCode: string;
   phoneNumber: string;
   thumbnailUrl: string;
+  street: string;
+  city: string;
+  buildingNumber?: number;
+  postalCode?: string;
   shop: ShopDto;
   workingHours: WorkingHourDto[];
   services: ServiceDto[];

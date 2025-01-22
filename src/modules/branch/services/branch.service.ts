@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   forwardRef,
   Inject,
   Injectable,
@@ -13,7 +14,6 @@ import { UUID } from '@common/types/uuid.type';
 import { ShopService } from '@modules/shop/services/shop.service';
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { ServiceService } from '@modules/service/services/service.service';
-import { Collection } from '@common/helpers/collection';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 
 @Injectable()
@@ -30,6 +30,17 @@ export class BranchService {
 
   async create(shopId: UUID, createBranchRequest: CreateBranchRequest) {
     const shop = await this.shopService.findById(shopId);
+
+    const existingBranch = await this.branchRepository.findOneBy({
+      phoneNumber: createBranchRequest.phoneNumber,
+    });
+
+    if (existingBranch) {
+      throw new BadRequestException(
+        'Branch Already Exists',
+        'Branch with the same phone number already exists',
+      );
+    }
 
     const branchEntity = this.branchMapper.dtoToEntity({
       ...createBranchRequest,
@@ -74,7 +85,7 @@ export class BranchService {
       );
     }
 
-    return Collection.from(this.branchMapper.entityToDto(branch)).fold();
+    return this.branchMapper.entityToDto(branch);
   }
 
   async update(

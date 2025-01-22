@@ -1,26 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 
-export function getLocalPostgresDbConfig(configService: ConfigService) {
-  return {
-    type: 'postgres',
-    host: configService.get<string>('POSTGRES_HOST'),
-    port: configService.get<number>('POSTGRES_PORT') || 5432,
-    username: configService.get<string>('POSTGRES_USER'),
-    password: configService.get<string>('POSTGRES_PASSWORD'),
-    database: configService.get<string>('POSTGRES_DATABASE'),
-    entities: [__dirname + '/**/*.entity{.ts,.js}'],
-    migrationsRun: true,
-    migrationsTableName: 'migrations',
-    migrations: [__dirname + '/migration/*{.ts,.js}'],
-    synchronize: configService.get<string>('NODE_ENV') === 'local',
-    autoLoadEntities: true,
-    keepConnectionAlive: true,
-    logging: true,
-    namingStrategy: new SnakeNamingStrategy(),
-  };
-}
-
 export async function getPostgresDbConfig(configService: ConfigService) {
   return {
     type: 'postgres',

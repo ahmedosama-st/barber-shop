@@ -3,8 +3,13 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import {
   IsArray,
   IsNotEmpty,
+  IsNumber,
+  IsOptional,
   IsString,
+  Length,
   Matches,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -24,6 +29,10 @@ class CreateBranchProps extends PickType(BranchDto, [
   'services',
   'phoneNumber',
   'countryCode',
+  'buildingNumber',
+  'city',
+  'postalCode',
+  'street',
 ]) {}
 
 export class CreateBranchRequest extends IntersectionType(
@@ -52,6 +61,27 @@ export class CreateBranchRequest extends IntersectionType(
   @IsString()
   @Matches(LATITUDE_VALIDATOR.pattern, LATITUDE_VALIDATOR.options)
   latitude: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 20)
+  street: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 20)
+  city: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(1)
+  @Max(999)
+  buildingNumber: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Length(4, 6)
+  postalCode: string;
 
   @IsNotEmpty()
   @IsArray()

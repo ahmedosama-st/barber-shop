@@ -2,9 +2,13 @@ import { IntersectionType, PickType } from '@nestjs/mapped-types';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import {
   IsArray,
+  IsNumber,
   IsOptional,
   IsString,
+  Length,
   Matches,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -54,6 +58,27 @@ export class UpdateBranchRequest extends IntersectionType(
   @IsString()
   @Matches(LATITUDE_VALIDATOR.pattern, LATITUDE_VALIDATOR.options)
   latitude: string;
+
+  @IsString()
+  @IsOptional()
+  @Length(2, 20)
+  street: string;
+
+  @IsString()
+  @IsOptional()
+  @Length(2, 20)
+  city: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(1)
+  @Max(999)
+  buildingNumber: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Length(4, 6)
+  postalCode: string;
 
   @IsOptional()
   @IsArray()
