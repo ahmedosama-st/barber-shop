@@ -136,6 +136,12 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
       tags: &a3
         - Branch
     put:
@@ -160,6 +166,12 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
       tags: *a3
     delete:
       operationId: BranchController_delete
@@ -177,6 +189,8 @@ paths:
       responses:
         "204":
           description: ""
+      security:
+        - bearer: []
       tags: *a3
   /api/shops/{shopId}/branches:
     post:
@@ -196,6 +210,12 @@ paths:
       responses:
         "201":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
       tags: *a3
   /api/shops:
     post:
@@ -210,6 +230,12 @@ paths:
       responses:
         "201":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
       tags: &a4
         - Shop
     get:
@@ -218,6 +244,14 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
       tags: *a4
   /api/shops/{id}:
     patch:
@@ -237,6 +271,12 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
       tags: *a4
     delete:
       operationId: ShopController_delete
@@ -247,8 +287,10 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        "204":
           description: ""
+      security:
+        - bearer: []
       tags: *a4
 info:
   title: Naima API service API
@@ -371,12 +413,229 @@ components:
       required:
         - token
         - password
+    WorkingHourDto:
+      type: object
+      properties:
+        day:
+          type: string
+          description: Day of the week
+          example: Monday
+        startTime:
+          type: string
+          description: Start time of the working hours
+          example: 09:00
+        endTime:
+          type: string
+          description: End time of the working hours
+          example: 17:00
+        id:
+          type: string
+          description: Unique identifier for the working hour
+          format: uuid
+      required:
+        - day
+        - startTime
+        - endTime
+        - id
+    ServiceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the service
+          format: uuid
+        name:
+          type: string
+          description: Name of the service
+        price:
+          type: number
+          description: Price of the service
+        averageDuration:
+          type: number
+          description: Average duration of the service in minutes
+      required:
+        - id
+        - name
+        - price
+        - averageDuration
+    BranchDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the branch
+          format: uuid
+        latitude:
+          type: string
+          description: Latitude of the branch
+          example: "30.0444"
+        longitude:
+          type: string
+          description: Longitude of the branch
+          example: "31.2357"
+        countryCode:
+          type: string
+          description: Country code of the branch
+          example: EG
+        phoneNumber:
+          type: string
+          description: Phone number of the branch
+          example: "+201234567890"
+        thumbnailUrl:
+          type: string
+          description: Thumbnail URL of the branch
+        street:
+          type: string
+          description: Street address of the branch
+        city:
+          type: string
+          description: City of the branch
+        buildingNumber:
+          type: number
+          description: Building number of the branch
+          example: 123
+        postalCode:
+          type: string
+          description: Postal code of the branch
+          example: "11511"
+        workingHours:
+          description: Working hours of the branch
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkingHourDto"
+        services:
+          description: Services provided by the branch
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceDto"
+      required:
+        - id
+        - latitude
+        - longitude
+        - countryCode
+        - phoneNumber
+        - thumbnailUrl
+        - street
+        - city
+        - workingHours
+        - services
     CreateBranchRequest:
       type: object
-      properties: {}
+      properties:
+        longitude:
+          type: string
+          example: "30.0444"
+          description: Longitude of the branch location
+        countryCode:
+          type: string
+          example: "+966"
+          description: Country code of the branch phone number
+        phoneNumber:
+          type: string
+          example: "555555555"
+          description: Phone number of the branch
+        latitude:
+          type: string
+          example: "31.2357"
+          description: Latitude of the branch location
+        street:
+          type: string
+          example: 2929, Raihana bint Zaid
+          description: The street of the branch
+        city:
+          type: string
+          example: Riyadh
+          description: City of the branch location
+        buildingNumber:
+          type: string
+          example: "18"
+          description: Building number at which the shop resides
+        postalCode:
+          type: string
+          example: "12345"
+          description: Building number at which the shop resides
+        services:
+          description: List of services the shop provides
+          example:
+            - name: Hair cut and styling
+              price: 50
+              averageDuration: 20
+          type: array
+          items:
+            type: string
+        workingHours:
+          description: List of working hours for the shop
+          example:
+            - day: Monday
+              startTime: 08:00
+              endTime: 17:00
+          type: array
+          items:
+            type: string
+      required:
+        - longitude
+        - countryCode
+        - phoneNumber
+        - latitude
+        - street
+        - city
+        - buildingNumber
+        - postalCode
+        - services
+        - workingHours
     UpdateBranchRequest:
       type: object
-      properties: {}
+      properties:
+        longitude:
+          type: string
+          example: "30.0444"
+          description: Longitude of the branch location
+        countryCode:
+          type: string
+          example: "+966"
+          description: Country code of the branch phone number
+        phoneNumber:
+          type: string
+          example: "555555555"
+          description: Phone number of the branch
+        latitude:
+          type: string
+          example: "31.2357"
+          description: Latitude of the branch location
+        street:
+          type: string
+          example: 2929, Raihana bint Zaid
+          description: The street of the branch
+        city:
+          type: string
+          example: Riyadh
+          description: City of the branch location
+        buildingNumber:
+          type: string
+          example: "18"
+          description: Building number at which the shop resides
+        postalCode:
+          type: string
+          example: "12345"
+          description: Building number at which the shop resides
+        services:
+          description: List of services the shop provides
+          example:
+            - name: Hair cut and styling
+              price: 50
+              averageDuration: 20
+          type: array
+          items:
+            type: string
+        workingHours:
+          description: List of working hours for the shop
+          example:
+            - day: Monday
+              startTime: 08:00
+              endTime: 17:00
+          type: array
+          items:
+            type: string
     CreateShopRequest:
       type: object
       properties:
@@ -405,6 +664,39 @@ components:
         - description
         - countryCode
         - rate
+    ShopDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the shop
+          format: uuid
+        name:
+          type: string
+          description: Name of the shop
+        rate:
+          type: number
+          description: Rating of the shop
+          example: 4.5
+        category:
+          type: string
+          description: Category of the shop
+          example: Grocery
+        description:
+          type: string
+          description: Description of the shop
+        branches:
+          description: Branches associated with the shop
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchDto"
+      required:
+        - id
+        - name
+        - rate
+        - category
+        - description
+        - branches
     UpdateShopRequest:
       type: object
       properties:

@@ -22,6 +22,7 @@ import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
 import * as util from 'util';
 import { ShopBranchMapper } from '@modules/shop/mappers/shop-branch.mapper';
 import { ShopBranchDto } from '@modules/shop/dtos/shop-branch.dto';
+import { PaginatedResults } from '@common/helpers/paginated-results';
 
 @Injectable()
 export class ShopService {
@@ -55,7 +56,7 @@ export class ShopService {
     limit: number,
     offset: number,
     filters: FilterShopsRequest,
-  ): Promise<ShopBranchDto[]> {
+  ): Promise<PaginatedResults<ShopBranchDto>> {
     const query = this.buildQuery(limit, offset, filters, this.shopRepository);
 
     const entities = await query.getMany();
@@ -64,8 +65,8 @@ export class ShopService {
       `All shops fetched successfully ${util.inspect(entities, false, null)}`,
     );
 
-    return entities.flatMap((entity) =>
-      this.shopBranchMapper.entityToDto(entity),
+    return PaginatedResults.from(
+      entities.flatMap((entity) => this.shopBranchMapper.entityToDto(entity)),
     );
   }
 
