@@ -1,33 +1,21 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { UserService } from '@modules/user/services/user.service';
 import { UUID } from '@common/types/uuid.type';
 import { UserId } from '@/decorators/user-id.decorator';
+import { ApiBearerAuth, ApiNoContentResponse } from '@nestjs/swagger';
 
 @Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Post('/branches/:branchId')
-  async addBranchToFavorites(
+  @ApiNoContentResponse()
+  @ApiBearerAuth()
+  async toggleFavoriteBranch(
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
     @UserId() userId: UUID,
   ) {
-    return this.userService.addBranchToFavorites(userId, branchId);
-  }
-
-  @Delete('/branches/:branchId')
-  async removeBranchFromFavorites(
-    @Param('branchId', ParseUUIDPipe) branchId: UUID,
-    @UserId() userId: UUID,
-  ) {
-    return this.userService.removeBranchFromFavorites(userId, branchId);
+    return this.userService.toggleFavoriteBranch(userId, branchId);
   }
 
   @Get('/branches/favorites')

@@ -15,6 +15,10 @@ import { ShopService } from '@modules/shop/services/shop.service';
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { ServiceService } from '@modules/service/services/service.service';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
+import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
+import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
+import { utc } from 'moment';
+import { Collection } from '@common/helpers/collection';
 
 @Injectable()
 export class BranchService {
@@ -158,6 +162,25 @@ export class BranchService {
     await this.branchRepository.delete(branchId);
   }
 
+  async findAll(filters: FilterBranchesRequest, limit: number, offset: number) {
+    const query = this.buildQuery(limit, offset, filters);
+
+    const branches = await query.getMany();
+
+    return branches.map((branch) =>
+      Collection.from(this.branchMapper.entityToDto(branch))
+        .without([
+          'workingHours',
+          'services',
+          'latitude',
+          'longitude',
+          'phoneNumber',
+          'countryCode',
+        ])
+        .fold(),
+    );
+  }
+
   private validateAndRemoveRelations<T>(
     idsToRemove: UUID[] | undefined,
     currentRelations: T[],
@@ -196,5 +219,93 @@ export class BranchService {
       return [...currentRelations, ...persistedRelations];
     }
     return currentRelations;
+  }
+
+  private buildQuery(
+    limit: number,
+    offset: number,
+    filters: FilterBranchesRequest,
+  ) {
+    const query = this.branchRepository.createQueryBuilder('branch');
+
+    // Join branches table
+    query.leftJoinAndSelect('branch.shop', 'shop');
+
+    if (filters.latitude && filters.longitude) {
+      query.addSelect(
+        `(${EARTH_RADIUS_KM} * 
+    ACOS(
+      COS(RADIANS(:latitude)) * 
+      COS(RADIANS(branch.latitude)) * 
+      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+      SIN(RADIANS(:latitude)) * 
+      SIN(RADIANS(branch.latitude))
+    )
+  )`,
+        'distance',
+      );
+
+      query.addOrderBy('distance', 'ASC').setParameters({
+        latitude: filters.latitude,
+        longitude: filters.longitude,
+      });
+
+      query
+        .andWhere(
+          `(${EARTH_RADIUS_KM} * 
+    ACOS(
+      COS(RADIANS(:latitude)) * 
+      COS(RADIANS(branch.latitude)) * 
+      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+      SIN(RADIANS(:latitude)) * 
+      SIN(RADIANS(branch.latitude))
+    )
+  ) <= :radius`,
+        )
+        .setParameters({
+          radius: RADIUS_THRESHOLD_KM,
+        });
+    }
+
+    // Filter by shop name (case-insensitive)
+    if (filters?.name) {
+      query.andWhere('shop.name ILIKE :name', { name: `%${filters.name}%` });
+    }
+
+    // Filter by minimum rate
+    if (filters?.rate) {
+      query.andWhere('shop.rate >= :rate', { rate: filters.rate });
+    }
+
+    // Filter by "open now" condition using branches
+    if (filters?.openNow) {
+      const currentTime = utc().format('HH:mm'); // Get current time in UTC
+      const currentDay = utc().format('dddd').toUpperCase(); // Get current day in UTC
+      query.leftJoin('branch.workingHours', 'workingHour');
+      query.andWhere(
+        `(
+        workingHour.startTime <= :currentTime AND workingHour.endTime >= :currentTime
+      )`,
+        { currentTime },
+      );
+      query.andWhere('workingHour.day = :currentDay', { currentDay });
+    }
+
+    // Filter by services
+    if (filters?.services?.length) {
+      query.leftJoin('branch.services', 'service');
+      query.andWhere('service.name IN (:...services)', {
+        services: filters.services,
+      });
+    }
+
+    // Apply limit and offset for pagination
+    query
+      .groupBy('shop.id, branch.id')
+      .limit(limit)
+      .offset(offset)
+      .addOrderBy('shop.rate', 'DESC');
+
+    return query;
   }
 }

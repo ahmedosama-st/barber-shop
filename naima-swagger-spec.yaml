@@ -92,7 +92,7 @@ paths:
       tags: *a1
   /api/users/branches/{branchId}:
     post:
-      operationId: UserController_addBranchToFavorites
+      operationId: UserController_toggleFavoriteBranch
       parameters:
         - name: branchId
           required: true
@@ -100,22 +100,12 @@ paths:
           schema:
             type: string
       responses:
-        "201":
+        "204":
           description: ""
+      security:
+        - bearer: []
       tags: &a2
         - User
-    delete:
-      operationId: UserController_removeBranchFromFavorites
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a2
   /api/users/branches/favorites:
     get:
       operationId: UserController_getFavoriteBranches
@@ -193,6 +183,31 @@ paths:
         - bearer: []
       tags: *a3
   /api/shops/{shopId}/branches:
+    get:
+      operationId: BranchController_findAll
+      parameters:
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
+      tags: *a3
     post:
       operationId: BranchController_create
       parameters:
@@ -238,21 +253,6 @@ paths:
         - bearer: []
       tags: &a4
         - Shop
-    get:
-      operationId: ShopController_findAll
-      parameters: []
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a4
   /api/shops/{id}:
     patch:
       operationId: ShopController_update
