@@ -21,7 +21,7 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
     super();
   }
 
-  entityToDto(entity: BranchEntity): BranchDto {
+  entityToDto(entity: BranchEntity, raw = null): BranchDto {
     return {
       id: entity.id,
       latitude: entity.latitude,
@@ -30,6 +30,8 @@ export class BranchMapper extends Mapper<BranchEntity, BranchDto> {
       phoneNumber: entity.phoneNumber,
       thumbnailUrl: entity.thumbnailUrl,
       buildingNumber: entity.buildingNumber,
+      isOpen: raw?.isOpen,
+      isFavorite: raw?.isFavorite,
       city: entity.city,
       postalCode: entity.postalCode,
       street: entity.street,

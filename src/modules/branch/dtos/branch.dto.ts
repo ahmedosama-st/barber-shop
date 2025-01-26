@@ -60,4 +60,8 @@ export class BranchDto {
     type: [ServiceDto],
   })
   services: ServiceDto[];
+
+  isOpen: boolean;
+
+  isFavorite: boolean;
 }

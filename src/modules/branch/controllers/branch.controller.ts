@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { BranchService } from '@modules/branch/services/branch.service';
 import { CreateBranchRequest } from '@modules/branch/requests/create-branch.request';
@@ -16,6 +17,10 @@ import { UUID } from '@common/types/uuid.type';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
+import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
+import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
+import { UserId } from '@/decorators/user-id.decorator';
 
 @Controller('shops/:shopId/branches')
 export class BranchController {
@@ -26,8 +31,21 @@ export class BranchController {
   @ApiBearerAuth()
   async findById(
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
+    @UserId() userId: UUID,
   ): Promise<BranchDto> {
-    return this.branchService.findById(branchId);
+    return this.branchService.findById(branchId, userId);
+  }
+
+  @Get()
+  @ApiResponse({ status: HttpStatus.OK, type: [BranchDto] })
+  @ApiBearerAuth()
+  async findAll(
+    @Query() filters: FilterBranchesRequest,
+    @Query('limit', new ValidateLimitParameter()) limit: number,
+    @Query('offset', new ValidateOffsetParameter()) offset: number,
+    @UserId() userId: UUID,
+  ): Promise<BranchDto[]> {
+    return this.branchService.findAll(filters, limit, offset, userId);
   }
 
   @Post()
@@ -47,8 +65,14 @@ export class BranchController {
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
     @Body() updateBranchRequest: UpdateBranchRequest,
+    @UserId() userId: UUID,
   ): Promise<BranchDto> {
-    return this.branchService.update(shopId, branchId, updateBranchRequest);
+    return this.branchService.update(
+      shopId,
+      branchId,
+      updateBranchRequest,
+      userId,
+    );
   }
 
   @Delete(':branchId')
