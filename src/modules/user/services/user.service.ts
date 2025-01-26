@@ -97,13 +97,21 @@ export class UserService {
     return user.favoriteBranches.map((branchEntity: BranchEntity) => {
       const branchDto = this.branchMapper.entityToDto(branchEntity);
       return Collection.from(branchDto)
-        .without(['services', 'workingHours'])
+        .take([
+          'shop.name',
+          'id',
+          'street',
+          'city',
+          'postalCode',
+          'buildingNumber',
+          'shop.rate',
+        ])
         .fold();
     });
   }
 
   async toggleFavoriteBranch(userId: UUID, branchId: UUID) {
-    const branch = await this.branchService.findById(branchId);
+    const branch = await this.branchService.findById(branchId, userId);
     const user = await this.getUser(userId);
 
     if (user.favoriteBranches.find((b) => b.id === branchId)) {

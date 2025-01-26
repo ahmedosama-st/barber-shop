@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import { Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { CreateBranchRequest } from '@modules/branch/requests/create-branch.request';
 import { UUID } from '@common/types/uuid.type';
@@ -76,30 +76,33 @@ export class BranchService {
     return this.branchMapper.entityToDto(branch);
   }
 
-  async findById(branchId: UUID) {
-    const branch = await this.branchRepository.findOne({
-      where: { id: branchId },
-      relations: ['shop', 'services', 'workingHours'],
-    });
+  async findById(branchId: UUID, userId: UUID) {
+    const query = this.buildBaseQuery(userId);
 
-    if (!branch) {
+    query.where('branch.id = :branchId', { branchId });
+    query.groupBy('shop.id, branch.id');
+
+    const { entities, raw } = await query.getRawAndEntities();
+
+    if (!entities.length) {
       throw new NotFoundException(
         'Branch Not Found',
         `Branch with id ${branchId} not found`,
       );
     }
 
-    return this.branchMapper.entityToDto(branch);
+    return this.branchMapper.entityToDto(entities[0], raw[0]);
   }
 
   async update(
     shopId: UUID,
     branchId: UUID,
     updateBranchRequest: UpdateBranchRequest,
+    userId: UUID,
   ) {
     await this.shopService.findById(shopId);
 
-    const branch = await this.findById(branchId);
+    const branch = await this.findById(branchId, userId);
 
     const { workingHours, services, removeWorkingHours, removeServices } =
       updateBranchRequest;
@@ -162,13 +165,20 @@ export class BranchService {
     await this.branchRepository.delete(branchId);
   }
 
-  async findAll(filters: FilterBranchesRequest, limit: number, offset: number) {
-    const query = this.buildQuery(limit, offset, filters);
+  async findAll(
+    filters: FilterBranchesRequest,
+    limit: number,
+    offset: number,
+    userId: UUID,
+  ) {
+    let query = this.buildBaseQuery(userId);
+    query = this.applyFilters(query, filters);
+    query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
-    const branches = await query.getMany();
+    const branches = await query.getRawAndEntities();
 
-    return branches.map((branch) =>
-      Collection.from(this.branchMapper.entityToDto(branch))
+    return branches.entities.map((branch, idx) =>
+      Collection.from(this.branchMapper.entityToDto(branch, branches.raw[idx]))
         .without([
           'workingHours',
           'services',
@@ -221,27 +231,68 @@ export class BranchService {
     return currentRelations;
   }
 
-  private buildQuery(
-    limit: number,
-    offset: number,
-    filters: FilterBranchesRequest,
-  ) {
+  private buildBaseQuery(userId: UUID) {
     const query = this.branchRepository.createQueryBuilder('branch');
 
     // Join branches table
     query.leftJoinAndSelect('branch.shop', 'shop');
 
+    // Add `isOpen` column
+    query.addSelect(
+      `CASE 
+    WHEN EXISTS (
+      SELECT 1 
+      FROM branches_working_hours bw
+      JOIN working_hours workingHour ON workingHour.id = bw.working_hour_id
+      WHERE 
+        bw.branch_id = branch.id AND
+        workingHour.start_time <= :currentTime AND 
+        workingHour.end_time >= :currentTime AND
+        workingHour.day = :currentDay
+    ) THEN TRUE
+    ELSE FALSE
+  END`,
+      'isOpen',
+    );
+
+    const currentTime = utc().format('HH:mm'); // Get current time in UTC
+    const currentDay = utc().format('dddd').toUpperCase(); // Get current day in UTC
+    query.setParameters({ currentTime, currentDay });
+
+    // Add `isFavorite` column
+    query.addSelect(
+      `CASE 
+      WHEN EXISTS (
+        SELECT 1 FROM user_favorite_branches favorite 
+        WHERE 
+          favorite.branch_id = branch.id AND
+          favorite.user_id = :userId
+      ) THEN TRUE
+      ELSE FALSE
+    END`,
+      'isFavorite',
+    );
+
+    query.setParameter('userId', userId);
+
+    return query;
+  }
+
+  private applyFilters(
+    query: SelectQueryBuilder<BranchEntity>,
+    filters: FilterBranchesRequest,
+  ) {
     if (filters.latitude && filters.longitude) {
       query.addSelect(
         `(${EARTH_RADIUS_KM} * 
-    ACOS(
-      COS(RADIANS(:latitude)) * 
-      COS(RADIANS(branch.latitude)) * 
-      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
-      SIN(RADIANS(:latitude)) * 
-      SIN(RADIANS(branch.latitude))
-    )
-  )`,
+      ACOS(
+        COS(RADIANS(:latitude)) * 
+        COS(RADIANS(branch.latitude)) * 
+        COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+        SIN(RADIANS(:latitude)) * 
+        SIN(RADIANS(branch.latitude))
+      )
+    )`,
         'distance',
       );
 
@@ -250,21 +301,18 @@ export class BranchService {
         longitude: filters.longitude,
       });
 
-      query
-        .andWhere(
-          `(${EARTH_RADIUS_KM} * 
-    ACOS(
-      COS(RADIANS(:latitude)) * 
-      COS(RADIANS(branch.latitude)) * 
-      COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
-      SIN(RADIANS(:latitude)) * 
-      SIN(RADIANS(branch.latitude))
-    )
-  ) <= :radius`,
-        )
-        .setParameters({
-          radius: RADIUS_THRESHOLD_KM,
-        });
+      query.andWhere(
+        `(${EARTH_RADIUS_KM} * 
+      ACOS(
+        COS(RADIANS(:latitude)) * 
+        COS(RADIANS(branch.latitude)) * 
+        COS(RADIANS(branch.longitude) - RADIANS(:longitude)) + 
+        SIN(RADIANS(:latitude)) * 
+        SIN(RADIANS(branch.latitude))
+      )
+    ) <= :radius`,
+        { radius: RADIUS_THRESHOLD_KM },
+      );
     }
 
     // Filter by shop name (case-insensitive)
@@ -277,18 +325,9 @@ export class BranchService {
       query.andWhere('shop.rate >= :rate', { rate: filters.rate });
     }
 
-    // Filter by "open now" condition using branches
+    // Filter by "open now" condition
     if (filters?.openNow) {
-      const currentTime = utc().format('HH:mm'); // Get current time in UTC
-      const currentDay = utc().format('dddd').toUpperCase(); // Get current day in UTC
-      query.leftJoin('branch.workingHours', 'workingHour');
-      query.andWhere(
-        `(
-        workingHour.startTime <= :currentTime AND workingHour.endTime >= :currentTime
-      )`,
-        { currentTime },
-      );
-      query.andWhere('workingHour.day = :currentDay', { currentDay });
+      query.andWhere(`isOpen = TRUE`);
     }
 
     // Filter by services
@@ -298,13 +337,6 @@ export class BranchService {
         services: filters.services,
       });
     }
-
-    // Apply limit and offset for pagination
-    query
-      .groupBy('shop.id, branch.id')
-      .limit(limit)
-      .offset(offset)
-      .addOrderBy('shop.rate', 'DESC');
 
     return query;
   }
