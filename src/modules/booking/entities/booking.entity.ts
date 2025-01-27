@@ -13,6 +13,8 @@ import { BarberEntity } from '@modules/user/entities/barber.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { ShopEntity } from '@modules/shop/entities/shop.entity';
 
 @Entity('bookings')
 export class BookingEntity extends AbstractEntity {
@@ -30,7 +32,7 @@ export class BookingEntity extends AbstractEntity {
     joinColumn: { name: 'booking_id', referencedColumnName: 'id' },
     inverseJoinColumn: { name: 'time_slot_id', referencedColumnName: 'id' },
   })
-  timeSlots: TimeSlotEntity;
+  timeSlots: TimeSlotEntity[];
 
   @ManyToMany(() => ServiceEntity, (service) => service.bookings)
   @JoinTable({
@@ -39,6 +41,14 @@ export class BookingEntity extends AbstractEntity {
     inverseJoinColumn: { name: 'service_id', referencedColumnName: 'id' },
   })
   services: ServiceEntity[];
+
+  @ManyToOne(() => BranchEntity)
+  @JoinColumn({ name: 'branch_id' })
+  branch: BranchEntity;
+
+  @ManyToOne(() => ShopEntity)
+  @JoinColumn({ name: 'shop_id' })
+  shop: ShopEntity;
 
   @Column({
     type: 'enum',

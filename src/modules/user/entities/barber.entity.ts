@@ -1,16 +1,26 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, OneToMany, OneToOne } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  JoinTable,
+  ManyToMany,
+  OneToMany,
+  OneToOne,
+} from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { BarberSpecializationEntity } from '@modules/user/entities/barber-specialization.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 
 @Entity('barbers')
 export class BarberEntity extends AbstractEntity {
   @OneToMany(() => TimeSlotEntity, (timeSlot) => timeSlot.barber)
   timeslots: TimeSlotEntity[];
 
-  @OneToOne(() => UserEntity, null)
+  @OneToOne(() => UserEntity)
+  @JoinColumn()
   user: UserEntity;
 
   @Column({ type: 'decimal' })
@@ -27,4 +37,15 @@ export class BarberEntity extends AbstractEntity {
 
   @OneToMany(() => BookingEntity, (booking) => booking.barber)
   bookings: BookingEntity[];
+
+  @Column({ type: 'boolean', default: true })
+  available: boolean;
+
+  @ManyToMany(() => WorkingHourEntity, (workingHour) => workingHour.barbers)
+  @JoinTable({
+    name: 'barbers_working_hours',
+    joinColumn: { name: 'barber_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'working_hour_id', referencedColumnName: 'id' },
+  })
+  workingHours: WorkingHourEntity[];
 }
