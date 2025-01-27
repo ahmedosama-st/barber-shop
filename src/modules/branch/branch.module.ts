@@ -14,7 +14,7 @@ import { WorkingHoursService } from '@modules/working-hours/services/working-hou
 import { ServiceService } from '@modules/service/services/service.service';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
-import { ShopBranchMapper } from '@modules/shop/mappers/shop-branch.mapper';
+import { ShopBranchController } from '@modules/branch/controllers/shop-branch.controller';
 
 @Module({
   imports: [
@@ -35,9 +35,8 @@ import { ShopBranchMapper } from '@modules/shop/mappers/shop-branch.mapper';
     ShopMapper,
     ServiceMapper,
     WorkingHourMapper,
-    ShopBranchMapper,
   ],
-  controllers: [BranchController],
+  controllers: [BranchController, ShopBranchController],
   exports: [BranchMapper, BranchService],
 })
 export class BranchModule {}

@@ -97,37 +97,34 @@ export class UserService {
     return user.favoriteBranches.map((branchEntity: BranchEntity) => {
       const branchDto = this.branchMapper.entityToDto(branchEntity);
       return Collection.from(branchDto)
-        .without(['services', 'workingHours'])
+        .take([
+          'shop.name',
+          'id',
+          'street',
+          'city',
+          'postalCode',
+          'buildingNumber',
+          'shop.rate',
+        ])
         .fold();
     });
   }
 
-  async addBranchToFavorites(userId: UUID, branchId: UUID) {
-    const branch = await this.branchService.findById(branchId);
+  async toggleFavoriteBranch(userId: UUID, branchId: UUID) {
+    const branch = await this.branchService.findById(branchId, userId);
     const user = await this.getUser(userId);
 
-    if (this.branchExists(user.favoriteBranches, branchId)) {
-      throw new BadRequestException('Branch already exists in favorites');
+    if (user.favoriteBranches.find((b) => b.id === branchId)) {
+      user.favoriteBranches = user.favoriteBranches.filter(
+        (b) => b.id !== branchId,
+      );
+      await this.repository.save(user);
+      return;
     }
 
     const branchEntity = this.branchMapper.dtoToEntity(branch);
     user.favoriteBranches.push(branchEntity as BranchEntity);
-    return this.saveAndFold(user);
-  }
-
-  async removeBranchFromFavorites(userId: UUID, branchId: UUID) {
-    const user = await this.getUser(userId);
-
-    const existingBranchIndex = this.branchIndex(
-      user.favoriteBranches,
-      branchId,
-    );
-    if (existingBranchIndex === -1) {
-      throw new BadRequestException("Branch doesn't exist");
-    }
-
-    user.favoriteBranches.splice(existingBranchIndex, 1);
-    return this.saveAndFold(user);
+    await this.repository.save(user);
   }
 
   private async getUser(userId: UUID) {
@@ -145,24 +142,5 @@ export class UserService {
     }
 
     return user;
-  }
-
-  private branchExists(branches: BranchEntity[], branchId: UUID) {
-    return branches.find((b) => b.id === branchId);
-  }
-
-  private branchIndex(branches: BranchEntity[], branchId: UUID) {
-    return branches.findIndex((b) => b.id === branchId);
-  }
-
-  private async saveAndFold(user) {
-    await this.repository.save(user);
-
-    return user.favoriteBranches.map((branchEntity: BranchEntity) => {
-      const branchDto = this.branchMapper.entityToDto(branchEntity);
-      return Collection.from(branchDto)
-        .without(['services', 'workingHours'])
-        .fold();
-    });
   }
 }

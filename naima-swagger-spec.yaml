@@ -92,7 +92,7 @@ paths:
       tags: *a1
   /api/users/branches/{branchId}:
     post:
-      operationId: UserController_addBranchToFavorites
+      operationId: UserController_toggleFavoriteBranch
       parameters:
         - name: branchId
           required: true
@@ -100,22 +100,12 @@ paths:
           schema:
             type: string
       responses:
-        "201":
+        "204":
           description: ""
+      security:
+        - bearer: []
       tags: &a2
         - User
-    delete:
-      operationId: UserController_removeBranchFromFavorites
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a2
   /api/users/branches/favorites:
     get:
       operationId: UserController_getFavoriteBranches
@@ -124,7 +114,7 @@ paths:
         "200":
           description: ""
       tags: *a2
-  /api/shops/{shopId}/branches/{branchId}:
+  /api/branches/{branchId}:
     get:
       operationId: BranchController_findById
       parameters:
@@ -144,8 +134,61 @@ paths:
         - bearer: []
       tags: &a3
         - Branch
+  /api/branches:
+    get:
+      operationId: BranchController_findAll
+      parameters:
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
+      tags: *a3
+  /api/shops/{shopId}/branches:
+    post:
+      operationId: ShopBranchController_create
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBranchRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
+      tags: &a4
+        - ShopBranch
+  /api/shops/{shopId}/branches/{branchId}:
     put:
-      operationId: BranchController_update
+      operationId: ShopBranchController_update
       parameters:
         - name: shopId
           required: true
@@ -172,9 +215,9 @@ paths:
                 $ref: "#/components/schemas/BranchDto"
       security:
         - bearer: []
-      tags: *a3
+      tags: *a4
     delete:
-      operationId: BranchController_delete
+      operationId: ShopBranchController_delete
       parameters:
         - name: shopId
           required: true
@@ -191,32 +234,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a3
-  /api/shops/{shopId}/branches:
-    post:
-      operationId: BranchController_create
-      parameters:
-        - name: shopId
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateBranchRequest"
-      responses:
-        "201":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BranchDto"
-      security:
-        - bearer: []
-      tags: *a3
+      tags: *a4
   /api/shops:
     post:
       operationId: ShopController_create
@@ -236,23 +254,8 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a4
+      tags: &a5
         - Shop
-    get:
-      operationId: ShopController_findAll
-      parameters: []
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a4
   /api/shops/{id}:
     patch:
       operationId: ShopController_update
@@ -277,7 +280,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a4
+      tags: *a5
     delete:
       operationId: ShopController_delete
       parameters:
@@ -291,7 +294,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a4
+      tags: *a5
 info:
   title: Naima API service API
   description: Naima API service API endpoints
