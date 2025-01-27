@@ -80,7 +80,9 @@ export class BranchService {
     const query = this.buildBaseQuery(userId);
 
     query.where('branch.id = :branchId', { branchId });
-    query.groupBy('shop.id, branch.id');
+    query.leftJoinAndSelect('branch.workingHours', 'workingHours');
+    query.leftJoinAndSelect('branch.services', 'services');
+    query.groupBy('shop.id, branch.id, workingHours.id, services.id');
 
     const { entities, raw } = await query.getRawAndEntities();
 
@@ -146,7 +148,7 @@ export class BranchService {
     await this.shopService.findById(shopId);
     const branch = await this.branchRepository.findOne({
       where: { id: branchId },
-      relations: ['shop', 'services', 'workingHours'],
+      relations: ['shop', 'services', 'workingHours', 'users'],
     });
 
     if (!branch) {
@@ -159,6 +161,7 @@ export class BranchService {
     branch.services = [];
     branch.workingHours = [];
     branch.shop = null;
+    branch.users = [];
 
     await this.branchRepository.save(branch);
 
