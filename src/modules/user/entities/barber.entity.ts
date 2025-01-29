@@ -13,13 +13,14 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { BarberSpecializationEntity } from '@modules/user/entities/barber-specialization.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 
 @Entity('barbers')
 export class BarberEntity extends AbstractEntity {
   @OneToMany(() => TimeSlotEntity, (timeSlot) => timeSlot.barber)
   timeslots: TimeSlotEntity[];
 
-  @OneToOne(() => UserEntity)
+  @OneToOne(() => UserEntity, { eager: true, cascade: true })
   @JoinColumn()
   user: UserEntity;
 
@@ -32,10 +33,13 @@ export class BarberEntity extends AbstractEntity {
   @OneToMany(
     () => BarberSpecializationEntity,
     (specialization) => specialization.barber,
+    { eager: true, cascade: true },
   )
   specializations: BarberSpecializationEntity[];
 
-  @OneToMany(() => BookingEntity, (booking) => booking.barber)
+  @OneToMany(() => BookingEntity, (booking) => booking.barber, {
+    cascade: true,
+  })
   bookings: BookingEntity[];
 
   @Column({ type: 'boolean', default: true })
@@ -48,4 +52,11 @@ export class BarberEntity extends AbstractEntity {
     inverseJoinColumn: { name: 'working_hour_id', referencedColumnName: 'id' },
   })
   workingHours: WorkingHourEntity[];
+
+  @OneToMany(
+    () => BarberWorkingHoursExclusionEntity,
+    (exclusion) => exclusion.barber,
+    { cascade: true },
+  )
+  workingHoursExclusions: BarberWorkingHoursExclusionEntity[];
 }
