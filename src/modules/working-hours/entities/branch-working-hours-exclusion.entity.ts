@@ -7,8 +7,8 @@ export class BranchWorkingHoursExclusionEntity extends AbstractEntity {
   @ManyToOne(() => BranchEntity, (branch) => branch.workingHoursExclusions)
   @JoinColumn()
   branch: BranchEntity;
-  @Column({ type: 'date' })
+  @Column({ type: 'timestamp' })
   from: Date;
-  @Column({ type: 'date' })
+  @Column({ type: 'timestamp' })
   to: Date;
 }

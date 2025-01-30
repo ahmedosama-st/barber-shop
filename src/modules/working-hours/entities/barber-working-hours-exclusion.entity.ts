@@ -8,9 +8,9 @@ export class BarberWorkingHoursExclusionEntity extends AbstractEntity {
   @JoinColumn()
   barber: BarberEntity;
 
-  @Column({ type: 'date' })
+  @Column({ type: 'timestamp' })
   from: Date;
 
-  @Column({ type: 'date' })
+  @Column({ type: 'timestamp' })
   to: Date;
 }
