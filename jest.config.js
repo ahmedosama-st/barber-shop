@@ -5,7 +5,7 @@ module.exports = {
   modulePathIgnorePatterns: ['dist'],
   testTimeout: 20000,
   moduleNameMapper: {
-    '@src/(.*)': '<rootDir>/src/$1',
+    '@/(.*)': '<rootDir>/src/$1',
     '@common/(.*)': '<rootDir>/src/modules/common/$1',
     '@modules/(.*)': '<rootDir>/src/modules/$1',
   },

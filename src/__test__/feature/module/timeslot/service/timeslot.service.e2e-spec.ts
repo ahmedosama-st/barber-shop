@@ -3,10 +3,10 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { BarberEntity } from '@modules/user/entities/barber.entity';
-import { DataSource } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { getPostgresTestDbConfig } from '../../../../../../src/database-connection';
+import { getPostgresTestDbConfig } from '@/database-connection';
 import { Roles } from '@common/enums/roles.enum';
 import { DaysEnum } from '@common/enums/days.enum';
 import { UserEntity } from '@modules/user/entities/user.entity';
@@ -15,16 +15,17 @@ import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entiti
 
 describe('TimeSlotService (Integration Test)', () => {
   let service: TimeSlotService;
-  let dataSource;
-  let userRepository;
-  let barberRepository;
-  let workingHoursRepository;
-  let timeSlotsRepository;
-  let workingHoursExclusionRepository;
+  let dataSource: DataSource;
+  let userRepository: Repository<UserEntity>;
+  let barberRepository: Repository<BarberEntity>;
+  let workingHoursRepository: Repository<WorkingHourEntity>;
+  let timeSlotsRepository: Repository<TimeSlotEntity>;
+  let workingHoursExclusionRepository: Repository<BarberWorkingHoursExclusionEntity>;
+
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
+        await ConfigModule.forRoot({ isGlobal: true }),
         TypeOrmModule.forRootAsync({
           useFactory: async (configService: ConfigService) => {
             return (await getPostgresTestDbConfig(
@@ -54,7 +55,10 @@ describe('TimeSlotService (Integration Test)', () => {
     await dataSource.synchronize(true);
   });
 
-  async function createBarberWithWorkingHours(workingHours, exclusions = []) {
+  async function createBarberWithWorkingHours(
+    workingHours: WorkingHourEntity[],
+    exclusions: BarberWorkingHoursExclusionEntity[] = [],
+  ) {
     const password = await bcrypt.hash('password', 10);
     const user = userRepository.create({
       username: 'john doe',
