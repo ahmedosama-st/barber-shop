@@ -19,7 +19,6 @@ import { OtpDto } from '@modules/auth/dto/otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { v4 as uuid } from 'uuid';
-import { isEmail } from 'class-validator';
 
 @Injectable()
 export class AuthService {
@@ -70,7 +69,9 @@ export class AuthService {
 
   async signIn(signInDto: UserLoginRequest): Promise<{ token: string }> {
     const { password, identifier } = signInDto;
-    const user = await this.findUserByIdentifier(identifier);
+    const user = await this.userService.findOneBy({
+      where: [{ email: identifier }, { phoneNumber: identifier }],
+    });
 
     if (!user) {
       throw new ConflictException(
@@ -213,26 +214,5 @@ export class AuthService {
     } catch (error) {
       throw new ConflictException('Invalid or expired token.');
     }
-  }
-
-  private async findUserByIdentifier(identifier: string) {
-    const whereClause = [];
-
-    if (isEmail(identifier)) {
-      // Identifier is an email
-      whereClause.push({ email: identifier });
-    } else if (/^(\+966)(5\d{8})$/.test(identifier)) {
-      // Identifier is a phone number with a country code (e.g., +966501234567)
-      const match = identifier.match(/^(\+966)(5\d{8})$/);
-      if (match) {
-        const [, countryCode, phoneNumber] = match;
-        whereClause.push({ countryCode, phoneNumber });
-      }
-    } else if (/^5\d{8}/.test(identifier)) {
-      // Identifier is a phone number without a country code (e.g., 501234567)
-      whereClause.push({ phoneNumber: identifier });
-    }
-
-    return this.userService.findOneBy({ where: whereClause });
   }
 }

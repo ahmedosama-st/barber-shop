@@ -1,7 +1,6 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { Column, Entity, Index, ManyToMany } from 'typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
 @Entity('services')
 export class ServiceEntity extends AbstractEntity {
@@ -17,7 +16,4 @@ export class ServiceEntity extends AbstractEntity {
 
   @ManyToMany(() => BranchEntity, (branch) => branch.services)
   branches: BranchEntity[];
-
-  @ManyToMany(() => BookingEntity, (booking) => booking.services)
-  bookings: BookingEntity[];
 }
