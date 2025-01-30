@@ -27,7 +27,7 @@ export const MOBILE_NUMBER_VALIDATOR = {
 };
 
 export const EARTH_RADIUS_KM = 6371;
-export const RADIUS_THRESHOLD_KM = 20;
+export const RADIUS_THRESHOLD_KM = 400;
 
 export const WORKING_HOURS_VALIDATOR = {
   pattern: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
