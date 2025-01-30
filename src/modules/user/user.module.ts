@@ -6,9 +6,19 @@ import { UserController } from './controllers/user.controller';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { CommonModule } from '@common/common.module';
 import { BranchModule } from '@modules/branch/branch.module';
+import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberSpecializationEntity } from '@modules/user/entities/barber-specialization.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([UserEntity]), CommonModule, BranchModule],
+  imports: [
+    TypeOrmModule.forFeature([
+      UserEntity,
+      BarberEntity,
+      BarberSpecializationEntity,
+    ]),
+    CommonModule,
+    BranchModule,
+  ],
   providers: [UserService, UserMapper],
   controllers: [UserController],
   exports: [UserService],

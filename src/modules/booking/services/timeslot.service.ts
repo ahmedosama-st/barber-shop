@@ -1,0 +1,97 @@
+import { Injectable } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import * as moment from 'moment';
+import { InjectRepository } from '@nestjs/typeorm';
+import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
+import { Repository } from 'typeorm';
+import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
+import { DaysEnum } from '@common/enums/days.enum';
+
+@Injectable()
+export class TimeSlotService {
+  constructor(
+    @InjectRepository(TimeSlotEntity)
+    private readonly timeslotRepository: Repository<TimeSlotEntity>,
+    @InjectRepository(BarberEntity)
+    private readonly barberRepository: Repository<BarberEntity>,
+  ) {}
+  @Cron('0 04 */14 * *')
+  async generateTimeSlots() {
+    const barbers = await this.barberRepository.find({
+      relations: ['workingHours', 'workingHoursExclusions'],
+    }); // Fetch all barbers
+    const timeslots: TimeSlotEntity[] = [];
+    const dayMapping = {
+      0: DaysEnum.SUNDAY,
+      1: DaysEnum.MONDAY,
+      2: DaysEnum.TUESDAY,
+      3: DaysEnum.WEDNESDAY,
+      4: DaysEnum.THURSDAY,
+      5: DaysEnum.FRIDAY,
+      6: DaysEnum.SATURDAY,
+    };
+
+    for (const barber of barbers) {
+      const workingHours = barber.workingHours;
+      const futureDates = this.getNextNDays(30);
+
+      for (const date of futureDates) {
+        const dayAvailable = workingHours.find(
+          (wh) => wh.day === dayMapping[date.day()],
+        );
+
+        if (!dayAvailable) {
+          continue;
+        }
+        const currentTime = moment(
+          `${date.format('YYYY-MM-DD')} ${dayAvailable.startTime}`,
+          'YYYY-MM-DD HH:mm',
+        );
+        const endTime = moment(
+          `${date.format('YYYY-MM-DD')} ${dayAvailable.endTime}`,
+          'YYYY-MM-DD HH:mm',
+        );
+
+        while (currentTime.isBefore(endTime)) {
+          const isOut =
+            !barber.available ||
+            barber.workingHoursExclusions.some((whe) => {
+              return (
+                moment(whe.from).isSameOrBefore(currentTime) &&
+                moment(whe.to).isSameOrAfter(currentTime)
+              );
+            });
+
+          if (isOut) {
+            currentTime.add(30, 'minutes');
+            continue;
+          }
+
+          timeslots.push(
+            this.timeslotRepository.create({
+              barber,
+              date: date.toDate(),
+              startTime: currentTime.format('HH:mm'),
+              endTime: currentTime.clone().add(30, 'minutes').format('HH:mm'),
+              status: SlotAvailabilityEnum.Available,
+            }),
+          );
+
+          currentTime.add(30, 'minutes');
+        }
+      }
+
+      await this.timeslotRepository.save(timeslots);
+    }
+  }
+
+  private getNextNDays(days: number): moment.Moment[] {
+    const dates = [];
+    const today = moment();
+    for (let i = 0; i < days; i++) {
+      dates.push(today.clone().add(i, 'days'));
+    }
+    return dates;
+  }
+}
