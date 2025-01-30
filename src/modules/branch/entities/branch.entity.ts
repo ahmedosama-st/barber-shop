@@ -1,9 +1,17 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, JoinTable, ManyToMany, ManyToOne } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinTable,
+  ManyToMany,
+  ManyToOne,
+  OneToMany,
+} from 'typeorm';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
+import { BranchWorkingHoursExclusionEntity } from '@modules/working-hours/entities/branch-working-hours-exclusion.entity';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -34,7 +42,7 @@ export class BranchEntity extends AbstractEntity {
   @Column({ type: 'varchar', nullable: true })
   postalCode: string;
 
-  @ManyToOne(() => ShopEntity, (shop) => shop.branches)
+  @ManyToOne(() => ShopEntity, (shop) => shop.branches, { cascade: true })
   shop: ShopEntity;
 
   @ManyToMany(() => WorkingHourEntity, (workingHour) => workingHour.branches)
@@ -55,4 +63,11 @@ export class BranchEntity extends AbstractEntity {
 
   @ManyToMany(() => UserEntity, (user) => user.favoriteBranches)
   users: UserEntity[];
+
+  @OneToMany(
+    () => BranchWorkingHoursExclusionEntity,
+    (exclusion) => exclusion.branch,
+    { cascade: true },
+  )
+  workingHoursExclusions: BranchWorkingHoursExclusionEntity[];
 }

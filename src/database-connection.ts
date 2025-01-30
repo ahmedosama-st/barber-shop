@@ -20,3 +20,21 @@ export async function getPostgresDbConfig(configService: ConfigService) {
     namingStrategy: new SnakeNamingStrategy(),
   };
 }
+
+export async function getPostgresTestDbConfig(configService: ConfigService) {
+  return {
+    type: 'postgres',
+    host: configService.get<string>('POSTGRES_HOST'),
+    port: configService.get<number>('POSTGRES_PORT') || 5432,
+    username: configService.get<string>('POSTGRES_USER'),
+    password: configService.get<string>('POSTGRES_PASSWORD'),
+    database: configService.get<string>('POSTGRES_DATABASE_TEST'),
+    entities: [__dirname + '/**/*.entity{.ts,.js}'],
+    synchronize: true, // set to false in production
+    dropSchema: true,
+    autoLoadEntities: true,
+    keepConnectionAlive: false,
+    logging: true,
+    namingStrategy: new SnakeNamingStrategy(),
+  };
+}

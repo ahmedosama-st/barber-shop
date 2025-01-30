@@ -1,7 +1,8 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, ManyToMany } from 'typeorm';
+import { BeforeInsert, Column, Entity, ManyToMany } from 'typeorm';
 import { DaysEnum } from '@common/enums/days.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { BarberEntity } from '@modules/user/entities/barber.entity';
 
 @Entity({ name: 'working_hours' })
 export class WorkingHourEntity extends AbstractEntity {
@@ -14,6 +15,25 @@ export class WorkingHourEntity extends AbstractEntity {
   @Column({ type: 'varchar', nullable: true })
   endTime: string;
 
-  @ManyToMany(() => BranchEntity, (branch) => branch.workingHours)
+  @Column({ type: 'date', default: new Date() })
+  from: Date;
+
+  @Column({ type: 'date', default: null })
+  to: Date;
+
+  @ManyToMany(() => BranchEntity, (branch) => branch.workingHours, {
+    cascade: true,
+  })
   branches: BranchEntity[];
+
+  @ManyToMany(() => BarberEntity, (barber) => barber.workingHours, {
+    cascade: true,
+  })
+  barbers: BarberEntity[];
+
+  @BeforeInsert()
+  setToDate() {
+    const fromDate = this.from ? new Date(this.from) : new Date();
+    this.to = new Date(fromDate.setFullYear(fromDate.getFullYear() + 1));
+  }
 }

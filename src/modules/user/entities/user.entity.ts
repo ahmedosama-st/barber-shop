@@ -1,7 +1,8 @@
-import { Column, Entity, JoinTable, ManyToMany } from 'typeorm';
+import { Column, Entity, JoinTable, ManyToMany, OneToMany } from 'typeorm';
 import { Roles } from '@common/enums/roles.enum';
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -43,4 +44,7 @@ export class UserEntity extends AbstractEntity {
     inverseJoinColumn: { name: 'branch_id' },
   })
   favoriteBranches: BranchEntity[];
+
+  @OneToMany(() => BookingEntity, (booking) => booking.user)
+  bookings: BookingEntity[];
 }
