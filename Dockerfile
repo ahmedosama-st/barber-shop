@@ -1,22 +1,17 @@
 ###################
 # BUILD FOR LOCAL DEVELOPMENT
 ###################
+
 FROM node:18-alpine As development
-# Create app directory
 WORKDIR /usr/src/app
 
-# Copy application dependency manifests to the container image.
-# A wildcard is used to ensure copying both package.json AND package-lock.json (when available).
-# Copying this first prevents re-running yarn install on every code change.
 COPY --chown=node:node package*.json ./
 
-# Install app dependencies using the `yarn install` command
 RUN yarn install
 
 # Bundle app source
 COPY --chown=node:node . .
 
-# Use the node user from the image (instead of the root user)
 USER node
 
 ###################
@@ -49,6 +44,11 @@ USER node
 ###################
 
 FROM node:18-alpine As production
+
+ARG NODE_ENV=production
+ENV NODE_ENV=${NODE_ENV}
+ARG MAX_HEAP_SIZE=2048
+ENV NODE_OPTIONS="--max_old_space_size=${MAX_HEAP_SIZE}"
 
 # Copy the bundled code from the build stage to the production image
 COPY --chown=node:node --from=build /usr/src/app/node_modules ./node_modules
