@@ -5,7 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
 @Module({
   imports: [

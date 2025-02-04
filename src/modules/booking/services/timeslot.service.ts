@@ -4,7 +4,7 @@ import * as moment from 'moment';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { Repository } from 'typeorm';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
 
@@ -17,7 +17,7 @@ export class TimeSlotService {
     private readonly barberRepository: Repository<BarberEntity>,
   ) {}
   @Cron('0 04 */14 * *')
-  async generateTimeSlots() {
+  async generateTimeSlots(days: number = 30, from?: Date) {
     const barbers = await this.barberRepository.find({
       relations: ['workingHours', 'workingHoursExclusions'],
     }); // Fetch all barbers
@@ -34,7 +34,7 @@ export class TimeSlotService {
 
     for (const barber of barbers) {
       const workingHours = barber.workingHours;
-      const futureDates = this.getNextNDays(30);
+      const futureDates = this.getNextNDays(days, from);
 
       for (const date of futureDates) {
         const dayAvailable = workingHours.find(
@@ -86,9 +86,9 @@ export class TimeSlotService {
     }
   }
 
-  private getNextNDays(days: number): moment.Moment[] {
+  private getNextNDays(days: number, from?: Date): moment.Moment[] {
     const dates = [];
-    const today = moment();
+    const today = moment(from);
     for (let i = 0; i < days; i++) {
       dates.push(today.clone().add(i, 'days'));
     }

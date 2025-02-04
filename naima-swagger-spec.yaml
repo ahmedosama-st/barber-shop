@@ -295,6 +295,28 @@ paths:
       security:
         - bearer: []
       tags: *a5
+  /api/barbers/{barberId}/schedule:
+    post:
+      operationId: BarberController_getSchedule
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetBarberScheduleRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags:
+        - Barber
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -724,3 +746,6 @@ components:
         - description
         - countryCode
         - rate
+    GetBarberScheduleRequest:
+      type: object
+      properties: {}

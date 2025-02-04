@@ -6,15 +6,15 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { UserDto } from '../../user/dto/user.dto';
-import { ForgetPasswordDto } from '../dto/forget-password.dto';
-import { OtpDto } from '../dto/otp.dto';
-import { ResetPasswordDto } from '../dto/reset-password.dto';
-import { UserLoginRequest } from '../requests/user-login-request';
-import { CreateUserRequest } from '../requests/create-user.request';
-import { AuthService } from '../services/auth.service';
-import { Public } from 'src/decorators/public.decorator';
 import { ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Public } from '@/decorators/public.decorator';
+import { AuthService } from '@modules/auth/services/auth.service';
+import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
+import { UserDto } from '@modules/user/dto/user.dto';
+import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
+import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
+import { OtpDto } from '@modules/auth/dto/otp.dto';
+import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 
 @ApiTags('Authentication')
 @Controller('auth')

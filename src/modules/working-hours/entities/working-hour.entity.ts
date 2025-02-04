@@ -2,17 +2,17 @@ import { AbstractEntity } from '@common/database/abstract.entity';
 import { BeforeInsert, Column, Entity, ManyToMany } from 'typeorm';
 import { DaysEnum } from '@common/enums/days.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
 @Entity({ name: 'working_hours' })
 export class WorkingHourEntity extends AbstractEntity {
   @Column({ type: 'enum', enum: DaysEnum })
   day: string;
 
-  @Column({ type: 'varchar', nullable: true })
+  @Column({ type: 'time', nullable: true })
   startTime: string;
 
-  @Column({ type: 'varchar', nullable: true })
+  @Column({ type: 'time', nullable: true })
   endTime: string;
 
   @Column({ type: 'date', default: new Date() })

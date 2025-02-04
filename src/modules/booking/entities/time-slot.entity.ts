@@ -1,7 +1,7 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { Column, Entity, ManyToMany, ManyToOne } from 'typeorm';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
 @Entity('time_slots')

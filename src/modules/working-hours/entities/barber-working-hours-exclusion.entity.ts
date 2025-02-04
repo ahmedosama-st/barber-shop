@@ -1,5 +1,5 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 
 @Entity('barber_working_hours_exclusions')
@@ -8,9 +8,15 @@ export class BarberWorkingHoursExclusionEntity extends AbstractEntity {
   @JoinColumn()
   barber: BarberEntity;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'date' })
   from: Date;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'date' })
   to: Date;
+
+  @Column({ type: 'time', default: null, nullable: true })
+  startTime: string;
+
+  @Column({ type: 'time', default: null, nullable: true })
+  endTime: string;
 }
