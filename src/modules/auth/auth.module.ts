@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
-import { AuthService } from './services/auth.service';
-import { AuthController } from './controllers/auth.controller';
-import { UserModule } from '../user/user.module';
-import { SharedModule } from '../shared/shared.module';
 import { JwtModule } from '@nestjs/jwt';
-import { RefreshTokenStrategy } from './strategies/refreshToken.strategy';
-import { AccessTokenStrategy } from './strategies/accessToken.strategy';
 import { jwtConstants } from '@common/constants';
 import { CommonModule } from '@common/common.module';
+import { UserModule } from '@modules/user/user.module';
+import { SharedModule } from '@modules/shared/shared.module';
+import { AuthService } from '@modules/auth/services/auth.service';
+import { RefreshTokenStrategy } from '@modules/auth/strategies/refreshToken.strategy';
+import { AccessTokenStrategy } from '@modules/auth/strategies/accessToken.strategy';
+import { AuthController } from '@modules/auth/controllers/auth.controller';
 
 @Module({
   imports: [

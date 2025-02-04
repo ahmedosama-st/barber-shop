@@ -9,7 +9,7 @@ import {
   ManyToOne,
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BookingStatusEnum } from '@common/enums/booking-status.enum';

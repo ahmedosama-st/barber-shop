@@ -7,12 +7,6 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { InfobipService } from '../../shared/infobip/infobip.service';
-import { MinIoService } from '../../shared/minio/minio.service';
-import { UserDto } from '../../user/dto/user.dto';
-import { UserService } from '../../user/services/user.service';
-import { UserLoginRequest } from '../requests/user-login-request';
-import { CreateUserRequest } from '../requests/create-user.request';
 import { LoggerService } from '@common/logger.service';
 import { jwtConstants } from '@common/constants';
 import { OtpDto } from '@modules/auth/dto/otp.dto';
@@ -20,6 +14,12 @@ import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { v4 as uuid } from 'uuid';
 import { isEmail } from 'class-validator';
+import { UserService } from '@modules/user/services/user.service';
+import { InfobipService } from '@modules/shared/infobip/infobip.service';
+import { MinIoService } from '@modules/shared/minio/minio.service';
+import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
+import { UserDto } from '@modules/user/dto/user.dto';
+import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
 
 @Injectable()
 export class AuthService {
