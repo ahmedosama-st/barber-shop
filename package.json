@@ -37,9 +37,9 @@
     "@nestjs/typeorm": "^10.0.2",
     "@sentry/node": "^8.47.0",
     "@sentry/tracing": "^7.114.0",
+    "@types/bcrypt": "^5.0.2",
     "@types/multer": "^1.4.11",
     "@types/passport-jwt": "^4.0.1",
-    "@types/bcrypt": "^5.0.2",
     "axios": "^1.6.8",
     "bcrypt": "^5.1.1",
     "cache-manager": "5.7.6",
@@ -65,6 +65,7 @@
     "yaml": "^2.7.0"
   },
   "devDependencies": {
+    "@golevelup/ts-jest": "^0.6.2",
     "@nestjs/cli": "^10.0.0",
     "@nestjs/schematics": "^10.0.0",
     "@nestjs/testing": "^10.0.0",

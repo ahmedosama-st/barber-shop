@@ -34,7 +34,6 @@ export async function getPostgresTestDbConfig(configService: ConfigService) {
     dropSchema: true,
     autoLoadEntities: true,
     keepConnectionAlive: false,
-    logging: true,
     namingStrategy: new SnakeNamingStrategy(),
   };
 }

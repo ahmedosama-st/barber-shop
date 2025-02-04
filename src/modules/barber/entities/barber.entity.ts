@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { BarberSpecializationEntity } from '@modules/user/entities/barber-specialization.entity';
+import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';

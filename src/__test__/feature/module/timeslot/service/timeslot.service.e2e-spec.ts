@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { BarberEntity } from '@modules/user/entities/barber.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { DataSource, Repository } from 'typeorm';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -22,7 +22,7 @@ describe('TimeSlotService (Integration Test)', () => {
   let timeSlotsRepository: Repository<TimeSlotEntity>;
   let workingHoursExclusionRepository: Repository<BarberWorkingHoursExclusionEntity>;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         await ConfigModule.forRoot({ isGlobal: true }),
@@ -92,18 +92,15 @@ describe('TimeSlotService (Integration Test)', () => {
         workingHoursRepository.create({
           day: DaysEnum.MONDAY,
           startTime: '08:00',
-          endTime: '17:00',
-        }),
-        workingHoursRepository.create({
-          day: DaysEnum.TUESDAY,
-          startTime: '08:00',
-          endTime: '17:00',
+          endTime: '09:00',
+          from: '2025-01-01',
+          to: '2026-01-01',
         }),
       ]);
 
       await service.generateTimeSlots();
       const timeSlots = await timeSlotsRepository.find();
-      expect(timeSlots).toHaveLength(144);
+      expect(timeSlots).toHaveLength(8);
     });
 
     it('should save time slots for only days the barber is available at', async () => {
@@ -111,13 +108,6 @@ describe('TimeSlotService (Integration Test)', () => {
         [
           workingHoursRepository.create({
             day: DaysEnum.MONDAY,
-            startTime: '08:00',
-            endTime: '17:00',
-            from: '2025-01-01',
-            to: '2026-01-01',
-          }),
-          workingHoursRepository.create({
-            day: DaysEnum.TUESDAY,
             startTime: '08:00',
             endTime: '17:00',
             from: '2025-01-01',
@@ -132,7 +122,7 @@ describe('TimeSlotService (Integration Test)', () => {
         ],
       );
 
-      await service.generateTimeSlots();
+      await service.generateTimeSlots(30, new Date('2025-02-01'));
       const timeSlots = await timeSlotsRepository.find();
       expect(timeSlots).toHaveLength(0);
     });

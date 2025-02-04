@@ -15,6 +15,7 @@ import { BranchModule } from '@modules/branch/branch.module';
 import { WorkingHoursModule } from '@modules/working-hours/working-hours.module';
 import { BookingModule } from '@modules/booking/booking.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { BarberModule } from '@modules/barber/barber.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     WorkingHoursModule,
     BookingModule,
     ScheduleModule.forRoot(),
+    BarberModule,
   ],
   controllers: [],
   providers: [
