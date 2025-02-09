@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -40,6 +44,10 @@ export class BarberService {
     timeslots: TimeSlotEntity[],
     services: ServiceDto[],
   ): Promise<TimeSlotEntity[]> {
+    if (timeslots.length === 0 || services.length === 0) {
+      throw new BadRequestException('No available timeslots or services');
+    }
+
     const groupedSlots: TimeSlotEntity[] = [];
 
     const totalDuration = services.reduce(

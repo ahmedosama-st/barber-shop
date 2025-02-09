@@ -295,6 +295,21 @@ paths:
       security:
         - bearer: []
       tags: *a5
+  /api/bookings:
+    post:
+      operationId: BookingController_createBooking
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Booking
   /api/barbers/{barberId}/schedule:
     post:
       operationId: BarberController_getSchedule
@@ -746,6 +761,9 @@ components:
         - description
         - countryCode
         - rate
+    CreateBookingRequest:
+      type: object
+      properties: {}
     GetBarberScheduleRequest:
       type: object
       properties: {}
