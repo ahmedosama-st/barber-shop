@@ -65,12 +65,19 @@ export class BarberService {
       slotsNeeded = Math.ceil(totalDuration / 30);
     }
 
+    if (!slotsNeeded) {
+      throw new BadRequestException(
+        'Something went wrong, Please double check selected services',
+      );
+    }
+
     for (let i = 0; i <= timeslots.length - slotsNeeded; i += slotsNeeded) {
       const chunk = timeslots.slice(i, i + slotsNeeded);
 
-      if (
-        chunk.every((slot) => slot.status === SlotAvailabilityEnum.Available)
-      ) {
+      const allSlotsAvailable = chunk.every(
+        (slot) => slot.status === SlotAvailabilityEnum.Available,
+      );
+      if (allSlotsAvailable) {
         const processedChunk = chunk.map((slot) =>
           Collection.from(slot).take(['date', 'startTime', 'endTime']).fold(),
         );
