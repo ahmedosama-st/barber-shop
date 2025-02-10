@@ -68,11 +68,7 @@ export class AuthService {
     };
   }
 
-  async signIn(
-    signInDto: UserLoginRequest,
-  ): Promise<
-    Pick<UserDto, 'phoneNumber' | 'email' | 'username'> & { token: string }
-  > {
+  async signIn(signInDto: UserLoginRequest): Promise<{ token: string }> {
     const { password, identifier } = signInDto;
     const user = await this.findUserByIdentifier(identifier);
 
@@ -93,11 +89,10 @@ export class AuthService {
         id: user.id,
         email: user.email,
         userType: user.role,
-      };
-      return {
-        email: user.email,
         phoneNumber: user.phoneNumber,
         username: user.username,
+      };
+      return {
         token: this.jwtService.sign(payload, {
           secret: jwtConstants.secretAccess,
           expiresIn: jwtConstants.expiresInAccess,
