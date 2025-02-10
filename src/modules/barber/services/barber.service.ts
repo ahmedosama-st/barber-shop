@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -9,6 +13,7 @@ import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { Collection } from '@common/helpers/collection';
+import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 
 @Injectable()
 export class BarberService {
@@ -19,6 +24,7 @@ export class BarberService {
     private timeSlotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(ServiceEntity)
     private serviceRepository: Repository<ServiceEntity>,
+    private barberMapper: BarberMapper,
   ) {}
 
   async getSchedule(
@@ -36,10 +42,26 @@ export class BarberService {
     return await this.groupTimeSlotsByDuration(timeslots, services);
   }
 
+  async findById(barberId: UUID) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+    });
+
+    if (!barber) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    return this.barberMapper.entityToDto(barber);
+  }
+
   private async groupTimeSlotsByDuration(
     timeslots: TimeSlotEntity[],
     services: ServiceDto[],
   ): Promise<TimeSlotEntity[]> {
+    if (timeslots.length === 0 || services.length === 0) {
+      throw new BadRequestException('No available timeslots or services');
+    }
+
     const groupedSlots: TimeSlotEntity[] = [];
 
     const totalDuration = services.reduce(
@@ -57,12 +79,19 @@ export class BarberService {
       slotsNeeded = Math.ceil(totalDuration / 30);
     }
 
+    if (!slotsNeeded) {
+      throw new BadRequestException(
+        'Something went wrong, Please double check selected services',
+      );
+    }
+
     for (let i = 0; i <= timeslots.length - slotsNeeded; i += slotsNeeded) {
       const chunk = timeslots.slice(i, i + slotsNeeded);
 
-      if (
-        chunk.every((slot) => slot.status === SlotAvailabilityEnum.Available)
-      ) {
+      const allSlotsAvailable = chunk.every(
+        (slot) => slot.status === SlotAvailabilityEnum.Available,
+      );
+      if (allSlotsAvailable) {
         const processedChunk = chunk.map((slot) =>
           Collection.from(slot).take(['date', 'startTime', 'endTime']).fold(),
         );

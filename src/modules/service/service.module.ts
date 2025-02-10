@@ -9,5 +9,6 @@ import { ServiceMapper } from '@modules/service/mappers/service.mapper';
   imports: [TypeOrmModule.forFeature([ServiceEntity])],
   providers: [ServiceService, ServiceMapper],
   controllers: [ServiceController],
+  exports: [ServiceService, ServiceMapper],
 })
 export class ServiceModule {}
