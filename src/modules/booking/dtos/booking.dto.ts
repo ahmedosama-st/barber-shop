@@ -1,16 +1,21 @@
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
-import { UUID } from '@common/types/uuid.type';
 import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { UserDto } from '@modules/user/dto/user.dto';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
+import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { ShopDto } from '@modules/shop/dtos/shop.dto';
 
 export class BookingDto {
-  userId: UUID;
+  user: UserDto;
 
-  barberId: UUID;
+  barber: BarberDto;
 
-  branchId: UUID;
+  branch: BranchDto;
 
-  shopId: UUID;
+  shop: ShopDto;
+
+  bookingDate: Date;
 
   totalAmount: number;
 
@@ -26,7 +31,7 @@ export class BookingDto {
 
   isConfirmed: boolean;
 
-  timeslots: Pick<TimeSlotDto, 'startTime' | 'endTime'>[];
+  timeslots: Pick<TimeSlotDto, 'startTime' | 'endTime' | 'date'>[];
 
-  services: Pick<ServiceDto, 'name' | 'price' | 'averageDuration'>[];
+  services: ServiceDto[];
 }

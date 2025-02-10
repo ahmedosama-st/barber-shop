@@ -127,6 +127,18 @@ export class UserService {
     await this.repository.save(user);
   }
 
+  async findById(userId: UUID) {
+    const user = await this.repository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    return this.userMapper.entityToDto(user);
+  }
+
   private async getUser(userId: UUID) {
     const user = await this.repository.findOne({
       where: { id: userId },

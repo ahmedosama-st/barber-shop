@@ -3,10 +3,12 @@ import { Cron } from '@nestjs/schedule';
 import * as moment from 'moment';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { Repository } from 'typeorm';
+import { FindManyOptions, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
+import { TimeslotMapper } from '@modules/booking/mappers/timeslot.mapper';
+import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 
 @Injectable()
 export class TimeSlotService {
@@ -15,6 +17,7 @@ export class TimeSlotService {
     private readonly timeslotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(BarberEntity)
     private readonly barberRepository: Repository<BarberEntity>,
+    private readonly timeslotMapper: TimeslotMapper,
   ) {}
   @Cron('0 04 */14 * *')
   async generateTimeSlots(days: number = 30, from?: Date) {
@@ -84,6 +87,14 @@ export class TimeSlotService {
 
       await this.timeslotRepository.save(timeslots);
     }
+  }
+
+  async findBy(query: FindManyOptions): Promise<TimeSlotDto[]> {
+    const entities = await this.timeslotRepository.find(query);
+
+    return entities.map(
+      this.timeslotMapper.entityToDto.bind(this.timeslotMapper),
+    );
   }
 
   private getNextNDays(days: number, from?: Date): moment.Moment[] {

@@ -1,25 +1,31 @@
-import { IntersectionType } from '@nestjs/mapped-types';
+import { UUID } from '@common/types/uuid.type';
+import {
+  IsArray,
+  IsNotEmpty,
+  IsNumber,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
+import { Exclude, Type } from 'class-transformer';
+import { AttachTimeSlotRequest } from '@modules/booking/requests/attach-time-slot.request';
 import { OmitType } from '@nestjs/swagger';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
-import { UUID } from '@common/types/uuid.type';
-import { IsArray, IsNotEmpty, IsUUID } from 'class-validator';
-import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
-import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { IntersectionType } from '@nestjs/mapped-types';
 
 class CreateBookingProp extends OmitType(BookingDto, [
-  'isConfirmed',
+  'specialRequests',
+  'cancellationReason',
   'status',
-  'paymentDate',
-  'totalDuration',
-  'totalAmount',
+  'isConfirmed',
+  'services',
+  'timeslots',
 ]) {}
 
 export class CreateBookingRequest extends IntersectionType(
   CreateBookingProp,
   BookingDto,
 ) {
-  @IsNotEmpty()
-  @IsUUID()
+  @Exclude()
   userId: UUID;
 
   @IsNotEmpty()
@@ -35,8 +41,16 @@ export class CreateBookingRequest extends IntersectionType(
   shopId: UUID;
 
   @IsNotEmpty()
-  @IsArray()
-  timeslots: Pick<TimeSlotDto, 'startTime' | 'endTime'>[];
+  @ValidateNested({ each: true })
+  @Type(() => AttachTimeSlotRequest)
+  timeslot: AttachTimeSlotRequest;
 
-  services: Pick<ServiceDto, 'name' | 'price' | 'averageDuration'>[];
+  @IsArray()
+  @IsNotEmpty()
+  @IsUUID('4', { each: true })
+  serviceIds: UUID[];
+
+  @IsNotEmpty()
+  @IsNumber()
+  totalAmount: number;
 }

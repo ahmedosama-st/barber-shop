@@ -7,6 +7,7 @@ import {
   JoinTable,
   ManyToMany,
   ManyToOne,
+  Unique,
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
@@ -17,6 +18,7 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 
 @Entity('bookings')
+@Unique(['bookingDate', 'barber', 'branch', 'user'])
 export class BookingEntity extends AbstractEntity {
   @ManyToOne(() => UserEntity, (user) => user.bookings)
   @JoinColumn({ name: 'user_id' })
@@ -71,4 +73,7 @@ export class BookingEntity extends AbstractEntity {
 
   @Column({ type: 'boolean', default: false })
   isConfirmed: boolean;
+
+  @Column({ type: 'timestamp', default: null })
+  bookingDate: Date;
 }

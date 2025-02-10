@@ -11,4 +11,5 @@ export class TimeSlotDto {
   status: SlotAvailabilityEnum;
 
   endTime: string;
+  id: UUID;
 }

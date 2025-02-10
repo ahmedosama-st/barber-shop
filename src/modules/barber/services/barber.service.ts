@@ -13,6 +13,7 @@ import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { Collection } from '@common/helpers/collection';
+import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 
 @Injectable()
 export class BarberService {
@@ -23,6 +24,7 @@ export class BarberService {
     private timeSlotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(ServiceEntity)
     private serviceRepository: Repository<ServiceEntity>,
+    private barberMapper: BarberMapper,
   ) {}
 
   async getSchedule(
@@ -38,6 +40,18 @@ export class BarberService {
     });
 
     return await this.groupTimeSlotsByDuration(timeslots, services);
+  }
+
+  async findById(barberId: UUID) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+    });
+
+    if (!barber) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    return this.barberMapper.entityToDto(barber);
   }
 
   private async groupTimeSlotsByDuration(
