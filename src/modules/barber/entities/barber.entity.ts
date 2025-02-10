@@ -5,6 +5,7 @@ import {
   JoinColumn,
   JoinTable,
   ManyToMany,
+  ManyToOne,
   OneToMany,
   OneToOne,
 } from 'typeorm';
@@ -14,6 +15,7 @@ import { BarberSpecializationEntity } from '@modules/barber/entities/barber-spec
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 @Entity('barbers')
 export class BarberEntity extends AbstractEntity {
@@ -59,4 +61,9 @@ export class BarberEntity extends AbstractEntity {
     { cascade: true },
   )
   workingHoursExclusions: BarberWorkingHoursExclusionEntity[];
+
+  @ManyToOne(() => BranchEntity, (branch) => branch.barbers, {
+    onDelete: 'CASCADE',
+  })
+  branch: BranchEntity;
 }

@@ -12,6 +12,7 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BranchWorkingHoursExclusionEntity } from '@modules/working-hours/entities/branch-working-hours-exclusion.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -70,4 +71,7 @@ export class BranchEntity extends AbstractEntity {
     { cascade: true },
   )
   workingHoursExclusions: BranchWorkingHoursExclusionEntity[];
+
+  @OneToMany(() => BarberEntity, (barber) => barber.branch)
+  barbers: BarberEntity[];
 }

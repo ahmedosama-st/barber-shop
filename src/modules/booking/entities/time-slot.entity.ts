@@ -1,10 +1,11 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, ManyToMany, ManyToOne } from 'typeorm';
+import { Column, Entity, ManyToMany, ManyToOne, Unique } from 'typeorm';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
 @Entity('time_slots')
+@Unique(['date', 'startTime', 'endTime', 'barber'])
 export class TimeSlotEntity extends AbstractEntity {
   @ManyToOne(() => BarberEntity, (barber) => barber.timeslots)
   barber: BarberEntity;
