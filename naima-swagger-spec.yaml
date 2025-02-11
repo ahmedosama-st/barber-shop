@@ -308,8 +308,16 @@ paths:
       responses:
         "201":
           description: ""
-      tags:
+      tags: &a6
         - Booking
+  /api/bookings/generate_timeslots:
+    get:
+      operationId: BookingController_generateTimeslots
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/barbers/{barberId}/schedule:
     post:
       operationId: BarberController_getSchedule

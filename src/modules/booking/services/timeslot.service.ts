@@ -9,6 +9,7 @@ import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
 import { TimeslotMapper } from '@modules/booking/mappers/timeslot.mapper';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
+import { SLOT_DURATION } from '@common/constants';
 
 @Injectable()
 export class TimeSlotService {
@@ -67,7 +68,7 @@ export class TimeSlotService {
             });
 
           if (isOut) {
-            currentTime.add(30, 'minutes');
+            currentTime.add(SLOT_DURATION, 'minutes');
             continue;
           }
 
@@ -76,12 +77,15 @@ export class TimeSlotService {
               barber,
               date: date.toDate(),
               startTime: currentTime.format('HH:mm'),
-              endTime: currentTime.clone().add(30, 'minutes').format('HH:mm'),
+              endTime: currentTime
+                .clone()
+                .add(SLOT_DURATION, 'minutes')
+                .format('HH:mm'),
               status: SlotAvailabilityEnum.Available,
             }),
           );
 
-          currentTime.add(30, 'minutes');
+          currentTime.add(SLOT_DURATION, 'minutes');
         }
       }
 
