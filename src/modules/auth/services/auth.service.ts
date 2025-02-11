@@ -124,6 +124,8 @@ export class AuthService {
     const payLoad = {
       id: user.id,
       email: user.email,
+      phoneNumber: user.phoneNumber,
+      username: user.username,
       userType: user.role,
     };
     return {
