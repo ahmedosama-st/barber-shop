@@ -69,7 +69,7 @@ export class BookingService {
       },
     });
 
-    if (services.length !== createBookingRequest.serviceIds.length) {
+    if (!services) {
       throw new NotFoundException('Service not found');
     }
 
