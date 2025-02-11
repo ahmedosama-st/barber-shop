@@ -59,3 +59,5 @@ export const LONGITUDE_VALIDATOR = {
       'Invalid longitude, please make sure you follow the format (+/-XXX.XXXX)',
   },
 };
+
+export const SLOT_DURATION = 15;
