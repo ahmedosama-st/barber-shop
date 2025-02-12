@@ -12,8 +12,10 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
-import { Collection } from '@common/helpers/collection';
 import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
+import { SLOT_DURATION } from '@common/constants';
+import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
+import { utc } from 'moment';
 
 @Injectable()
 export class BarberService {
@@ -54,26 +56,25 @@ export class BarberService {
   private async groupTimeSlotsByDuration(
     timeslots: TimeSlotEntity[],
     services: ServiceDto[],
-  ): Promise<TimeSlotEntity[]> {
+  ): Promise<any> {
     if (timeslots.length === 0 || services.length === 0) {
       throw new BadRequestException('No available timeslots or services');
     }
 
-    const groupedSlots: TimeSlotEntity[] = [];
+    const groupedSlots = new Map();
 
     const totalDuration = services.reduce(
       (sum, service) => sum + service.averageDuration,
       0,
     );
 
-    // Determine the appropriate slot count
     let slotsNeeded: number;
-    const remainder = totalDuration % 30;
+    const remainder = totalDuration % SLOT_DURATION;
 
     if (totalDuration <= 60 || remainder <= 15) {
-      slotsNeeded = Math.round(totalDuration / 30);
+      slotsNeeded = Math.round(totalDuration / SLOT_DURATION);
     } else {
-      slotsNeeded = Math.ceil(totalDuration / 30);
+      slotsNeeded = Math.ceil(totalDuration / SLOT_DURATION);
     }
 
     if (!slotsNeeded) {
@@ -83,20 +84,31 @@ export class BarberService {
     }
 
     for (let i = 0; i <= timeslots.length - slotsNeeded; i += slotsNeeded) {
-      const chunk = timeslots.slice(i, i + slotsNeeded);
+      const chunk = slice(timeslots, i, i + slotsNeeded);
 
-      const allSlotsAvailable = chunk.every(
+      const allSlotsAvailable = every(
+        chunk,
         (slot) => slot.status === SlotAvailabilityEnum.Available,
       );
+
       if (allSlotsAvailable) {
-        const processedChunk = chunk.map((slot) =>
-          Collection.from(slot).take(['date', 'startTime', 'endTime']).fold(),
+        const processedChunk = map(chunk, (slot) =>
+          pick(slot, ['startTime', 'endTime', 'date']),
         );
 
-        groupedSlots.push({
-          ...processedChunk[0],
-          endTime: processedChunk[processedChunk.length - 1].endTime,
-        });
+        const firstSlot = processedChunk[0];
+        const date = firstSlot.date.toString();
+        const lastSlot = processedChunk[processedChunk.length - 1];
+
+        groupedSlots[date] = uniqBy(
+          concat(isEmpty(groupedSlots[date]) ? [] : groupedSlots[date], [
+            {
+              startTime: utc(firstSlot.startTime, 'HH:mm:ss').format('HH:mm'),
+              endTime: utc(lastSlot.endTime, 'HH:mm:ss').format('HH:mm'),
+            },
+          ]),
+          (slot) => `${slot.startTime}-${slot.endTime}`,
+        );
       }
     }
 
