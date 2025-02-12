@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import * as moment from 'moment';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { FindManyOptions, Repository } from 'typeorm';
+import { FindManyOptions, LessThan, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
@@ -91,6 +91,18 @@ export class TimeSlotService {
 
       await this.timeslotRepository.save(timeslots);
     }
+  }
+
+  @Cron('0 04 */14 * *')
+  async removeExpiredTimeslots() {
+    const expiredSlots = await this.timeslotRepository.find({
+      where: {
+        date: LessThan(new Date()),
+        startTime: LessThan(moment().format('HH:mm')),
+      },
+    });
+
+    await this.timeslotRepository.remove(expiredSlots);
   }
 
   async findBy(query: FindManyOptions): Promise<TimeSlotDto[]> {
