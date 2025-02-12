@@ -1,11 +1,5 @@
 import { UUID } from '@common/types/uuid.type';
-import {
-  ArrayNotEmpty,
-  IsArray,
-  IsDateString,
-  IsNotEmpty,
-  IsUUID,
-} from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsNotEmpty, IsUUID } from 'class-validator';
 
 export class GetBarberScheduleRequest {
   @IsNotEmpty()
@@ -13,8 +7,4 @@ export class GetBarberScheduleRequest {
   @ArrayNotEmpty()
   @IsUUID(4, { each: true })
   services: UUID[];
-
-  @IsNotEmpty()
-  @IsDateString()
-  date: Date;
 }

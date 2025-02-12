@@ -31,10 +31,7 @@ export class BarberService {
     barberId: UUID,
     getBarberScheduleRequest: GetBarberScheduleRequest,
   ) {
-    const timeslots = await this.getTimeSlots(
-      barberId,
-      getBarberScheduleRequest.date,
-    );
+    const timeslots = await this.getTimeSlots(barberId);
     const services = await this.serviceRepository.findBy({
       id: In(getBarberScheduleRequest.services),
     });
@@ -106,7 +103,7 @@ export class BarberService {
     return groupedSlots;
   }
 
-  private async getTimeSlots(barberId: UUID, date: Date) {
+  private async getTimeSlots(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
     });
@@ -128,7 +125,6 @@ export class BarberService {
       )
       .where('ts.barber_id = :barberId', { barberId })
       .andWhere('exclusions.id IS NULL')
-      .andWhere('ts.date = :date', { date })
       .orderBy('ts.date', 'ASC')
       .addOrderBy('ts.startTime', 'ASC')
       .getMany();
