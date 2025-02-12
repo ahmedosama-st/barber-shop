@@ -1,13 +1,10 @@
 import {
   cloneDeep,
-  filter,
   get,
   has,
   isArray,
   isNil,
-  map,
   omitBy,
-  reduce,
   set,
   unset,
 } from 'lodash';
@@ -177,117 +174,6 @@ export class Collection<T extends object> {
       set(result, to, get(result, from));
       unset(result, from);
     }
-
-    this.item = result as T;
-
-    return this;
-  }
-
-  /**
-   * Applies a transformation function to the value of the specified key in the current item.
-   *
-   * This method creates a deep copy of the internal `item`, retrieves the value of the specified key,
-   * applies the provided `mapper` function to transform the value, and updates the key with the transformed value.
-   *
-   * @template T - The type of the item being processed.
-   * @param {PathsOf<T, true>} key - The key whose value will be transformed. Must be a top-level key and not a nested key.
-   * @param {(v: any) => any} mapper - A function that takes the current value of the key and returns the transformed value.
-   * @returns {this} - The current instance for method chaining.
-   *
-   * @example
-   * // Applying a transformation to a key
-   * instance.map('keyName', value => value.toUpperCase());
-   *
-   * @example
-   * // Incrementing a numeric value of a key
-   * instance.map('numericKey', value => value + 1);
-   */
-  map(key: PathsOf<T, true>, mapper: (v: any) => any) {
-    const result = cloneDeep(this.item);
-
-    if (typeof key !== 'string' || key.includes('.')) {
-      console.warn(`Invalid key passed: ${key}. Skipping.`);
-
-      return;
-    }
-
-    set(result, key, map(get(result, key), mapper));
-
-    this.item = result as T;
-
-    return this;
-  }
-
-  /**
-   * Reduces the value of the specified key in the current item using a reducer function.
-   *
-   * This method creates a deep copy of the internal `item`, retrieves the value of the specified key,
-   * applies the provided `reducer` function to accumulate a single result, and updates the key with the reduced value.
-   *
-   * @template T - The type of the item being processed.
-   * @param {PathsOf<T, true>} key - The key whose value will be reduced. Must be a top-level key and not a nested key.
-   * @param {(acc: any, v: any) => any} reducer - A function that takes an accumulator and the current value,
-   * and returns the updated accumulator.
-   * @param {any} initialValue - The initial value for the accumulator used in the reduction process.
-   * @returns {this} - The current instance for method chaining.
-   *
-   * @example
-   * // Summing up an array of numbers in a key
-   * instance.reduce('numbersKey', (acc, value) => acc + value, 0);
-   *
-   * @example
-   * // Concatenating strings in an array stored in a key
-   * instance.reduce('stringsKey', (acc, value) => acc + value, '');
-   */
-  reduce(
-    key: PathsOf<T, true>,
-    reducer: (acc: any, v: any) => any,
-    initialValue: any,
-  ) {
-    const result = cloneDeep(this.item);
-
-    if (typeof key !== 'string' || key.includes('.')) {
-      console.warn(`Invalid key passed: ${key}. Skipping.`);
-
-      return;
-    }
-
-    set(result, key, reduce(get(result, key), reducer, initialValue));
-
-    this.item = result as T;
-
-    return this;
-  }
-
-  /**
-   * Filters the value of the specified key in the current item using a predicate function.
-   *
-   * This method creates a deep copy of the internal `item`, retrieves the value of the specified key,
-   * applies the provided `predicate` function to filter the values, and updates the key with the filtered result.
-   *
-   * @template T - The type of the item being processed.
-   * @param {PathsOf<T, true>} key - The key whose value will be filtered. Must be a top-level key and not a nested key.
-   * @param {(v: any) => boolean} predicate - A function that takes a value and returns `true` to include the value in the filtered result or `false` to exclude it.
-   * @returns {this} - The current instance for method chaining.
-   *
-   * @example
-   * // Filtering an array of numbers to keep only even values
-   * instance.filter('numbersKey', value => value % 2 === 0);
-   *
-   * @example
-   * // Filtering an array of objects to include only active items
-   * instance.filter('itemsKey', item => item.active);
-   */
-  filter(key: PathsOf<T, true>, predicate: (v: any) => boolean) {
-    const result = cloneDeep(this.item);
-
-    if (typeof key !== 'string' || key.includes('.')) {
-      console.warn(`Invalid key passed: ${key}. Skipping.`);
-
-      return;
-    }
-
-    set(result, key, filter(get(result, key), predicate));
 
     this.item = result as T;
 
