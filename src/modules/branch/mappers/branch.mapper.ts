@@ -10,10 +10,13 @@ import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { MapOptions } from '@common/database/map-options.interface';
+import { isNil } from 'lodash';
+import { Collection } from '@common/helpers/collection';
 
 export class BranchMapper {
-  static entityToDto(entity: BranchEntity, raw = null): BranchDto {
-    return {
+  static entityToDto(entity: BranchEntity, mapOptions?: MapOptions): BranchDto {
+    return Collection.from({
       id: entity.id,
       latitude: entity.latitude,
       longitude: entity.longitude,
@@ -21,17 +24,29 @@ export class BranchMapper {
       phoneNumber: entity.phoneNumber,
       thumbnailUrl: entity.thumbnailUrl,
       buildingNumber: entity.buildingNumber,
-      isOpen: raw?.isOpen,
-      isFavorite: raw?.isFavorite,
+      isOpen: mapOptions?.raw?.isOpen ?? false,
+      isFavorite: mapOptions?.raw?.isFavorite ?? false,
       city: entity.city,
       postalCode: entity.postalCode,
       street: entity.street,
-      shop: ShopMapper.entityToDto(entity.shop),
-      services: entity.services?.map(ServiceMapper.entityToDto) ?? [],
+      shop:
+        !isNil(mapOptions) && mapOptions.load?.includes('shop')
+          ? ShopMapper.entityToDto(entity.shop)
+          : undefined,
+      services:
+        !isNil(mapOptions) && mapOptions.load?.includes('services')
+          ? entity.services?.map(ServiceMapper.entityToDto) ?? []
+          : undefined,
       workingHours:
-        entity.workingHours?.map(WorkingHourMapper.entityToDto) ?? [],
-      barbers: entity.barbers?.map(BarberMapper.entityToDto) ?? [],
-    };
+        !isNil(mapOptions) && mapOptions.load?.includes('workingHours')
+          ? entity.workingHours?.map(WorkingHourMapper.entityToDto) ?? []
+          : undefined,
+      barbers:
+        !isNil(mapOptions) && mapOptions.load?.includes('barbers')
+          ? entity.barbers?.map((barber) => BarberMapper.entityToDto(barber)) ??
+            []
+          : undefined,
+    }).fold();
   }
 
   static dtoToEntity(dto: BranchDto): Partial<BranchEntity> {

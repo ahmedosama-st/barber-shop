@@ -28,7 +28,9 @@ export class ServiceService {
     );
   }
 
-  async findBy(options: FindManyOptions): Promise<ServiceEntity[]> {
-    return await this.serviceRepository.find(options);
+  async findBy(options: FindManyOptions): Promise<ServiceDto[]> {
+    const entities = await this.serviceRepository.find(options);
+
+    return entities.map((entity) => ServiceMapper.entityToDto(entity));
   }
 }

@@ -14,6 +14,7 @@ import { ShopService } from '@modules/shop/services/shop.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { ServiceService } from '@modules/service/services/service.service';
 import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
+import { dd } from '@common/helpers/dd';
 
 @Injectable()
 export class BookingService {
@@ -71,6 +72,8 @@ export class BookingService {
     if (!services) {
       throw new NotFoundException('Service not found');
     }
+
+    dd(user, barber, shop, branch, timeslots, services);
 
     const entity = BookingMapper.dtoToEntity({
       ...createBookingRequest,

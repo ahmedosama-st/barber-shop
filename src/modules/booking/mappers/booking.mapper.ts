@@ -17,10 +17,15 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
+import { MapOptions } from '@common/database/map-options.interface';
+import { Collection } from '@common/helpers/collection';
 
 export class BookingMapper {
-  static entityToDto(entity: BookingEntity): BookingDto {
-    return {
+  static entityToDto(
+    entity: BookingEntity,
+    mapOptions?: MapOptions,
+  ): BookingDto {
+    return Collection.from({
       user: UserMapper.entityToDto(entity.user),
       barber: BarberMapper.entityToDto(entity.barber),
       branch: BranchMapper.entityToDto(entity.branch),
@@ -41,13 +46,10 @@ export class BookingMapper {
         endTime: timeSlot.endTime,
         date: timeSlot.date,
       })),
-      services: entity.services.map((service) => ({
-        id: service.id,
-        name: service.name,
-        price: service.price,
-        averageDuration: service.averageDuration,
-      })),
-    };
+      services: entity.services.map((service) =>
+        ServiceMapper.entityToDto(service),
+      ),
+    }).fold();
   }
   static dtoToEntity(
     dto: BookingDto & { timeslot: AttachTimeSlotRequest },
