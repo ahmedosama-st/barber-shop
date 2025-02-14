@@ -1,43 +1,30 @@
-import { Mapper } from '@common/database/contracts/mapper';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
-import { UserMapper } from '@modules/user/mappers/user.mapper';
-import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
-import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
-import { forwardRef, Inject } from '@nestjs/common';
+import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
+import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
+import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
+import { UserMapper } from '@modules/user/mappers/user.mapper';
+import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
+import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
-export class BarberMapper extends Mapper<BarberEntity, BarberDto> {
-  constructor(
-    private readonly userMapper: UserMapper,
-    private readonly workingHoursMapper: WorkingHourMapper,
-    @Inject(forwardRef(() => BookingMapper))
-    private readonly bookingMapper: BookingMapper,
-    private readonly specializationMapper: BarberSpecializationMapper,
-  ) {
-    super();
-  }
-
-  entityToDto(entity: BarberEntity): BarberDto {
+export class BarberMapper {
+  static entityToDto(entity: BarberEntity): BarberDto {
     return {
       id: entity.id,
       available: entity.available ?? false,
-      bookings:
-        entity.bookings?.map(
-          this.bookingMapper.entityToDto.bind(this.bookingMapper),
-        ) ?? [],
+      branch: BranchMapper.entityToDto(entity.branch),
+      bookings: entity.bookings?.map(BookingMapper.entityToDto) ?? [],
       rating: entity.rating,
       specializations:
-        entity.specializations.map(
-          this.specializationMapper.entityToDto.bind(this.specializationMapper),
-        ) ?? [],
+        entity.specializations.map(BarberSpecializationMapper.entityToDto) ??
+        [],
       workingHours:
-        entity.workingHours?.map(
-          this.workingHoursMapper.entityToDto.bind(this.workingHoursMapper),
-        ) ?? [],
+        entity.workingHours?.map(WorkingHourMapper.entityToDto) ?? [],
       workingHoursExclusions: entity.workingHoursExclusions?.map(
         (exclusion) => ({
           from: exclusion.from,
@@ -47,26 +34,27 @@ export class BarberMapper extends Mapper<BarberEntity, BarberDto> {
         }),
       ),
       yearsOfExperience: entity.experience_years,
-      user: this.userMapper.entityToDto(entity.user),
+      user: UserMapper.entityToDto(entity.user),
     };
   }
 
-  dtoToEntity(dto: BarberDto): Partial<BarberEntity> {
+  static dtoToEntity(dto: BarberDto): Partial<BarberEntity> {
     const entity = new BarberEntity();
 
     entity.id = dto.id ?? (v4() as UUID);
     entity.available = dto.available ?? false;
     entity.rating = dto.rating ?? 0;
     entity.experience_years = dto.yearsOfExperience;
-    entity.bookings = [];
+    entity.bookings =
+      (dto.bookings?.map(BookingMapper.dtoToEntity) as BookingEntity[]) ?? [];
     entity.specializations =
-      dto.specializations?.map(
-        this.specializationMapper.dtoToEntity.bind(this.specializationMapper),
-      ) ?? [];
+      (dto.specializations?.map(
+        BarberSpecializationMapper.dtoToEntity,
+      ) as Partial<BarberSpecializationEntity[]>) ?? [];
     entity.workingHours =
-      dto.workingHours?.map(
-        this.workingHoursMapper.dtoToEntity.bind(this.workingHoursMapper),
-      ) ?? [];
+      (dto.workingHours?.map(WorkingHourMapper.dtoToEntity) as Partial<
+        WorkingHourEntity[]
+      >) ?? [];
     entity.workingHoursExclusions =
       dto.workingHoursExclusions?.map((exclusion) => {
         const workingHoursExclusion = new BarberWorkingHoursExclusionEntity();

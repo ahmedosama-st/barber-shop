@@ -9,11 +9,14 @@ import { ShopDto } from '@modules/shop/dtos/shop.dto';
 export class BookingDto {
   user: UserDto;
 
-  barber: BarberDto;
+  barber: Omit<BarberDto, 'bookings' | 'branch'>;
 
-  branch: BranchDto;
+  branch: Omit<
+    BranchDto,
+    'barbers' | 'services' | 'shop' | 'isOpen' | 'isFavorite'
+  >;
 
-  shop: ShopDto;
+  shop: Omit<ShopDto, 'branches'>;
 
   bookingDate: Date;
 

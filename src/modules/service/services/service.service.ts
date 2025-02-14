@@ -11,7 +11,6 @@ export class ServiceService {
   constructor(
     @InjectRepository(ServiceEntity)
     private readonly serviceRepository: Repository<ServiceEntity>,
-    private readonly serviceMapper: ServiceMapper,
   ) {}
   async findOrCreate(
     createServiceRequest: CreateServiceRequest,
@@ -21,10 +20,10 @@ export class ServiceService {
     });
 
     if (entity) {
-      return this.serviceMapper.entityToDto(entity);
+      return ServiceMapper.entityToDto(entity);
     }
 
-    return this.serviceMapper.entityToDto(
+    return ServiceMapper.entityToDto(
       await this.serviceRepository.save(createServiceRequest),
     );
   }

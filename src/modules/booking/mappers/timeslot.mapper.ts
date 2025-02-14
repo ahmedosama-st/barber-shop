@@ -1,15 +1,12 @@
-import { Mapper } from '@common/database/contracts/mapper';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
-import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
-import { Injectable } from '@nestjs/common';
-import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
+import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 
-@Injectable()
-export class TimeslotMapper extends Mapper<TimeSlotEntity, TimeSlotDto> {
-  entityToDto(entity: TimeSlotEntity): TimeSlotDto {
+export class TimeslotMapper {
+  static entityToDto(entity: TimeSlotEntity): TimeSlotDto {
     return {
       id: entity.id,
       barberId: entity.barber.id,
@@ -19,7 +16,7 @@ export class TimeslotMapper extends Mapper<TimeSlotEntity, TimeSlotDto> {
       status: entity.status,
     };
   }
-  dtoToEntity(dto: TimeSlotDto): Partial<TimeSlotEntity> {
+  static dtoToEntity(dto: TimeSlotDto): Partial<TimeSlotEntity> {
     const entity = new TimeSlotEntity();
 
     entity.id = dto.id ?? (v4() as UUID);

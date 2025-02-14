@@ -3,6 +3,7 @@ import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { UUID } from '@common/types/uuid.type';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
 
 export class BranchDto {
   @ApiProperty({
@@ -47,7 +48,7 @@ export class BranchDto {
   })
   postalCode?: string;
 
-  shop: ShopDto;
+  shop: Omit<ShopDto, 'branches'>;
 
   @ApiProperty({
     description: 'Working hours of the branch',
@@ -60,6 +61,12 @@ export class BranchDto {
     type: [ServiceDto],
   })
   services: ServiceDto[];
+
+  @ApiProperty({
+    description: 'Services provided by the branch',
+    type: [BarberDto],
+  })
+  barbers: BarberDto[];
 
   isOpen: boolean;
 

@@ -7,20 +7,19 @@ import { CreateBookingRequest } from '@modules/booking/requests/create-booking.r
 import { In, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { BranchService } from '@modules/branch/services/branch.service';
 import { UserService } from '@modules/user/services/user.service';
 import { ShopService } from '@modules/shop/services/shop.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { ServiceService } from '@modules/service/services/service.service';
+import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 
 @Injectable()
 export class BookingService {
   constructor(
     @InjectRepository(BookingEntity)
     private readonly bookingRepository: Repository<BookingEntity>,
-    private readonly bookingMapper: BookingMapper,
     private readonly barberService: BarberService,
     private readonly userService: UserService,
     private readonly shopService: ShopService,
@@ -73,7 +72,7 @@ export class BookingService {
       throw new NotFoundException('Service not found');
     }
 
-    const entity = this.bookingMapper.dtoToEntity({
+    const entity = BookingMapper.dtoToEntity({
       ...createBookingRequest,
       user,
       barber,

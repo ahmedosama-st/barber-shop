@@ -7,9 +7,9 @@ import { FindManyOptions, LessThan, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
-import { TimeslotMapper } from '@modules/booking/mappers/timeslot.mapper';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 import { SLOT_DURATION } from '@common/constants';
+import { TimeslotMapper } from '@modules/booking/mappers/timeslot.mapper';
 
 @Injectable()
 export class TimeSlotService {
@@ -18,7 +18,6 @@ export class TimeSlotService {
     private readonly timeslotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(BarberEntity)
     private readonly barberRepository: Repository<BarberEntity>,
-    private readonly timeslotMapper: TimeslotMapper,
   ) {}
   @Cron('0 04 */14 * *')
   async generateTimeSlots(days: number = 30, from?: Date) {
@@ -108,9 +107,7 @@ export class TimeSlotService {
   async findBy(query: FindManyOptions): Promise<TimeSlotDto[]> {
     const entities = await this.timeslotRepository.find(query);
 
-    return entities.map(
-      this.timeslotMapper.entityToDto.bind(this.timeslotMapper),
-    );
+    return entities.map(TimeslotMapper.entityToDto);
   }
 
   private getNextNDays(days: number, from?: Date): moment.Moment[] {

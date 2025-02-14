@@ -506,6 +506,9 @@ components:
         - name
         - price
         - averageDuration
+    BarberDto:
+      type: object
+      properties: {}
     BranchDto:
       type: object
       properties:
@@ -556,6 +559,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ServiceDto"
+        barbers:
+          description: Services provided by the branch
+          type: array
+          items:
+            $ref: "#/components/schemas/BarberDto"
       required:
         - id
         - latitude
@@ -567,6 +575,7 @@ components:
         - city
         - workingHours
         - services
+        - barbers
     CreateBranchRequest:
       type: object
       properties:

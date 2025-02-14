@@ -1,7 +1,5 @@
 import {
   ConflictException,
-  forwardRef,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,17 +10,15 @@ import { UUID } from '@common/types/uuid.type';
 import { CreateShopRequest } from '@modules/shop/requests/create-shop.request';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
-import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 import { ShopCreatedResponse } from '@modules/shop/responses/shop-created.response';
 import { Collection } from '@common/helpers/collection';
+import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 
 @Injectable()
 export class ShopService {
   constructor(
     @InjectRepository(ShopEntity)
     private readonly shopRepository: Repository<ShopEntity>,
-    @Inject(forwardRef(() => ShopMapper))
-    private readonly shopMapper: ShopMapper,
   ) {}
 
   async create(
@@ -36,10 +32,10 @@ export class ShopService {
       throw new ConflictException('This shop already exists');
     }
 
-    const entity = this.shopMapper.dtoToEntity(createShopRequest);
+    const entity = ShopMapper.dtoToEntity(createShopRequest);
     const createdEntity = await this.shopRepository.save(entity);
 
-    return this.shopMapper.entityToDto(createdEntity);
+    return ShopMapper.entityToDto(createdEntity);
   }
 
   async findById(id: UUID): Promise<ShopDto> {
@@ -58,7 +54,7 @@ export class ShopService {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
 
-    return this.shopMapper.entityToDto(entity);
+    return ShopMapper.entityToDto(entity);
   }
 
   async update(
@@ -74,7 +70,7 @@ export class ShopService {
     }
 
     const partialEntity = Collection.from(
-      this.shopMapper.dtoToEntity(updateShopRequest),
+      ShopMapper.dtoToEntity(updateShopRequest),
     )
       .without(['id', 'createdAt', 'updatedAt'])
       .fold();

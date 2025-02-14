@@ -25,5 +25,5 @@ export class ShopDto {
     description: 'Branches associated with the shop',
     type: [BranchDto],
   })
-  branches: BranchDto[];
+  branches: Omit<BranchDto, 'shop'>[];
 }

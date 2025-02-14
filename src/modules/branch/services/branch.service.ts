@@ -1,7 +1,5 @@
 import {
   BadRequestException,
-  forwardRef,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -26,8 +24,6 @@ export class BranchService {
     @InjectRepository(BranchEntity)
     private readonly branchRepository: Repository<BranchEntity>,
     private readonly shopService: ShopService,
-    @Inject(forwardRef(() => BranchMapper))
-    private readonly branchMapper: BranchMapper,
     private readonly workingHoursService: WorkingHoursService,
     private readonly servicesService: ServiceService,
   ) {}
@@ -46,7 +42,7 @@ export class BranchService {
       );
     }
 
-    const branchEntity = this.branchMapper.dtoToEntity({
+    const branchEntity = BranchMapper.dtoToEntity({
       ...createBranchRequest,
       shop,
     });
@@ -73,7 +69,7 @@ export class BranchService {
 
     const branch = await this.branchRepository.save(branchEntity);
 
-    return this.branchMapper.entityToDto(branch);
+    return BranchMapper.entityToDto(branch);
   }
 
   async findById(branchId: UUID, userId: UUID) {
@@ -93,7 +89,7 @@ export class BranchService {
       );
     }
 
-    return this.branchMapper.entityToDto(entities[0], raw[0]);
+    return BranchMapper.entityToDto(entities[0], raw[0]);
   }
 
   async update(
@@ -138,10 +134,10 @@ export class BranchService {
     );
 
     const updatedBranch = await this.branchRepository.save(
-      this.branchMapper.dtoToEntity(branch),
+      BranchMapper.dtoToEntity(branch),
     );
 
-    return this.branchMapper.entityToDto(updatedBranch);
+    return BranchMapper.entityToDto(updatedBranch);
   }
 
   async delete(shopId: UUID, branchId: UUID): Promise<void> {
@@ -181,7 +177,7 @@ export class BranchService {
     const branches = await query.getRawAndEntities();
 
     return branches.entities.map((branch, idx) =>
-      Collection.from(this.branchMapper.entityToDto(branch, branches.raw[idx]))
+      Collection.from(BranchMapper.entityToDto(branch, branches.raw[idx]))
         .without([
           'workingHours',
           'services',

@@ -4,6 +4,7 @@ import { BookingDto } from '@modules/booking/dtos/booking.dto';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BarberWorkingHoursExclusionsDto } from '@modules/barber/dtos/barber-working-hours-exclusions.dto';
 import { UUID } from '@common/types/uuid.type';
+import { BranchDto } from '@modules/branch/dtos/branch.dto';
 
 export class BarberDto {
   id: UUID;
@@ -11,8 +12,9 @@ export class BarberDto {
   rating: number;
   available: boolean;
   user: UserDto;
+  branch: Omit<BranchDto, 'barbers'>;
   specializations: BarberSpecializationDto[];
-  bookings: BookingDto[];
+  bookings: Omit<BookingDto, 'branch' | 'barber' | 'shop'>[];
   workingHours: WorkingHourDto[];
-  workingHoursExclusions: BarberWorkingHoursExclusionsDto[];
+  workingHoursExclusions: Omit<BarberWorkingHoursExclusionsDto, 'barberID'>[];
 }
