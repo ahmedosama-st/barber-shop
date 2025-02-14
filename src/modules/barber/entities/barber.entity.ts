@@ -26,6 +26,9 @@ export class BarberEntity extends AbstractEntity {
   @JoinColumn()
   user: UserEntity;
 
+  @Column({ type: 'varchar', default: 'John doe' })
+  name: string;
+
   @Column({ type: 'decimal' })
   experience_years: number;
 

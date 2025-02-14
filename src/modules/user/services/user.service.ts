@@ -20,7 +20,7 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 export class UserService {
   constructor(
     @InjectRepository(UserEntity)
-    protected readonly repository: Repository<UserEntity>,
+    protected readonly userRepository: Repository<UserEntity>,
     protected readonly userMapper: UserMapper,
     protected readonly logger: LoggerService,
     protected readonly branchService: BranchService,
@@ -28,7 +28,7 @@ export class UserService {
   ) {}
 
   async findBy(query: FindManyOptions): Promise<PaginatedResults<UserDto[]>> {
-    const users = await this.repository.find(query);
+    const users = await this.userRepository.find(query);
 
     return PaginatedResults.from(
       users.map(this.userMapper.entityToDto.bind(this.userMapper)),
@@ -36,7 +36,7 @@ export class UserService {
   }
 
   async findOneBy(query: FindOneOptions): Promise<UserDto> {
-    const user = await this.repository.findOne(query);
+    const user = await this.userRepository.findOne(query);
 
     if (!user) {
       return null;
@@ -53,7 +53,7 @@ export class UserService {
       password: hashedPassword,
       isActive: false,
     });
-    const createdEntity = await this.repository.save(entity);
+    const createdEntity = await this.userRepository.save(entity);
     this.logger.log('User created successfully', createdEntity);
 
     return Collection.from(this.userMapper.entityToDto(createdEntity))
@@ -64,7 +64,7 @@ export class UserService {
   async update(
     updateUserRequest: Partial<UpdateUserRequest>,
   ): Promise<UserDto> {
-    const entity = await this.repository.findOne({
+    const entity = await this.userRepository.findOne({
       where: { id: updateUserRequest.id },
     });
 
@@ -72,7 +72,7 @@ export class UserService {
       return null;
     }
 
-    const updatedEntity = await this.repository.save({
+    const updatedEntity = await this.userRepository.save({
       ...entity,
       ...updateUserRequest,
     });
@@ -81,7 +81,7 @@ export class UserService {
   }
 
   async getFavoriteBranches(userId: UUID): Promise<BranchDto[]> {
-    const user = await this.repository.findOne({
+    const user = await this.userRepository.findOne({
       where: { id: userId },
       relations: {
         favoriteBranches: {
@@ -118,17 +118,17 @@ export class UserService {
       user.favoriteBranches = user.favoriteBranches.filter(
         (b) => b.id !== branchId,
       );
-      await this.repository.save(user);
+      await this.userRepository.save(user);
       return;
     }
 
     const branchEntity = this.branchMapper.dtoToEntity(branch);
     user.favoriteBranches.push(branchEntity as BranchEntity);
-    await this.repository.save(user);
+    await this.userRepository.save(user);
   }
 
   async findById(userId: UUID) {
-    const user = await this.repository.findOne({
+    const user = await this.userRepository.findOne({
       where: { id: userId },
     });
 
@@ -140,7 +140,7 @@ export class UserService {
   }
 
   private async getUser(userId: UUID) {
-    const user = await this.repository.findOne({
+    const user = await this.userRepository.findOne({
       where: { id: userId },
       relations: {
         favoriteBranches: {
