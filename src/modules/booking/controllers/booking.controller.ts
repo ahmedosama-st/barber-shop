@@ -31,7 +31,7 @@ export class BookingController {
     return this.timeslotService.generateTimeSlots();
   }
 
-  @Get('/history')
+  @Get('/user/history')
   async getOrderHistoryForUser(
     @UserId() userId: UUID,
     @Query('status') status: BookingStatusEnum = null,

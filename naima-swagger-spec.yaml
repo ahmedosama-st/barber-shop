@@ -318,7 +318,7 @@ paths:
         "200":
           description: ""
       tags: *a6
-  /api/bookings/user/{userId}/history:
+  /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
       parameters:
