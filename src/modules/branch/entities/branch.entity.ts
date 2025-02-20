@@ -13,6 +13,7 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BranchWorkingHoursExclusionEntity } from '@modules/working-hours/entities/branch-working-hours-exclusion.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
+import { Expose } from 'class-transformer';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -74,4 +75,10 @@ export class BranchEntity extends AbstractEntity {
 
   @OneToMany(() => BarberEntity, (barber) => barber.branch)
   barbers: BarberEntity[];
+
+  @Expose()
+  isOpen?: boolean;
+
+  @Expose()
+  isFavorite?: boolean;
 }

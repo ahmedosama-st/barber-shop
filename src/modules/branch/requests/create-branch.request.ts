@@ -1,5 +1,3 @@
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import {
   IsArray,
   IsNotEmpty,
@@ -23,23 +21,7 @@ import { CreateServiceRequest } from '@modules/service/requests/create-service.r
 import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { ApiProperty } from '@nestjs/swagger';
 
-class CreateBranchProps extends PickType(BranchDto, [
-  'latitude',
-  'longitude',
-  'workingHours',
-  'services',
-  'phoneNumber',
-  'countryCode',
-  'buildingNumber',
-  'city',
-  'postalCode',
-  'street',
-]) {}
-
-export class CreateBranchRequest extends IntersectionType(
-  CreateBranchProps,
-  BranchDto,
-) {
+export class CreateBranchRequest {
   @IsNotEmpty()
   @IsString()
   @Matches(LONGITUDE_VALIDATOR.pattern, LONGITUDE_VALIDATOR.options)

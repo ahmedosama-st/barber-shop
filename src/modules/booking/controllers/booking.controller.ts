@@ -45,4 +45,12 @@ export class BookingController {
       offset,
     );
   }
+
+  @Get('/user/booking/:bookingId')
+  async getBookingDetails(
+    @UserId() userId: UUID,
+    @Query('bookingId') bookingId: UUID,
+  ) {
+    return this.bookingService.getBookingDetails(userId, bookingId);
+  }
 }

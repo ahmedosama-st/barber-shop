@@ -1,7 +1,5 @@
 import {
   BadRequestException,
-  forwardRef,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,7 +16,10 @@ import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.requ
 import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
 import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
 import { utc } from 'moment';
-import { Collection } from '@common/helpers/collection';
+import { plainToInstance } from 'class-transformer';
+import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Injectable()
 export class BranchService {
@@ -26,8 +27,6 @@ export class BranchService {
     @InjectRepository(BranchEntity)
     private readonly branchRepository: Repository<BranchEntity>,
     private readonly shopService: ShopService,
-    @Inject(forwardRef(() => BranchMapper))
-    private readonly branchMapper: BranchMapper,
     private readonly workingHoursService: WorkingHoursService,
     private readonly servicesService: ServiceService,
   ) {}
@@ -46,7 +45,7 @@ export class BranchService {
       );
     }
 
-    const branchEntity = this.branchMapper.dtoToEntity({
+    const branchEntity = BranchMapper.dtoToEntity({
       ...createBranchRequest,
       shop,
     });
@@ -73,7 +72,7 @@ export class BranchService {
 
     const branch = await this.branchRepository.save(branchEntity);
 
-    return this.branchMapper.entityToDto(branch);
+    return plainToInstance(BranchDto, branch);
   }
 
   async findById(branchId: UUID, userId: UUID) {
@@ -82,66 +81,80 @@ export class BranchService {
     query.where('branch.id = :branchId', { branchId });
     query.leftJoinAndSelect('branch.workingHours', 'workingHours');
     query.leftJoinAndSelect('branch.services', 'services');
-    query.groupBy('shop.id, branch.id, workingHours.id, services.id');
+    query.leftJoinAndSelect('branch.barbers', 'barbers');
+    query.groupBy(
+      'shop.id, branch.id, workingHours.id, services.id, barbers.id',
+    );
 
     const { entities, raw } = await query.getRawAndEntities();
-
-    if (!entities.length) {
+    if (!entities.length || !raw) {
       throw new NotFoundException(
         'Branch Not Found',
         `Branch with id ${branchId} not found`,
       );
     }
+    const branch = entities[0];
 
-    return this.branchMapper.entityToDto(entities[0], raw[0]);
+    branch.isOpen = raw[0].isOpen;
+    branch.isFavorite = raw[0].isFavorite;
+
+    return plainToInstance(BranchDto, branch);
   }
 
   async update(
     shopId: UUID,
     branchId: UUID,
     updateBranchRequest: UpdateBranchRequest,
-    userId: UUID,
   ) {
     await this.shopService.findById(shopId);
 
-    const branch = await this.findById(branchId, userId);
+    const branch = await this.branchRepository.findOne({
+      where: { id: branchId },
+      relations: ['services', 'workingHours', 'shop'],
+    });
 
     const { workingHours, services, removeWorkingHours, removeServices } =
       updateBranchRequest;
 
     // Validate and remove working hours directly from branch relationships
-    branch.workingHours = this.validateAndRemoveRelations(
-      removeWorkingHours,
-      branch.workingHours,
-      'Working Hours Not Found',
-    );
+    if (removeWorkingHours && removeWorkingHours.length > 0) {
+      branch.workingHours = this.validateAndRemoveRelations(
+        removeWorkingHours,
+        branch.workingHours,
+        'Working Hours Not Found',
+      );
+    }
 
     // Validate and remove services directly from branch relationships
-    branch.services = this.validateAndRemoveRelations(
-      removeServices,
-      branch.services,
-      'Services Not Found',
-    );
+    if (removeServices && removeServices.length > 0) {
+      branch.services = this.validateAndRemoveRelations(
+        removeServices,
+        branch.services,
+        'Services Not Found',
+      );
+    }
 
     // Add or update new working hours
-    branch.workingHours = await this.addOrUpdateRelations(
-      workingHours,
-      branch.workingHours,
-      this.workingHoursService,
-    );
+    if (workingHours && workingHours.length > 0) {
+      branch.workingHours = (await this.addOrUpdateRelations(
+        workingHours,
+        branch.workingHours,
+        this.workingHoursService,
+      )) as WorkingHourEntity[];
+    }
 
     // Add or update new services
-    branch.services = await this.addOrUpdateRelations(
-      services,
-      branch.services,
-      this.servicesService,
-    );
+    if (services && services.length > 0) {
+      branch.services = (await this.addOrUpdateRelations(
+        services,
+        branch.services,
+        this.servicesService,
+      )) as ServiceEntity[];
+    }
 
-    const updatedBranch = await this.branchRepository.save(
-      this.branchMapper.dtoToEntity(branch),
-    );
+    const updatedBranch = await this.branchRepository.save(branch);
 
-    return this.branchMapper.entityToDto(updatedBranch);
+    return plainToInstance(BranchDto, updatedBranch);
   }
 
   async delete(shopId: UUID, branchId: UUID): Promise<void> {
@@ -180,18 +193,11 @@ export class BranchService {
 
     const branches = await query.getRawAndEntities();
 
-    return branches.entities.map((branch, idx) =>
-      Collection.from(this.branchMapper.entityToDto(branch, branches.raw[idx]))
-        .without([
-          'workingHours',
-          'services',
-          'latitude',
-          'longitude',
-          'phoneNumber',
-          'countryCode',
-        ])
-        .fold(),
-    );
+    return branches.entities.map((branch, idx) => {
+      branch.isFavorite = branches.raw[idx].isFavorite;
+      branch.isOpen = branches.raw[idx].isOpen;
+      return plainToInstance(BranchDto, branch);
+    });
   }
 
   private validateAndRemoveRelations<T>(

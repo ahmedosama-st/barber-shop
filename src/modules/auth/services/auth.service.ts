@@ -116,8 +116,7 @@ export class AuthService {
       throw new ConflictException('Invalid OTP');
     }
 
-    await this.userService.update({
-      id: user.id,
+    await this.userService.update(user.id, {
       isActive: true,
     });
 
@@ -150,10 +149,10 @@ export class AuthService {
     const expiration = new Date();
     expiration.setHours(expiration.getHours() + 10);
 
-    user.resetTokenPassword = resetToken;
-    user.resetTokenExpirationPassword = expiration;
-
-    await this.userService.update(user);
+    await this.userService.update(user.id, {
+      resetTokenPassword: resetToken,
+      resetTokenExpirationPassword: expiration,
+    });
 
     return resetToken;
   }
@@ -185,9 +184,10 @@ export class AuthService {
     if (!result || user.resetTokenExpirationPassword < new Date()) {
       throw new ConflictException('Invalid OTP');
     }
-    user.resetTokenPassword = null;
-    user.resetTokenExpirationPassword = null;
-    await this.userService.update(user);
+    await this.userService.update(user.id, {
+      resetTokenPassword: null,
+      resetTokenExpirationPassword: null,
+    });
 
     return this.jwtService.sign(
       {
@@ -211,8 +211,9 @@ export class AuthService {
         throw new BadRequestException('User not found.');
       }
 
-      user.password = await bcrypt.hash(resetPasswordDto.password, 10);
-      await this.userService.update(user);
+      await this.userService.update(user.id, {
+        password: await bcrypt.hash(resetPasswordDto.password, 10),
+      });
       return 'Password reset successfully';
     } catch (error) {
       throw new ConflictException('Invalid or expired token.');
@@ -237,6 +238,9 @@ export class AuthService {
       whereClause.push({ phoneNumber: identifier });
     }
 
-    return this.userService.findOneBy({ where: whereClause });
+    return this.userService.findOneBy(
+      { where: whereClause },
+      { groups: ['login'] },
+    );
   }
 }

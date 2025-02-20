@@ -1,5 +1,3 @@
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import {
   IsArray,
   IsNumber,
@@ -23,20 +21,7 @@ import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create
 import { UUID } from '@common/types/uuid.type';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-export class UpdateBranchProps extends PickType(BranchDto, [
-  'latitude',
-  'longitude',
-  'countryCode',
-  'thumbnailUrl',
-  'phoneNumber',
-  'workingHours',
-  'services',
-]) {}
-
-export class UpdateBranchRequest extends IntersectionType(
-  UpdateBranchProps,
-  BranchDto,
-) {
+export class UpdateBranchRequest {
   @IsOptional()
   @IsString()
   @Matches(LONGITUDE_VALIDATOR.pattern, LONGITUDE_VALIDATOR.options)

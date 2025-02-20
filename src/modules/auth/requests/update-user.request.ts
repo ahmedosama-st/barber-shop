@@ -1,37 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsUUID,
-  MinLength,
-} from 'class-validator';
+import { IsEnum, IsOptional, MinLength } from 'class-validator';
 import { Roles } from '@common/enums/roles.enum';
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { UserDto } from '@modules/user/dto/user.dto';
-import { UUID } from '@common/types/uuid.type';
 
-class UpdateUserProp extends PickType(UserDto, [
-  'id',
-  'role',
-  'isActive',
-  'password',
-  'resetTokenPassword',
-  'resetTokenExpirationPassword',
-]) {}
-
-export class UpdateUserRequest extends IntersectionType(
-  UpdateUserProp,
-  UserDto,
-) {
-  @ApiProperty({
-    description: 'User id',
-    example: '7c41244b-4ee5-4d8b-8209-f6dad2ae21c5',
-  })
-  @IsNotEmpty()
-  @IsUUID()
-  id: UUID;
-
+export class UpdateUserRequest {
   @ApiProperty({
     description: 'User password',
     example: 'password',
