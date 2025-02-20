@@ -1,19 +1,8 @@
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { RATE_VALIDATOR } from '@common/constants';
 
-class UpdateShopProp extends PickType(ShopDto, [
-  'rate',
-  'category',
-  'description',
-]) {}
-
-export class UpdateShopRequest extends IntersectionType(
-  UpdateShopProp,
-  ShopDto,
-) {
+export class UpdateShopRequest {
   @ApiProperty({ example: 'Description', type: String, name: 'description' })
   @IsOptional()
   @IsString()

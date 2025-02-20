@@ -9,21 +9,8 @@ import {
   MinLength,
 } from 'class-validator';
 import { Roles } from '@common/enums/roles.enum';
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { UserDto } from '@modules/user/dto/user.dto';
 
-class CreateUserProp extends PickType(UserDto, [
-  'email',
-  'phoneNumber',
-  'username',
-  'countryCode',
-  'role',
-]) {}
-
-export class CreateUserRequest extends IntersectionType(
-  CreateUserProp,
-  UserDto,
-) {
+export class CreateUserRequest {
   @ApiProperty({
     description: 'User email',
     example: 'johnDoe@gmail.com',

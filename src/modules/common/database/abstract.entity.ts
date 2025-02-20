@@ -21,6 +21,6 @@ export class AbstractEntity {
   updatedAt: Date;
 
   @ApiProperty()
-  @DeleteDateColumn({ name: 'deleted_at', default: null })
+  @DeleteDateColumn({ name: 'deleted_at', default: null, select: false })
   deletedAt?: Date;
 }

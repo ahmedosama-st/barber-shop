@@ -1,20 +1,8 @@
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { RATE_VALIDATOR } from '@common/constants';
 
-class CreateShopProp extends PickType(ShopDto, [
-  'name',
-  'rate',
-  'category',
-  'description',
-]) {}
-
-export class CreateShopRequest extends IntersectionType(
-  CreateShopProp,
-  ShopDto,
-) {
+export class CreateShopRequest {
   @ApiProperty({ example: 'Shop Name', type: String, name: 'name' })
   @IsNotEmpty()
   @IsString()

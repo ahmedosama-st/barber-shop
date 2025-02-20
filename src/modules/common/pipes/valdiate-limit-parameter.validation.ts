@@ -1,4 +1,4 @@
-import { ArgumentMetadata, Injectable, PipeTransform } from '@nestjs/common';
+import { Injectable, PipeTransform } from '@nestjs/common';
 
 @Injectable()
 export class ValidateLimitParameter implements PipeTransform {
@@ -6,7 +6,7 @@ export class ValidateLimitParameter implements PipeTransform {
   private LOWER_LIMIT = 0;
   private UPPER_LIMIT = 50;
 
-  transform(value: any, metadata: ArgumentMetadata): number {
+  transform(value: any): number {
     if (isNaN(value) || value <= this.LOWER_LIMIT) {
       return this.DEFAULT_VALUE;
     }

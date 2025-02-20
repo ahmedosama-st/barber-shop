@@ -12,10 +12,11 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
-import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 import { SLOT_DURATION } from '@common/constants';
 import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
 import { utc } from 'moment';
+import { plainToClass } from 'class-transformer';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
 
 @Injectable()
 export class BarberService {
@@ -26,7 +27,6 @@ export class BarberService {
     private timeSlotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(ServiceEntity)
     private serviceRepository: Repository<ServiceEntity>,
-    private barberMapper: BarberMapper,
   ) {}
 
   async getSchedule(
@@ -50,7 +50,7 @@ export class BarberService {
       throw new NotFoundException('Barber not found');
     }
 
-    return this.barberMapper.entityToDto(barber);
+    return plainToClass(BarberDto, barber);
   }
 
   private async groupTimeSlotsByDuration(

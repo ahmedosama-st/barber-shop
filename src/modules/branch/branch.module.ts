@@ -1,8 +1,4 @@
 import { Module } from '@nestjs/common';
-import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
-import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
-import { ServiceMapper } from '@modules/service/mappers/service.mapper';
-import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { CommonModule } from '@common/common.module';
@@ -26,17 +22,8 @@ import { ShopBranchController } from '@modules/branch/controllers/shop-branch.co
     ]),
     CommonModule,
   ],
-  providers: [
-    BranchService,
-    ShopService,
-    WorkingHoursService,
-    ServiceService,
-    BranchMapper,
-    ShopMapper,
-    ServiceMapper,
-    WorkingHourMapper,
-  ],
+  providers: [BranchService, ShopService, WorkingHoursService, ServiceService],
   controllers: [BranchController, ShopBranchController],
-  exports: [BranchMapper, BranchService],
+  exports: [BranchService],
 })
 export class BranchModule {}

@@ -9,23 +9,8 @@ import {
 } from 'class-validator';
 import { Exclude, Type } from 'class-transformer';
 import { AttachTimeSlotRequest } from '@modules/booking/requests/attach-time-slot.request';
-import { OmitType } from '@nestjs/swagger';
-import { BookingDto } from '@modules/booking/dtos/booking.dto';
-import { IntersectionType } from '@nestjs/mapped-types';
 
-class CreateBookingProp extends OmitType(BookingDto, [
-  'specialRequests',
-  'cancellationReason',
-  'status',
-  'isConfirmed',
-  'services',
-  'timeslots',
-]) {}
-
-export class CreateBookingRequest extends IntersectionType(
-  CreateBookingProp,
-  BookingDto,
-) {
+export class CreateBookingRequest {
   @Exclude()
   userId: UUID;
 

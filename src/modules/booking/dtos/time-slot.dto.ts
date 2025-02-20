@@ -1,15 +1,25 @@
 import { UUID } from '@common/types/uuid.type';
 import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
+import { Expose, Transform, Type } from 'class-transformer';
 
 export class TimeSlotDto {
+  @Expose()
+  id: UUID;
+
+  @Expose()
+  @Transform(({ obj }) => obj.barber?.id, { toClassOnly: true })
   barberId: UUID;
 
+  @Expose()
+  @Type(() => Date)
   date: Date;
 
+  @Expose()
   startTime: string;
 
-  status: SlotAvailabilityEnum;
-
+  @Expose()
   endTime: string;
-  id: UUID;
+
+  @Expose()
+  status: SlotAvailabilityEnum;
 }

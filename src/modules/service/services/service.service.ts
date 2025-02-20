@@ -11,7 +11,6 @@ export class ServiceService {
   constructor(
     @InjectRepository(ServiceEntity)
     private readonly serviceRepository: Repository<ServiceEntity>,
-    private readonly serviceMapper: ServiceMapper,
   ) {}
   async findOrCreate(
     createServiceRequest: CreateServiceRequest,
@@ -21,15 +20,17 @@ export class ServiceService {
     });
 
     if (entity) {
-      return this.serviceMapper.entityToDto(entity);
+      return ServiceMapper.entityToDto(entity);
     }
 
-    return this.serviceMapper.entityToDto(
+    return ServiceMapper.entityToDto(
       await this.serviceRepository.save(createServiceRequest),
     );
   }
 
-  async findBy(options: FindManyOptions): Promise<ServiceEntity[]> {
-    return await this.serviceRepository.find(options);
+  async findBy(options: FindManyOptions): Promise<ServiceDto[]> {
+    const entities = await this.serviceRepository.find(options);
+
+    return entities.map((entity) => ServiceMapper.entityToDto(entity));
   }
 }

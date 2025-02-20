@@ -11,7 +11,6 @@ export class WorkingHoursService {
   constructor(
     @InjectRepository(WorkingHourEntity)
     private readonly workingHourRepository: Repository<WorkingHourEntity>,
-    private readonly workingHourMapper: WorkingHourMapper,
   ) {}
 
   async findOrCreate(
@@ -24,10 +23,10 @@ export class WorkingHoursService {
     });
 
     if (entity) {
-      return this.workingHourMapper.entityToDto(entity);
+      return WorkingHourMapper.entityToDto(entity);
     }
 
-    return this.workingHourMapper.entityToDto(
+    return WorkingHourMapper.entityToDto(
       await this.workingHourRepository.save(createWorkingHourRequest),
     );
   }
