@@ -338,8 +338,21 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags:
+      tags: &a7
         - Barber
+  /api/barbers/{barberId}:
+    get:
+      operationId: BarberController_findOne
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a7
 info:
   title: Naima API service API
   description: Naima API service API endpoints

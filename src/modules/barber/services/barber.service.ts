@@ -15,7 +15,8 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { SLOT_DURATION } from '@common/constants';
 import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
 import { utc } from 'moment';
-import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
+import { plainToClass } from 'class-transformer';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
 
 @Injectable()
 export class BarberService {
@@ -43,13 +44,19 @@ export class BarberService {
   async findById(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
+      relations: {
+        specializations: {
+          service: true,
+        },
+        branch: true,
+      },
     });
 
     if (!barber) {
       throw new NotFoundException('Barber not found');
     }
 
-    return BarberMapper.entityToDto(barber);
+    return plainToClass(BarberDto, barber);
   }
 
   private async groupTimeSlotsByDuration(
