@@ -1,9 +1,12 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { CreateBookingRequest } from '@modules/booking/requests/create-booking.request';
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
+import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
+import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 
 @Controller('bookings')
 export class BookingController {
@@ -26,5 +29,20 @@ export class BookingController {
   @Get('/generate_timeslots')
   async generateTimeslots() {
     return this.timeslotService.generateTimeSlots();
+  }
+
+  @Get('/user/history')
+  async getOrderHistoryForUser(
+    @UserId() userId: UUID,
+    @Query('status') status: BookingStatusEnum = null,
+    @Query('limit', ValidateLimitParameter) limit: number = 10,
+    @Query('offset', ValidateOffsetParameter) offset: number = 0,
+  ) {
+    return this.bookingService.getOrderHistoryForUser(
+      userId,
+      status,
+      limit,
+      offset,
+    );
   }
 }

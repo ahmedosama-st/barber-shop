@@ -55,7 +55,7 @@ export class BookingEntity extends AbstractEntity {
   @Column({
     type: 'enum',
     enum: BookingStatusEnum,
-    default: BookingStatusEnum.Pending,
+    default: BookingStatusEnum.Confirmed,
   })
   status: BookingStatusEnum;
 

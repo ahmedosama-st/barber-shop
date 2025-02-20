@@ -318,6 +318,29 @@ paths:
         "200":
           description: ""
       tags: *a6
+  /api/bookings/user/history:
+    get:
+      operationId: BookingController_getOrderHistoryForUser
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/barbers/{barberId}/schedule:
     post:
       operationId: BarberController_getSchedule

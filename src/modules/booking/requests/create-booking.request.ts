@@ -1,5 +1,6 @@
 import { UUID } from '@common/types/uuid.type';
 import {
+  ArrayNotEmpty,
   IsArray,
   IsNotEmpty,
   IsNumber,
@@ -47,6 +48,7 @@ export class CreateBookingRequest extends IntersectionType(
 
   @IsArray()
   @IsNotEmpty()
+  @ArrayNotEmpty()
   @IsUUID('4', { each: true })
   serviceIds: UUID[];
 
