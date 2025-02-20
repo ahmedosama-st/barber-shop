@@ -2,25 +2,9 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
-import { Collection } from '@common/helpers/collection';
 
 export class UserMapper {
-  static entityToDto(entity: UserEntity): UserDto {
-    return Collection.from({
-      countryCode: entity.countryCode,
-      isActive: entity.isActive,
-      phoneNumber: entity.phoneNumber,
-      username: entity.username,
-      password: entity.password,
-      id: entity.id,
-      email: entity.email,
-      role: entity.role,
-      resetTokenPassword: entity.resetTokenPassword,
-      resetTokenExpirationPassword: entity.resetTokenExpirationPassword,
-    }).fold();
-  }
-
-  static dtoToEntity(dto: UserDto): Partial<UserEntity> {
+  static dtoToEntity(dto: Partial<UserDto>): Partial<UserEntity> {
     const entity = new UserEntity();
 
     entity.id = dto.id ?? (v4() as UUID);

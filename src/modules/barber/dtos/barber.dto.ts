@@ -6,13 +6,15 @@ import { BarberWorkingHoursExclusionsDto } from '@modules/barber/dtos/barber-wor
 import { UUID } from '@common/types/uuid.type';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { OmitType } from '@nestjs/swagger';
-import { Expose, Transform, Type } from 'class-transformer';
+import { Expose, Type } from 'class-transformer';
 
 export class BarberDto {
   @Expose()
   id: UUID;
   @Expose({ name: 'experience_years' })
   yearsOfExperience: number;
+  @Expose()
+  name: string;
   @Expose()
   rating: number;
   @Expose()
@@ -24,14 +26,11 @@ export class BarberDto {
   @Type(() => BranchDto)
   branch: Omit<BranchDto, 'barbers'>;
   @Expose()
-  @Transform(({ value, options }) => {
-    console.log(value);
-    return value?.map((spec) => spec);
-  })
+  @Type(() => BarberSpecializationDto)
   specializations: BarberSpecializationDto[];
   @Expose()
-  @Type(() => OmitType(BookingDto, ['branch', 'barber', 'shop']))
-  bookings: Omit<BookingDto, 'branch' | 'barber' | 'shop'>[];
+  @Type(() => BookingDto)
+  bookings: BookingDto[];
   @Expose()
   @Type(() => WorkingHourDto)
   workingHours: WorkingHourDto[];

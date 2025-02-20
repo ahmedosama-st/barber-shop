@@ -13,7 +13,6 @@ import {
 } from 'typeorm';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { BranchService } from '@modules/branch/services/branch.service';
 import { UserService } from '@modules/user/services/user.service';
@@ -25,13 +24,15 @@ import { BookingStatusEnum } from '@common/enums/booking-status.enum';
 import { chain, isEmpty, isNil, omit, sortBy } from 'lodash';
 import { GetBookingsResponse } from '@modules/booking/responses/get-bookings.response';
 import { utc } from 'moment';
+import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
+import { plainToInstance } from 'class-transformer';
+import { BookingDto } from '@modules/booking/dtos/booking.dto';
 
 @Injectable()
 export class BookingService {
   constructor(
     @InjectRepository(BookingEntity)
     private readonly bookingRepository: Repository<BookingEntity>,
-    private readonly bookingMapper: BookingMapper,
     private readonly barberService: BarberService,
     private readonly userService: UserService,
     private readonly shopService: ShopService,
@@ -148,13 +149,13 @@ export class BookingService {
         }
 
         // Map DTO to entity and save the booking
-        const entity = this.bookingMapper.dtoToEntity({
+        const entity = BookingMapper.dtoToEntity({
           ...createBookingRequest,
           user,
           barber,
           shop,
           branch,
-          timeslots,
+          timeSlots: timeslots,
           services,
         });
 
@@ -231,7 +232,7 @@ export class BookingService {
           const reducedTimeSlot = reduceTimeSlot(booking.timeSlots);
 
           return {
-            ...omit(booking, 'status'),
+            ...omit(booking, 'status', 'timeSlots'),
             timeSlot: reducedTimeSlot,
           };
         }),
@@ -251,5 +252,20 @@ export class BookingService {
         endTime: sortedTimeSlots[sortedTimeSlots.length - 1].endTime,
       };
     }
+  }
+
+  async getBookingDetails(userId: UUID, bookingId: UUID) {
+    const booking = await this.bookingRepository.findOne({
+      where: { id: bookingId, user: { id: userId } },
+      relations: ['branch', 'shop', 'timeSlots', 'services', 'barber'],
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return plainToInstance(BookingDto, booking, {
+      excludeExtraneousValues: true,
+    });
   }
 }

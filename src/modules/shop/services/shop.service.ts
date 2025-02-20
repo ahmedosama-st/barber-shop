@@ -11,8 +11,8 @@ import { CreateShopRequest } from '@modules/shop/requests/create-shop.request';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
 import { ShopCreatedResponse } from '@modules/shop/responses/shop-created.response';
-import { Collection } from '@common/helpers/collection';
 import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
+import { instanceToPlain, plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class ShopService {
@@ -35,7 +35,9 @@ export class ShopService {
     const entity = ShopMapper.dtoToEntity(createShopRequest);
     const createdEntity = await this.shopRepository.save(entity);
 
-    return ShopMapper.entityToDto(createdEntity);
+    return plainToInstance(ShopDto, createdEntity, {
+      excludeExtraneousValues: true,
+    });
   }
 
   async findById(id: UUID): Promise<ShopDto> {
@@ -54,7 +56,7 @@ export class ShopService {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
 
-    return ShopMapper.entityToDto(entity);
+    return plainToInstance(ShopDto, entity);
   }
 
   async update(
@@ -69,13 +71,7 @@ export class ShopService {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
 
-    const partialEntity = Collection.from(
-      ShopMapper.dtoToEntity(updateShopRequest),
-    )
-      .without(['id', 'createdAt', 'updatedAt'])
-      .fold();
-
-    await this.shopRepository.update(id, partialEntity);
+    await this.shopRepository.update(id, instanceToPlain(updateShopRequest));
 
     return await this.findById(id);
   }

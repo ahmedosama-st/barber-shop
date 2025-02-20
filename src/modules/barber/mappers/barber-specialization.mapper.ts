@@ -10,6 +10,7 @@ export class BarberSpecializationMapper {
     return {
       service: ServiceMapper.entityToDto(entity.service),
       yearsOfExperience: entity.yearsOfExperience,
+      priceOverride: entity.priceOverride,
     };
   }
   static dtoToEntity(
@@ -19,6 +20,7 @@ export class BarberSpecializationMapper {
 
     entity.service = ServiceMapper.dtoToEntity(dto.service) as ServiceEntity;
     entity.yearsOfExperience = dto.yearsOfExperience;
+    entity.priceOverride = dto.priceOverride ? dto.priceOverride : null;
 
     return entity;
   }

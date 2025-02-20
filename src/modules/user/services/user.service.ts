@@ -14,6 +14,7 @@ import { BranchService } from '@modules/branch/services/branch.service';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { ClassTransformOptions, plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class UserService {
@@ -22,17 +23,19 @@ export class UserService {
     protected readonly userRepository: Repository<UserEntity>,
     protected readonly logger: LoggerService,
     protected readonly branchService: BranchService,
-    protected readonly branchMapper: BranchMapper,
   ) {}
 
-  async findOneBy(query: FindOneOptions): Promise<UserDto> {
+  async findOneBy(
+    query: FindOneOptions,
+    mapOptions?: ClassTransformOptions,
+  ): Promise<UserDto> {
     const user = await this.userRepository.findOne(query);
 
     if (!user) {
       return null;
     }
 
-    return UserMapper.entityToDto(user);
+    return plainToInstance(UserDto, user, mapOptions);
   }
 
   async create(createUserRequest: CreateUserRequest): Promise<UserDto> {
@@ -46,16 +49,17 @@ export class UserService {
     const createdEntity = await this.userRepository.save(entity);
     this.logger.log('User created successfully', createdEntity);
 
-    return Collection.from(UserMapper.entityToDto(createdEntity))
+    return Collection.from(plainToInstance(UserDto, createdEntity))
       .without(['password'])
       .fold();
   }
 
   async update(
+    userId: UUID,
     updateUserRequest: Partial<UpdateUserRequest>,
   ): Promise<UserDto> {
     const entity = await this.userRepository.findOne({
-      where: { id: updateUserRequest.id },
+      where: { id: userId },
     });
 
     if (!entity) {
@@ -67,7 +71,7 @@ export class UserService {
       ...updateUserRequest,
     });
 
-    return UserMapper.entityToDto(updatedEntity);
+    return plainToInstance(UserDto, updatedEntity);
   }
 
   async getFavoriteBranches(userId: UUID): Promise<BranchDto[]> {
@@ -85,7 +89,7 @@ export class UserService {
     }
 
     return user.favoriteBranches.map((branchEntity: BranchEntity) => {
-      const branchDto = BranchMapper.entityToDto(branchEntity);
+      const branchDto = plainToInstance(BranchDto, branchEntity);
       return Collection.from(branchDto)
         .take([
           'shop.name',
@@ -112,7 +116,7 @@ export class UserService {
       return;
     }
 
-    const branchEntity = this.branchMapper.dtoToEntity(branch);
+    const branchEntity = BranchMapper.dtoToEntity(branch);
     user.favoriteBranches.push(branchEntity as BranchEntity);
     await this.userRepository.save(user);
   }
@@ -126,7 +130,7 @@ export class UserService {
       throw new BadRequestException('User not found');
     }
 
-    return UserMapper.entityToDto(user);
+    return plainToInstance(UserDto, user);
   }
 
   private async getUser(userId: UUID) {

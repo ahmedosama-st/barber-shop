@@ -1,13 +1,13 @@
 import { UUID } from '@common/types/uuid.type';
 import { ApiProperty } from '@nestjs/swagger';
-import { Exclude, Expose } from 'class-transformer';
+import { Expose } from 'class-transformer';
 
 export class ServiceDto {
   @ApiProperty({
     description: 'Unique identifier for the service',
     format: 'uuid',
   })
-  @Exclude()
+  @Expose()
   id: UUID;
 
   @ApiProperty({ description: 'Name of the service' })

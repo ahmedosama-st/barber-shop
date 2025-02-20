@@ -4,28 +4,9 @@ import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import { Collection } from '@common/helpers/collection';
-import { MapOptions } from '@common/database/map-options.interface';
-import { isNil } from 'lodash';
 
 export class ShopMapper {
-  static entityToDto(entity: ShopEntity, mapOptions?: MapOptions): ShopDto {
-    return Collection.from({
-      id: entity.id,
-      name: entity.name,
-      rate: parseFloat(entity.rate),
-      description: entity.description,
-      category: entity.category,
-      branches:
-        !isNil(mapOptions) && mapOptions.load?.includes('branches')
-          ? entity.branches?.map((branch) =>
-              BranchMapper.entityToDto(branch),
-            ) ?? []
-          : undefined,
-    }).fold();
-  }
-
-  static dtoToEntity(dto: ShopDto): Partial<ShopEntity> {
+  static dtoToEntity(dto: Partial<ShopDto>): Partial<ShopEntity> {
     const entity = new ShopEntity();
     entity.id = dto.id ?? (v4() as UUID);
     entity.name = dto.name;

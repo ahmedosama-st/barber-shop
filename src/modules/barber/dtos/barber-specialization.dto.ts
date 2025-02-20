@@ -7,4 +7,6 @@ export class BarberSpecializationDto {
   @Expose()
   @Type(() => ServiceDto)
   service: ServiceDto;
+  @Expose()
+  priceOverride: number;
 }

@@ -15,7 +15,6 @@ import { UUID } from '@common/types/uuid.type';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
-import { UserId } from '@/decorators/user-id.decorator';
 
 @Controller('shops/:shopId/branches')
 export class ShopBranchController {
@@ -37,14 +36,8 @@ export class ShopBranchController {
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
     @Body() updateBranchRequest: UpdateBranchRequest,
-    @UserId() userId: UUID,
   ): Promise<BranchDto> {
-    return this.branchService.update(
-      shopId,
-      branchId,
-      updateBranchRequest,
-      userId,
-    );
+    return this.branchService.update(shopId, branchId, updateBranchRequest);
   }
 
   @Delete(':branchId')

@@ -10,6 +10,8 @@ export class WorkingHourMapper {
       day: entity.day,
       startTime: entity.startTime,
       endTime: entity.endTime,
+      from: entity.from,
+      to: entity.to,
     };
   }
 

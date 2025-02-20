@@ -3,7 +3,7 @@ import { UUID } from '@common/types/uuid.type';
 import { Exclude, Expose } from 'class-transformer';
 
 export class UserDto {
-  @Exclude()
+  @Expose()
   id: UUID;
   @Expose()
   email: string;
@@ -11,7 +11,7 @@ export class UserDto {
   phoneNumber: string;
   @Expose()
   username: string;
-  @Exclude()
+  @Expose({ groups: ['login'] })
   password: string;
   @Expose()
   countryCode: string;

@@ -44,12 +44,6 @@ export class BarberService {
   async findById(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
-      relations: {
-        specializations: {
-          service: true,
-        },
-        branch: true,
-      },
     });
 
     if (!barber) {
