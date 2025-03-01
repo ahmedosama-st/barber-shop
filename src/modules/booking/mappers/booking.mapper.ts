@@ -1,6 +1,6 @@
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
@@ -16,35 +16,50 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
+import { v4 } from 'uuid';
+import { UUID } from '@common/types/uuid.type';
 
 export class BookingMapper {
-  static dtoToEntity(dto: Partial<BookingDto>): Partial<BookingEntity> {
+  static toEntity(dto: Partial<BookingDto>): Partial<BookingEntity> {
     const entity = new BookingEntity();
 
-    entity.user = UserMapper.dtoToEntity(dto.user) as UserEntity;
-    entity.barber = BarberMapper.dtoToEntity(
-      dto.barber as BarberDto,
-    ) as BarberEntity;
-    entity.branch = BranchMapper.dtoToEntity(
-      dto.branch as BranchDto,
-    ) as BranchEntity;
-    entity.shop = ShopMapper.dtoToEntity(dto.shop as ShopDto) as ShopEntity;
+    entity.id = dto.id ? dto.id : (v4() as UUID);
+    entity.user = dto.user
+      ? (UserMapper.toEntity(dto.user) as UserEntity)
+      : undefined;
+    entity.barber = dto.barber
+      ? (BarberMapper.toEntity(dto.barber as BarberDto) as BarberEntity)
+      : undefined;
+    entity.branch = dto.branch
+      ? (BranchMapper.toEntity(dto.branch as BranchDto) as BranchEntity)
+      : undefined;
+    entity.shop = dto.shop
+      ? (ShopMapper.toEntity(dto.shop as ShopDto) as ShopEntity)
+      : undefined;
     entity.totalAmount = dto.totalAmount;
     // NOTE: This is temp until we have actual payments
     entity.status = dto.status ?? BookingStatusEnum.Confirmed;
     entity.paymentDate = dto.paymentDate ?? new Date();
     // NOTE: This is temp until we have actual payments
-    entity.specialRequests = dto.specialRequests ?? null;
-    entity.cancellationReason = dto.cancellationReason ?? null;
-    entity.isConfirmed = dto.isConfirmed ?? false;
+    entity.specialRequests = dto.specialRequests;
+    entity.cancellationReason = dto.cancellationReason;
+    entity.isConfirmed = dto.isConfirmed;
+
     entity.bookingDate =
       dto.bookingDate ??
-      new Date(`${dto.timeSlots[0].date} ${dto.timeSlots[0].startTime}`);
+      new Date(
+        new Date(dto.timeSlots[0].date).setHours(
+          Number(dto.timeSlots[0].startTime.split(':')[0]),
+          Number(dto.timeSlots[0].startTime.split(':')[1]),
+          Number(dto.timeSlots[0].startTime.split(':')[2]),
+        ),
+      );
     entity.timeSlots =
-      (dto.timeSlots?.map(TimeslotMapper.dtoToEntity) as TimeSlotEntity[]) ??
-      [];
+      (dto.timeSlots?.map(TimeslotMapper.toEntity) as TimeSlotEntity[]) ??
+      undefined;
     entity.services =
-      (dto.services?.map(ServiceMapper.dtoToEntity) as ServiceEntity[]) ?? [];
+      (dto.services?.map(ServiceMapper.toEntity) as ServiceEntity[]) ??
+      undefined;
 
     return entity;
   }

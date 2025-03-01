@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { FindOneOptions, Repository } from 'typeorm';
@@ -15,6 +19,7 @@ import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { ClassTransformOptions, plainToInstance } from 'class-transformer';
+import { PointsEntity } from '@modules/points/entities/points.entity';
 
 @Injectable()
 export class UserService {
@@ -23,6 +28,8 @@ export class UserService {
     protected readonly userRepository: Repository<UserEntity>,
     protected readonly logger: LoggerService,
     protected readonly branchService: BranchService,
+    @InjectRepository(PointsEntity)
+    protected readonly pointsRepository: Repository<PointsEntity>,
   ) {}
 
   async findOneBy(
@@ -41,12 +48,15 @@ export class UserService {
   async create(createUserRequest: CreateUserRequest): Promise<UserDto> {
     const hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
 
-    const entity = UserMapper.dtoToEntity({
+    const entity = UserMapper.toEntity({
       ...createUserRequest,
       password: hashedPassword,
       isActive: false,
     });
+    console.log('=>(user.service.ts:55) entity', entity);
     const createdEntity = await this.userRepository.save(entity);
+    await this.pointsRepository.save(entity.points);
+
     this.logger.log('User created successfully', createdEntity);
 
     return Collection.from(plainToInstance(UserDto, createdEntity))
@@ -116,7 +126,7 @@ export class UserService {
       return;
     }
 
-    const branchEntity = BranchMapper.dtoToEntity(branch);
+    const branchEntity = BranchMapper.toEntity(branch);
     user.favoriteBranches.push(branchEntity as BranchEntity);
     await this.userRepository.save(user);
   }
@@ -124,10 +134,11 @@ export class UserService {
   async findById(userId: UUID) {
     const user = await this.userRepository.findOne({
       where: { id: userId },
+      relations: ['points'],
     });
 
     if (!user) {
-      throw new BadRequestException('User not found');
+      throw new NotFoundException('User not found');
     }
 
     return plainToInstance(UserDto, user);

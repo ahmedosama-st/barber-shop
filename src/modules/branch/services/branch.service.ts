@@ -45,7 +45,7 @@ export class BranchService {
       );
     }
 
-    const branchEntity = BranchMapper.dtoToEntity({
+    const branchEntity = BranchMapper.toEntity({
       ...createBranchRequest,
       shop,
     });
@@ -198,6 +198,24 @@ export class BranchService {
       branch.isOpen = branches.raw[idx].isOpen;
       return plainToInstance(BranchDto, branch);
     });
+  }
+
+  async updateRating(
+    branchId: UUID,
+    avgBranchRating: number,
+  ): Promise<BranchDto> {
+    const branch = await this.branchRepository.findOne({
+      where: { id: branchId },
+      relations: ['shop'],
+    });
+
+    if (!branch) {
+      throw new NotFoundException('Branch not found');
+    }
+
+    branch.rating = avgBranchRating;
+
+    return plainToInstance(BranchDto, this.branchRepository.save(branch));
   }
 
   private validateAndRemoveRelations<T>(

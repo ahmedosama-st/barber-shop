@@ -1,8 +1,18 @@
-import { Column, Entity, JoinTable, ManyToMany, OneToMany } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinTable,
+  ManyToMany,
+  OneToMany,
+  OneToOne,
+} from 'typeorm';
 import { Roles } from '@common/enums/roles.enum';
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { PointsEntity } from '@modules/points/entities/points.entity';
+import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -22,7 +32,7 @@ export class UserEntity extends AbstractEntity {
   countryCode: string;
 
   @Column({ nullable: false })
-  isActive: boolean = false;
+  isActive: boolean;
 
   @Column({
     type: 'enum',
@@ -47,4 +57,19 @@ export class UserEntity extends AbstractEntity {
 
   @OneToMany(() => BookingEntity, (booking) => booking.user)
   bookings: BookingEntity[];
+
+  @OneToMany(() => ReviewEntity, (review) => review.user)
+  reviews: ReviewEntity[];
+
+  @Column({ nullable: true, default: null })
+  deviceToken: string;
+
+  @Column({ nullable: true, default: null })
+  pictureUrl: string;
+
+  @OneToOne(() => PointsEntity, (points) => points.user)
+  points: PointsEntity;
+
+  @OneToMany(() => PointsEntity, (points) => points.user)
+  pointsTransactions: PointsTransactionsEntity[];
 }

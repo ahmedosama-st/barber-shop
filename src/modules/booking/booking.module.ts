@@ -11,6 +11,10 @@ import { UserModule } from '@modules/user/user.module';
 import { ShopModule } from '@modules/shop/shop.module';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { ServiceModule } from '@modules/service/service.module';
+import { BookingCompletedListener } from '@modules/booking/listeners/booking-completed.listener';
+import { ReviewService } from '@modules/review/service/review.service';
+import { FirebaseService } from '@common/firebase.service';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Module({
   imports: [
@@ -19,9 +23,21 @@ import { ServiceModule } from '@modules/service/service.module';
     UserModule,
     ShopModule,
     ServiceModule,
-    TypeOrmModule.forFeature([BookingEntity, TimeSlotEntity, BarberEntity]),
+    TypeOrmModule.forFeature([
+      BookingEntity,
+      ReviewEntity,
+      TimeSlotEntity,
+      BarberEntity,
+    ]),
   ],
-  providers: [BookingService, TimeSlotService],
+  providers: [
+    BookingService,
+    TimeSlotService,
+    BookingCompletedListener,
+    ReviewService,
+    FirebaseService,
+  ],
   controllers: [BookingController],
+  exports: [BookingService],
 })
 export class BookingModule {}

@@ -6,15 +6,15 @@ import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 export class ShopMapper {
-  static dtoToEntity(dto: Partial<ShopDto>): Partial<ShopEntity> {
+  static toEntity(dto: Partial<ShopDto>): Partial<ShopEntity> {
     const entity = new ShopEntity();
     entity.id = dto.id ?? (v4() as UUID);
     entity.name = dto.name;
-    entity.rate = dto.rate?.toString();
+    entity.rate = dto.rate;
     entity.category = dto.category;
     entity.description = dto.description;
     entity.branches =
-      (dto.branches?.map(BranchMapper.dtoToEntity) as BranchEntity[]) ?? [];
+      (dto.branches?.map(BranchMapper.toEntity) as BranchEntity[]) ?? undefined;
 
     return entity;
   }

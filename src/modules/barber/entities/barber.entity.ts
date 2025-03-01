@@ -16,6 +16,7 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Entity('barbers')
 export class BarberEntity extends AbstractEntity {
@@ -32,8 +33,8 @@ export class BarberEntity extends AbstractEntity {
   @Column({ type: 'decimal' })
   experience_years: number;
 
-  @Column({ type: 'decimal', default: 0 })
-  rating: number;
+  @Column({ default: 0, type: 'decimal', precision: 5, scale: 2 })
+  rating: number = 0;
 
   @OneToMany(
     () => BarberSpecializationEntity,
@@ -69,4 +70,7 @@ export class BarberEntity extends AbstractEntity {
     onDelete: 'CASCADE',
   })
   branch: BranchEntity;
+
+  @OneToMany(() => ReviewEntity, (review) => review.barber)
+  reviews: ReviewEntity[];
 }

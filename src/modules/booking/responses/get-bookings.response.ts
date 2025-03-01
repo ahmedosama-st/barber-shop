@@ -2,7 +2,7 @@ import { UUID } from '@common/types/uuid.type';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 
 type BookingResponse = {
   id: UUID;

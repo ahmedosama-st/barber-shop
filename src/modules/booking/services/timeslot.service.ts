@@ -5,11 +5,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { FindManyOptions, LessThan, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
-import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 import { SLOT_DURATION } from '@common/constants';
-import { TimeslotMapper } from '@modules/booking/mappers/timeslot.mapper';
+import { plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class TimeSlotService {
@@ -107,7 +107,7 @@ export class TimeSlotService {
   async findBy(query: FindManyOptions): Promise<TimeSlotDto[]> {
     const entities = await this.timeslotRepository.find(query);
 
-    return entities.map(TimeslotMapper.entityToDto);
+    return entities.map((entity) => plainToInstance(TimeSlotDto, entity));
   }
 
   private getNextNDays(days: number, from?: Date): moment.Moment[] {

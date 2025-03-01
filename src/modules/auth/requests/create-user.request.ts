@@ -62,5 +62,5 @@ export class CreateUserRequest {
   })
   @IsNotEmpty()
   @IsEnum(Roles)
-  userType: Roles;
+  role: Roles;
 }
