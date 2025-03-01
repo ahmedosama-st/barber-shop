@@ -9,25 +9,32 @@ import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.m
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { UserMapper } from '@modules/user/mappers/user.mapper';
+import { UserEntity } from '@modules/user/entities/user.entity';
 
 export class BarberMapper {
-  static dtoToEntity(dto: BarberDto): Partial<BarberEntity> {
+  static toEntity(dto: BarberDto): Partial<BarberEntity> {
     const entity = new BarberEntity();
 
     entity.id = dto.id ?? (v4() as UUID);
-    entity.available = dto.available ?? false;
-    entity.rating = dto.rating ?? 0;
+    entity.name = dto.name;
+    entity.available = dto.available;
+    entity.rating = dto.rating;
     entity.experience_years = dto.yearsOfExperience;
+    entity.user = dto.user
+      ? (UserMapper.toEntity(dto.user) as UserEntity)
+      : undefined;
     entity.bookings =
-      (dto.bookings?.map(BookingMapper.dtoToEntity) as BookingEntity[]) ?? [];
+      (dto.bookings?.map(BookingMapper.toEntity) as BookingEntity[]) ??
+      undefined;
     entity.specializations =
-      (dto.specializations?.map(
-        BarberSpecializationMapper.dtoToEntity,
-      ) as Partial<BarberSpecializationEntity[]>) ?? [];
+      (dto.specializations?.map(BarberSpecializationMapper.toEntity) as Partial<
+        BarberSpecializationEntity[]
+      >) ?? undefined;
     entity.workingHours =
-      (dto.workingHours?.map(WorkingHourMapper.dtoToEntity) as Partial<
+      (dto.workingHours?.map(WorkingHourMapper.toEntity) as Partial<
         WorkingHourEntity[]
-      >) ?? [];
+      >) ?? undefined;
     entity.workingHoursExclusions =
       dto.workingHoursExclusions?.map((exclusion) => {
         const workingHoursExclusion = new BarberWorkingHoursExclusionEntity();
@@ -37,7 +44,7 @@ export class BarberMapper {
         workingHoursExclusion.endTime = exclusion.endTime;
 
         return workingHoursExclusion;
-      }) ?? [];
+      }) ?? undefined;
 
     return entity;
   }

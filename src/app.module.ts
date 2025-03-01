@@ -16,10 +16,14 @@ import { WorkingHoursModule } from '@modules/working-hours/working-hours.module'
 import { BookingModule } from '@modules/booking/booking.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BarberModule } from '@modules/barber/barber.module';
+import { ReviewModule } from '@modules/review/review.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { PointsModule } from '@modules/points/points.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    EventEmitterModule.forRoot(),
     TypeOrmModule.forRootAsync({
       useFactory: async (configService: ConfigService) => {
         return (await getPostgresDbConfig(
@@ -39,6 +43,8 @@ import { BarberModule } from '@modules/barber/barber.module';
     BookingModule,
     ScheduleModule.forRoot(),
     BarberModule,
+    ReviewModule,
+    PointsModule,
   ],
   controllers: [],
   providers: [

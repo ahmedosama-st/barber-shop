@@ -5,9 +5,14 @@ import { UserService } from './services/user.service';
 import { UserController } from './controllers/user.controller';
 import { CommonModule } from '@common/common.module';
 import { BranchModule } from '@modules/branch/branch.module';
+import { PointsEntity } from '@modules/points/entities/points.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([UserEntity]), CommonModule, BranchModule],
+  imports: [
+    TypeOrmModule.forFeature([UserEntity, PointsEntity]),
+    CommonModule,
+    BranchModule,
+  ],
   providers: [UserService],
   controllers: [UserController],
   exports: [UserService],

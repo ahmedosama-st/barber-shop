@@ -114,6 +114,14 @@ paths:
         "200":
           description: ""
       tags: *a2
+  /api/users/me:
+    get:
+      operationId: UserController_me
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a2
   /api/branches/{branchId}:
     get:
       operationId: BranchController_findById
@@ -354,6 +362,19 @@ paths:
         "200":
           description: ""
       tags: *a6
+  /api/bookings/barber/booking/{bookingId}/complete:
+    put:
+      operationId: BookingController_markBookingAsCompleted
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/barbers/{barberId}/schedule:
     post:
       operationId: BarberController_getSchedule
@@ -376,6 +397,67 @@ paths:
         - bearer: []
       tags:
         - Barber
+  /api/reviews:
+    get:
+      operationId: ReviewController_getReviews
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a7
+        - Review
+    post:
+      operationId: ReviewController_createReview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a7
+  /api/reviews/branch/{branchId}:
+    get:
+      operationId: ReviewController_getBranchReviews
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a7
+  /api/reviews/barber/{barberId}:
+    get:
+      operationId: ReviewController_getBarberReviews
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a7
+  /api/reviews/{reviewId}/dismiss:
+    post:
+      operationId: ReviewController_dismissReview
+      parameters:
+        - name: reviewId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags: *a7
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -421,7 +503,7 @@ components:
           type: string
           description: User name
           example: John Doe
-        userType:
+        role:
           description: User type
           example: Customer
           allOf:
@@ -432,7 +514,7 @@ components:
         - phoneNumber
         - countryCode
         - username
-        - userType
+        - role
     UserLoginRequest:
       type: object
       properties:
@@ -843,5 +925,8 @@ components:
       type: object
       properties: {}
     GetBarberScheduleRequest:
+      type: object
+      properties: {}
+    CreateReviewRequest:
       type: object
       properties: {}

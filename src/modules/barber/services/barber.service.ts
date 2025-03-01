@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { FindOneOptions, In, Repository } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
-import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
@@ -15,7 +15,7 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { SLOT_DURATION } from '@common/constants';
 import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
 import { utc } from 'moment';
-import { plainToClass } from 'class-transformer';
+import { plainToInstance } from 'class-transformer';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 
 @Injectable()
@@ -50,7 +50,31 @@ export class BarberService {
       throw new NotFoundException('Barber not found');
     }
 
-    return plainToClass(BarberDto, barber);
+    return plainToInstance(BarberDto, barber);
+  }
+
+  async findOneBy(options: FindOneOptions) {
+    const barber = await this.barberRepository.findOne(options);
+
+    if (!barber) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    return plainToInstance(BarberDto, barber);
+  }
+
+  async updateRating(barberId: UUID, rating: number) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+    });
+
+    if (!barber) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    barber.rating = rating;
+
+    return this.barberRepository.save(barber);
   }
 
   private async groupTimeSlotsByDuration(

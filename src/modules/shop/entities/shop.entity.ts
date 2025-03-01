@@ -8,8 +8,8 @@ export class ShopEntity extends AbstractEntity {
   @Index('shop_name_UNIQUE', { unique: true })
   name: string;
 
-  @Column({ default: 0, type: 'decimal' })
-  rate: string;
+  @Column({ default: 0, type: 'decimal', precision: 5, scale: 2 })
+  rate: number = 0;
 
   @Column()
   category: string;

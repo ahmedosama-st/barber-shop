@@ -1,12 +1,22 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { CreateBookingRequest } from '@modules/booking/requests/create-booking.request';
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
+import { BarberUserId } from '@/decorators/barber-id.decorator';
 
 @Controller('bookings')
 export class BookingController {
@@ -49,8 +59,16 @@ export class BookingController {
   @Get('/user/booking/:bookingId')
   async getBookingDetails(
     @UserId() userId: UUID,
-    @Query('bookingId') bookingId: UUID,
+    @Query('bookingId', ParseUUIDPipe) bookingId: UUID,
   ) {
     return this.bookingService.getBookingDetails(userId, bookingId);
+  }
+
+  @Put('/barber/booking/:bookingId/complete')
+  async markBookingAsCompleted(
+    @BarberUserId() barberUserId: UUID,
+    @Param('bookingId', ParseUUIDPipe) bookingId: UUID,
+  ) {
+    return this.bookingService.markBookingAsCompleted(barberUserId, bookingId);
   }
 }

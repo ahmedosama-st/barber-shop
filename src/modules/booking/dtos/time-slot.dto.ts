@@ -1,5 +1,5 @@
 import { UUID } from '@common/types/uuid.type';
-import { SlotAvailabilityEnum } from '@common/enums/slot-availability.enum';
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { Expose, Transform, Type } from 'class-transformer';
 
 export class TimeSlotDto {

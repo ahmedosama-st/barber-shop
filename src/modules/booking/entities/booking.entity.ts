@@ -7,15 +7,17 @@ import {
   JoinTable,
   ManyToMany,
   ManyToOne,
+  OneToOne,
   Unique,
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Entity('bookings')
 @Unique(['bookingDate', 'barber', 'branch', 'user'])
@@ -76,4 +78,7 @@ export class BookingEntity extends AbstractEntity {
 
   @Column({ type: 'timestamp', default: null })
   bookingDate: Date;
+
+  @OneToOne(() => ReviewEntity, (review) => review.booking)
+  review: ReviewEntity;
 }

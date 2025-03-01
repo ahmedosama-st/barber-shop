@@ -1,6 +1,6 @@
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
@@ -10,8 +10,19 @@ import { Collection } from '@common/helpers/collection';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { UUID } from '@common/types/uuid.type';
 
 export class BookingDto {
+  @Expose()
+  id: UUID;
+
+  @Expose()
+  @Type(() => UserDto)
+  @Transform(({ value }) =>
+    value
+      ? Collection.from(value).take(['id', 'phoneNumber', 'email']).fold()
+      : value,
+  )
   user: UserDto;
 
   @Expose()
@@ -22,11 +33,14 @@ export class BookingDto {
 
   totalDuration: number;
 
+  @Expose()
   paymentDate: Date;
 
-  specialRequests: string | null;
+  @Expose()
+  specialRequests: string | undefined;
 
-  cancellationReason: string | null;
+  @Expose()
+  cancellationReason: string | undefined;
 
   @Expose()
   status: BookingStatusEnum;
@@ -36,23 +50,27 @@ export class BookingDto {
   @Expose()
   @Type(() => BarberDto)
   @Transform(({ value }) =>
-    Collection.from(value).take(['id', 'name', 'rating']).fold(),
+    value
+      ? Collection.from(value).take(['id', 'name', 'rating']).fold()
+      : value,
   )
   barber: Omit<BarberDto, 'bookings' | 'branch'>;
 
   @Expose()
   @Type(() => BranchDto)
   @Transform(({ value }: { value: BranchEntity }) =>
-    Collection.from(value)
-      .take([
-        'id',
-        'thumbnailUrl',
-        'street',
-        'city',
-        'postalCode',
-        'buildingNumber',
-      ])
-      .fold(),
+    value
+      ? Collection.from(value)
+          .take([
+            'id',
+            'thumbnailUrl',
+            'street',
+            'city',
+            'postalCode',
+            'buildingNumber',
+          ])
+          .fold()
+      : value,
   )
   branch: Omit<
     BranchDto,
@@ -61,25 +79,31 @@ export class BookingDto {
 
   @Expose()
   @Type(() => ShopDto)
-  @Transform(({ value }) => Collection.from(value).take(['id', 'name']).fold())
+  @Transform(({ value }) =>
+    value ? Collection.from(value).take(['id', 'name']).fold() : value,
+  )
   shop: Omit<ShopDto, 'branches'>;
 
   @Expose()
   @Transform(({ value }: { value: TimeSlotEntity[] }) =>
-    value.map((timeslot: TimeSlotEntity) =>
-      Collection.from(timeslot)
-        .take(['id', 'startTime', 'endTime', 'date'])
-        .fold(),
-    ),
+    value
+      ? value.map((timeslot: TimeSlotEntity) =>
+          Collection.from(timeslot)
+            .take(['id', 'startTime', 'endTime', 'date'])
+            .fold(),
+        )
+      : value,
   )
   @Type(() => TimeSlotDto)
   timeSlots: Pick<TimeSlotDto, 'startTime' | 'endTime' | 'date'>[];
 
   @Expose()
   @Transform(({ value }: { value: ServiceEntity[] }) =>
-    value.map((s: ServiceEntity) =>
-      Collection.from(s).without(['averageDuration']).fold(),
-    ),
+    value
+      ? value.map((s: ServiceEntity) =>
+          Collection.from(s).without(['averageDuration']).fold(),
+        )
+      : value,
   )
   @Type(() => ServiceDto)
   services: Omit<ServiceDto, 'averageDuration'>[];

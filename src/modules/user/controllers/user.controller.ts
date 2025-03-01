@@ -22,4 +22,9 @@ export class UserController {
   async getFavoriteBranches(@UserId() userId: UUID) {
     return this.userService.getFavoriteBranches(userId);
   }
+
+  @Get('me')
+  async me(@UserId() userId: UUID) {
+    return this.userService.findById(userId);
+  }
 }
