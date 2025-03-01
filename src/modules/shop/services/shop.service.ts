@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -13,12 +14,14 @@ import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
 import { ShopCreatedResponse } from '@modules/shop/responses/shop-created.response';
 import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 import { instanceToPlain, plainToInstance } from 'class-transformer';
+import { LoggerService } from '@common/logger.service';
 
 @Injectable()
 export class ShopService {
   constructor(
     @InjectRepository(ShopEntity)
     private readonly shopRepository: Repository<ShopEntity>,
+    private readonly logger: LoggerService,
   ) {}
 
   async create(
@@ -32,7 +35,7 @@ export class ShopService {
       throw new ConflictException('This shop already exists');
     }
 
-    const entity = ShopMapper.dtoToEntity(createShopRequest);
+    const entity = ShopMapper.toEntity(createShopRequest);
     const createdEntity = await this.shopRepository.save(entity);
 
     return plainToInstance(ShopDto, createdEntity, {
@@ -81,5 +84,27 @@ export class ShopService {
     if (result.affected === 0) {
       throw new NotFoundException(`BarberShop with _params "${id}" not found`);
     }
+  }
+
+  async updateRating(shopId: UUID): Promise<ShopDto> {
+    const { avgShopRating } = await this.shopRepository
+      .createQueryBuilder('shop')
+      .leftJoinAndSelect('shop.branches', 'branch')
+      .select('COALESCE(AVG(branch.rating), 0)', 'avgShopRating')
+      .where('branch.shop_id = :shopId', { shopId })
+      .getRawOne();
+
+    if (!avgShopRating) {
+      this.logger.error(
+        'Failed to calculate shop rating',
+        'ShopService.updateRating',
+      );
+      throw new BadRequestException('Something went wrong, please try again');
+    }
+
+    return plainToInstance(
+      ShopDto,
+      this.shopRepository.update(shopId, { rate: avgShopRating }),
+    );
   }
 }

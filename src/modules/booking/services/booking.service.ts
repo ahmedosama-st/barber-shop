@@ -17,16 +17,20 @@ import { BarberService } from '@modules/barber/services/barber.service';
 import { BranchService } from '@modules/branch/services/branch.service';
 import { UserService } from '@modules/user/services/user.service';
 import { ShopService } from '@modules/shop/services/shop.service';
-import { TimeSlotService } from '@modules/booking/services/timeslot.service';
-import { ServiceService } from '@modules/service/services/service.service';
 import { UUID } from '@common/types/uuid.type';
-import { BookingStatusEnum } from '@common/enums/booking-status.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { chain, isEmpty, isNil, omit, sortBy } from 'lodash';
 import { GetBookingsResponse } from '@modules/booking/responses/get-bookings.response';
-import { utc } from 'moment';
+import * as moment from 'moment';
 import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 import { plainToInstance } from 'class-transformer';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { BookingCompletedEvent } from '@modules/booking/events/booking-completed.event';
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
+import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
 @Injectable()
 export class BookingService {
@@ -37,8 +41,7 @@ export class BookingService {
     private readonly userService: UserService,
     private readonly shopService: ShopService,
     private readonly branchService: BranchService,
-    private readonly timeslotService: TimeSlotService,
-    private readonly serviceService: ServiceService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -47,124 +50,63 @@ export class BookingService {
       shopId,
       branchId,
       timeslot,
-      serviceIds,
       totalAmount,
+      serviceIds,
     } = createBookingRequest;
 
-    // Validate that the timeslot is not in the past
-    const bookingTime = utc(`${timeslot.date} ${timeslot.startTime}`);
-    if (bookingTime.isBefore(utc())) {
-      throw new BadRequestException(
-        'Why do you want to have a booking in the past? :(',
-      );
-    }
-
-    // Transaction to handle race conditions and ensure atomicity
     return await this.bookingRepository.manager.transaction(
       async (entityManager) => {
-        // Check if a booking already exists for the given conditions
-        const existingBooking = await entityManager.findOne(BookingEntity, {
-          where: {
-            bookingDate: Between(
-              new Date(`${timeslot.date} ${timeslot.startTime}`),
-              new Date(`${timeslot.date} ${timeslot.endTime}`),
-            ),
-            barber: { id: barberId },
-            branch: { id: branchId },
-            user: { id: userId },
-          },
-        });
-
-        if (existingBooking) {
+        const existingBooking = await this.findExistingBooking(
+          entityManager,
+          userId,
+          barberId,
+          branchId,
+          timeslot,
+        );
+        if (existingBooking)
           throw new BadRequestException('Booking already exists');
-        }
 
-        // Fetch required entities in parallel using Promise.all
-        const [barber, shop, branch, user] = await Promise.all([
-          this.barberService.findById(barberId),
-          this.shopService.findById(shopId),
-          this.branchService.findById(branchId, userId),
-          this.userService.findById(userId),
-        ]);
+        const [barber, shop, branch, user] = await this.fetchRelatedEntities(
+          barberId,
+          shopId,
+          branchId,
+          userId,
+        );
 
-        // Fetch available timeslots for the given time range and barber
-        const timeslots = await this.timeslotService.findBy({
-          where: {
-            barber: { id: barberId },
-            date: timeslot.date,
-            startTime: MoreThanOrEqual(timeslot.startTime),
-            endTime: LessThanOrEqual(timeslot.endTime),
-          },
-          relations: ['barber'],
-        });
+        this.validateBranchAndBarber(branch, barberId, shopId);
 
-        if (!timeslots.length) {
+        const timeSlots = await this.findAvailableTimeSlots(
+          entityManager,
+          barberId,
+          timeslot,
+        );
+        if (!timeSlots.length)
           throw new NotFoundException('Timeslot not available');
-        }
 
-        // Fetch services and validate their existence
-        const services = await this.serviceService.findBy({
-          where: { id: In(serviceIds) },
-        });
-
-        if (!services || !services.length) {
+        const services = await this.fetchServices(entityManager, serviceIds);
+        if (!services.length)
           throw new NotFoundException('One or more services were not found');
-        }
 
-        // Calculate total service duration
-        const servicesDuration = services.reduce(
-          (total, service) => total + service.averageDuration,
-          0,
-        );
+        this.validateDurationAndCost(services, timeSlots, totalAmount);
 
-        // Calculate total duration of available timeslots
-        const timeslotsDuration = timeslots.reduce((total, slot) => {
-          const [startHour, startMinute] = slot.startTime
-            .split(':')
-            .map(Number);
-          const [endHour, endMinute] = slot.endTime.split(':').map(Number);
-          const startInMinutes = startHour * 60 + startMinute;
-          const endInMinutes = endHour * 60 + endMinute;
-
-          return total + (endInMinutes - startInMinutes);
-        }, 0);
-
-        // Ensure timeslots cover the services duration
-        if (timeslotsDuration !== servicesDuration) {
-          throw new BadRequestException(
-            'Available timeslots are insufficient for the selected services',
-          );
-        }
-
-        // Validate the total amount matches the sum of service prices
-        const calculatedTotalAmount = services.reduce(
-          (total, service) => total + service.price,
-          0.0,
-        );
-        if (Math.abs(calculatedTotalAmount - totalAmount) > 0.01) {
-          // Safety margin for floating-point precision
-          throw new BadRequestException(
-            'Total amount mismatch. Please try again',
-          );
-        }
-
-        // Map DTO to entity and save the booking
-        const entity = BookingMapper.dtoToEntity({
+        const bookingEntity = BookingMapper.toEntity({
           ...createBookingRequest,
           user,
           barber,
           shop,
           branch,
-          timeSlots: timeslots,
+          timeSlots,
           services,
         });
 
-        // Use the entityManager to save the booking atomically
-        await entityManager.save(entity);
+        await entityManager.save(bookingEntity);
+        await entityManager.update(
+          TimeSlotEntity,
+          { id: In(timeSlots.map((slot: TimeSlotEntity) => slot.id)) },
+          { status: SlotAvailabilityEnum.Booked },
+        );
 
-        return {
-          message: 'Booking created successfully',
-        };
+        return { message: 'Booking created successfully' };
       },
     );
   }
@@ -267,5 +209,154 @@ export class BookingService {
     return plainToInstance(BookingDto, booking, {
       excludeExtraneousValues: true,
     });
+  }
+
+  async markBookingAsCompleted(barberUserId: UUID, bookingId: UUID) {
+    const barber = await this.barberService.findOneBy({
+      where: {
+        user: { id: barberUserId },
+      },
+    });
+
+    const booking = await this.bookingRepository.findOne({
+      where: {
+        barber: { id: barber.id },
+        id: bookingId,
+        status: BookingStatusEnum.Confirmed,
+      },
+      relations: ['user', 'barber', 'branch'],
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    await this.bookingRepository.update(bookingId, {
+      status: BookingStatusEnum.Completed,
+    });
+
+    // Fire an event to send notification for the user
+    await this.eventEmitter.emitAsync(
+      'booking.completed',
+      new BookingCompletedEvent(plainToInstance(BookingDto, booking)),
+    );
+  }
+
+  async findById(bookingId: UUID): Promise<BookingDto> {
+    const booking = await this.bookingRepository.findOneBy({ id: bookingId });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return plainToInstance(BookingDto, booking);
+  }
+
+  private async findExistingBooking(
+    entityManager: any,
+    userId: UUID,
+    barberId: UUID,
+    branchId: UUID,
+    timeslot: any,
+  ) {
+    return entityManager.findOne(BookingEntity, {
+      where: {
+        bookingDate: Between(
+          moment(`${timeslot.date} ${timeslot.startTime}`).toDate(),
+          moment(`${timeslot.date} ${timeslot.endTime}`).toDate(),
+        ),
+        barber: { id: barberId },
+        branch: { id: branchId },
+        user: { id: userId },
+      },
+    });
+  }
+
+  private async fetchRelatedEntities(
+    barberId: UUID,
+    shopId: UUID,
+    branchId: UUID,
+    userId: UUID,
+  ) {
+    return await Promise.all([
+      this.barberService.findById(barberId),
+      this.shopService.findById(shopId),
+      this.branchService.findById(branchId, userId),
+      this.userService.findById(userId),
+    ]);
+  }
+
+  private validateBranchAndBarber(branch: any, barberId: UUID, shopId: UUID) {
+    if (branch.shop.id !== shopId) {
+      throw new BadRequestException('Branch does not belong to the shop');
+    }
+    const barberExists = branch.barbers.some(
+      (barber: BarberEntity) => barber.id === barberId,
+    );
+    if (!barberExists) {
+      throw new BadRequestException('Barber does not work at this branch');
+    }
+  }
+
+  private async findAvailableTimeSlots(
+    entityManager: any,
+    barberId: UUID,
+    timeslot: any,
+  ) {
+    return entityManager.find(TimeSlotEntity, {
+      where: {
+        barber: { id: barberId },
+        date: timeslot.date,
+        startTime: MoreThanOrEqual(timeslot.startTime),
+        endTime: LessThanOrEqual(timeslot.endTime),
+        status: SlotAvailabilityEnum.Available,
+      },
+      relations: ['barber'],
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+
+  private async fetchServices(entityManager: any, serviceIds: UUID[]) {
+    return entityManager.findBy(ServiceEntity, { id: In(serviceIds) });
+  }
+
+  private validateDurationAndCost(
+    services: any[],
+    timeSlots: any[],
+    totalAmount: number,
+  ) {
+    const servicesDuration = this.calculateServicesDuration(services);
+    const timeSlotsDuration = this.calculateTimeSlotsDuration(timeSlots);
+
+    if (servicesDuration !== timeSlotsDuration) {
+      throw new BadRequestException(
+        'Available timeslots are insufficient for the selected services',
+      );
+    }
+
+    const calculatedTotal = services.reduce(
+      (sum, service) => service.price + sum,
+      0,
+    );
+    if (Math.abs(calculatedTotal - totalAmount) > 0.01) {
+      throw new BadRequestException('Total amount mismatch. Please try again');
+    }
+  }
+
+  private calculateServicesDuration(services: any[]) {
+    return services.reduce(
+      (total, service) => total + service.averageDuration,
+      0,
+    );
+  }
+
+  private calculateTimeSlotsDuration(timeSlots: any[]) {
+    return timeSlots.reduce((total, slot) => {
+      const [startHour, startMinute] = slot.startTime.split(':').map(Number);
+      const [endHour, endMinute] = slot.endTime.split(':').map(Number);
+      return (
+        total + (endHour * 60 + endMinute - (startHour * 60 + startMinute))
+      );
+    }, 0);
   }
 }

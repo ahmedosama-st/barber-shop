@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as fs from 'fs';
 import * as dotenv from 'dotenv';
 import { stringify } from 'yaml';
+import { rateLimit } from 'express-rate-limit';
 
 const { NODE_ENV } = process.env;
 
@@ -40,6 +41,15 @@ async function bootstrap() {
       whitelist: true,
     }),
   );
+
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: 20,
+    }),
+  );
+
   await app.listen(80);
 }
+
 bootstrap();

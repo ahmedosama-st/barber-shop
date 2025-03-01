@@ -1,9 +1,11 @@
 import { Roles } from '@common/enums/roles.enum';
 import { UUID } from '@common/types/uuid.type';
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Transform, Type } from 'class-transformer';
+import { PointsDto } from '@modules/points/dtos/points.dto';
+import { PointsEntity } from '@modules/points/entities/points.entity';
 
 export class UserDto {
-  @Expose()
+  @Expose({ groups: ['internal'] })
   id: UUID;
   @Expose()
   email: string;
@@ -15,10 +17,22 @@ export class UserDto {
   password: string;
   @Expose()
   countryCode: string;
-  @Expose()
+  @Expose({ groups: ['internal'] })
   isActive: boolean;
-  @Expose()
+  @Expose({ groups: ['internal'] })
   role: Roles;
+
+  @Expose()
+  @Type(() => PointsDto)
+  @Transform(({ value }: { value: PointsEntity }) => (value ? value.points : 0))
+  points: PointsDto;
+
+  @Expose({ groups: ['internal'] })
+  pictureUrl: string;
+
+  @Expose({ groups: ['internal'] })
+  deviceToken: string;
+
   @Exclude()
   resetTokenPassword: string;
   @Exclude()

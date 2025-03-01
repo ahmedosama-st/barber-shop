@@ -11,7 +11,7 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 
 export class BranchMapper {
-  static dtoToEntity(dto: Partial<BranchDto>): Partial<BranchEntity> {
+  static toEntity(dto: Partial<BranchDto>): Partial<BranchEntity> {
     const entity = new BranchEntity();
 
     entity.id = dto.id ?? (v4() as UUID);
@@ -24,12 +24,12 @@ export class BranchMapper {
     entity.buildingNumber = dto.buildingNumber;
     entity.postalCode = dto.postalCode;
     entity.thumbnailUrl = dto.thumbnailUrl;
-    entity.shop = ShopMapper.dtoToEntity(dto.shop as ShopDto) as ShopEntity;
+    entity.shop = ShopMapper.toEntity(dto.shop as ShopDto) as ShopEntity;
     entity.services =
-      (dto.services?.map(ServiceMapper.dtoToEntity) as ServiceEntity[]) ?? [];
+      (dto.services?.map(ServiceMapper.toEntity) as ServiceEntity[]) ?? [];
     entity.workingHours =
       (dto.workingHours?.map(
-        WorkingHourMapper.dtoToEntity,
+        WorkingHourMapper.toEntity,
       ) as WorkingHourEntity[]) ?? [];
 
     return entity;

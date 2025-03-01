@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post } from '@nestjs/common';
+import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { UUID } from '@common/types/uuid.type';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
@@ -13,7 +13,7 @@ export class BarberController {
   @Public()
   @ApiBearerAuth()
   getSchedule(
-    @Param('barberId') barberId: UUID,
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
     @Body() getBarberScheduleRequest: GetBarberScheduleRequest,
   ) {
     return this.barberService.getSchedule(barberId, getBarberScheduleRequest);

@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { CreateServiceRequest } from '@modules/service/requests/create-service.request';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ServiceMapper } from '@modules/service/mappers/service.mapper';
 import { FindManyOptions, Repository } from 'typeorm';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class ServiceService {
@@ -20,10 +20,11 @@ export class ServiceService {
     });
 
     if (entity) {
-      return ServiceMapper.entityToDto(entity);
+      return plainToInstance(ServiceDto, entity);
     }
 
-    return ServiceMapper.entityToDto(
+    return plainToInstance(
+      ServiceDto,
       await this.serviceRepository.save(createServiceRequest),
     );
   }
@@ -31,6 +32,6 @@ export class ServiceService {
   async findBy(options: FindManyOptions): Promise<ServiceDto[]> {
     const entities = await this.serviceRepository.find(options);
 
-    return entities.map((entity) => ServiceMapper.entityToDto(entity));
+    return entities.map((entity) => plainToInstance(ServiceDto, entity));
   }
 }

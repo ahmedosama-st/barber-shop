@@ -61,7 +61,9 @@ export class BranchDto {
   postalCode?: string;
 
   @Expose()
-  @Transform(({ value }) => Collection.from(value).without(['branches']).fold())
+  @Transform(({ value }) =>
+    value ? Collection.from(value).without(['branches']).fold() : value,
+  )
   shop: Omit<ShopDto, 'branches'>;
 
   @ApiProperty({

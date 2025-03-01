@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { InfobipService } from '@modules/shared/infobip/infobip.service';
 import { MinIoService } from '@modules/shared/minio/minio.service';
+import { FirebaseService } from '@common/firebase.service';
 
 @Global()
 @Module({
@@ -14,7 +15,8 @@ import { MinIoService } from '@modules/shared/minio/minio.service';
     Logger,
     InfobipService,
     MinIoService,
+    FirebaseService,
   ],
-  exports: [LoggerService, InfobipService, MinIoService],
+  exports: [LoggerService, InfobipService, MinIoService, FirebaseService],
 })
 export class CommonModule {}
