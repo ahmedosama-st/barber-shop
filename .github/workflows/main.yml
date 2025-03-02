@@ -41,6 +41,10 @@ jobs:
           echo "INFOBIP_BASE_URL=${{ secrets.INFOBIP_BASE_URL }}" >> .env
           echo "INFOBIP_API_KEY=${{ secrets.INFOBIP_API_KEY }}" >> .env
           echo "INFOBIP_PHONE_NUMBER=${{ secrets.INFOBIP_PHONE_NUMBER }}" >> .env
+          echo "FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}" >> .env
+          echo "FIREBASE_CLIENT_EMAIL=${{ secrets.FIREBASE_CLIENT_EMAIL }}" >> .env
+          echo "FIREBASE_PRIVATE_KEY=${{ secrets.FIREBASE_PRIVATE_KEY }}" >> .env
+
 
       - name: Build and push Docker image
         run: |
