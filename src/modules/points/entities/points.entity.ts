@@ -4,7 +4,7 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 
 @Entity({ name: 'points' })
 export class PointsEntity extends AbstractEntity {
-  @OneToOne(() => UserEntity, (user) => user.points)
+  @OneToOne(() => UserEntity, (user) => user.points, { onDelete: 'CASCADE' })
   @JoinColumn()
   user: UserEntity;
 

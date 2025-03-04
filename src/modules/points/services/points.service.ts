@@ -36,8 +36,6 @@ export class PointsService {
       return;
     }
 
-    console.log('=>(points.service.ts:40) review', review);
-
     const userPoints = await this.pointsRepository.findOneOrFail({
       where: { user: { id: review.user.id } },
     });
