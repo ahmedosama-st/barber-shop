@@ -22,7 +22,6 @@ export class MinIoService {
     subFolder?: string,
   ): Promise<string> {
     await this.ensureBucketExists(bucketName);
-    console.log('bucketName', bucketName);
 
     const fileName = subFolder
       ? `${subFolder}/${file.originalname}`

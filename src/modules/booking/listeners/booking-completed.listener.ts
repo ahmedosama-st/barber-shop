@@ -13,8 +13,6 @@ export class BookingCompletedListener {
 
   @OnEvent('booking.completed')
   async handleBookingCompletedEvent(payload: BookingCompletedEvent) {
-    console.log('=>(booking-completed.listener.ts:14) payload', payload);
-
     await this.reviewService.createEmptyReview(
       payload.booking.id,
       payload.booking.user.id,

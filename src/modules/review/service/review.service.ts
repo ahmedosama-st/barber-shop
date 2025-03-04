@@ -110,8 +110,6 @@ export class ReviewService {
         { exposeUnsetFields: false },
       );
 
-      console.log('=>(review.service.ts:114) review', review);
-
       // TODO: Notify barber that he received a review
       this.eventEmitter.emit(
         'review.created',

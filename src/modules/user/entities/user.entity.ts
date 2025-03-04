@@ -19,7 +19,7 @@ export class UserEntity extends AbstractEntity {
   @Column({ unique: true })
   email: string;
 
-  @Column({ nullable: true, unique: true })
+  @Column({ unique: true })
   username: string;
 
   @Column()
@@ -31,7 +31,7 @@ export class UserEntity extends AbstractEntity {
   @Column({ nullable: false })
   countryCode: string;
 
-  @Column({ nullable: false })
+  @Column({ default: false })
   isActive: boolean;
 
   @Column({

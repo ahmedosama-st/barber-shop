@@ -17,7 +17,7 @@ export class UserDto {
   password: string;
   @Expose()
   countryCode: string;
-  @Expose({ groups: ['internal'] })
+  @Expose({ groups: ['internal', 'login'] })
   isActive: boolean;
   @Expose({ groups: ['internal'] })
   role: Roles;

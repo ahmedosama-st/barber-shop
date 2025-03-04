@@ -84,23 +84,24 @@ export class AuthService {
       );
     }
 
-    if (await bcrypt.compare(password, user.password)) {
-      const payload = {
-        id: user.id,
-        email: user.email,
-        userType: user.role,
-        phoneNumber: user.phoneNumber,
-        username: user.username,
-      };
-      return {
-        token: this.jwtService.sign(payload, {
-          secret: jwtConstants.secretAccess,
-          expiresIn: jwtConstants.expiresInAccess,
-        }),
-      };
-    } else {
+    if (!(await bcrypt.compare(password, user.password))) {
       throw new ConflictException('Invalid phone number or password');
     }
+
+    const payload = {
+      id: user.id,
+      email: user.email,
+      userType: user.role,
+      phoneNumber: user.phoneNumber,
+      username: user.username,
+    };
+
+    return {
+      token: this.jwtService.sign(payload, {
+        secret: jwtConstants.secretAccess,
+        expiresIn: jwtConstants.expiresInAccess,
+      }),
+    };
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
