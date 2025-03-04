@@ -53,7 +53,6 @@ export class UserService {
       password: hashedPassword,
       isActive: false,
     });
-    console.log('=>(user.service.ts:55) entity', entity);
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
 
