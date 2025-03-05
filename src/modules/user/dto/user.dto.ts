@@ -5,7 +5,7 @@ import { PointsDto } from '@modules/points/dtos/points.dto';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 
 export class UserDto {
-  @Expose({ groups: ['internal'] })
+  @Expose({ groups: ['internal', 'login'] })
   id: UUID;
   @Expose()
   email: string;
