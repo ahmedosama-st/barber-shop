@@ -23,6 +23,8 @@ export class UserMapper {
       : this.getDefaultPoints(userId);
     entity.resetTokenPassword = dto.resetTokenPassword;
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
+    entity.deviceToken = dto.deviceToken;
+    entity.pictureUrl = dto.pictureUrl;
 
     return entity;
   }

@@ -63,4 +63,12 @@ export class CreateUserRequest {
   @IsNotEmpty()
   @IsEnum(Roles)
   role: Roles;
+
+  @ApiProperty({
+    description: 'Device token',
+    example: 'deviceToken',
+  })
+  @IsNotEmpty()
+  @IsString()
+  deviceToken: string;
 }
