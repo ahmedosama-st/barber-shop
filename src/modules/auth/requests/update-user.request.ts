@@ -41,4 +41,12 @@ export class UpdateUserRequest {
   })
   @IsOptional()
   resetTokenExpirationPassword: Date;
+
+  @ApiProperty({
+    description: 'User device token',
+    example:
+      'eA1b2C3d4E5f6G7H8i9J0kL1mN2oP3qR4sT5uV6wX7yZ8a9bC0D1E2F3G4H5I6J7K8L9M0N',
+  })
+  @IsOptional()
+  deviceToken: string;
 }

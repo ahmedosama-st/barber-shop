@@ -69,9 +69,9 @@ export class AuthService {
   }
 
   async signIn(
-    signInDto: UserLoginRequest,
+    userLoginRequest: UserLoginRequest,
   ): Promise<{ token: string; refreshToken: string }> {
-    const { password, identifier } = signInDto;
+    const { password, identifier } = userLoginRequest;
     const user = await this.findUserByIdentifier(identifier);
 
     if (!user) {
@@ -84,6 +84,12 @@ export class AuthService {
       throw new ConflictException(
         'Account is not active please verify your phone number',
       );
+    }
+
+    if (this.hasDeviceTokenChanged(user, userLoginRequest)) {
+      await this.userService.update(user.id, {
+        deviceToken: userLoginRequest.deviceToken,
+      });
     }
 
     if (!(await bcrypt.compare(password, user.password))) {
@@ -253,5 +259,20 @@ export class AuthService {
       { where: whereClause },
       { groups: ['login'] },
     );
+  }
+
+  private hasDeviceTokenChanged(
+    user: UserDto,
+    userLoginRequest: UserLoginRequest,
+  ): boolean {
+    if (!user.deviceToken && userLoginRequest.deviceToken) {
+      return true;
+    }
+
+    if (user.deviceToken && userLoginRequest.deviceToken) {
+      return user.deviceToken !== userLoginRequest.deviceToken;
+    }
+
+    return false;
   }
 }
