@@ -68,7 +68,9 @@ export class AuthService {
     };
   }
 
-  async signIn(signInDto: UserLoginRequest): Promise<{ token: string }> {
+  async signIn(
+    signInDto: UserLoginRequest,
+  ): Promise<{ token: string; refreshToken: string }> {
     const { password, identifier } = signInDto;
     const user = await this.findUserByIdentifier(identifier);
 
@@ -88,20 +90,7 @@ export class AuthService {
       throw new ConflictException('Invalid phone number or password');
     }
 
-    const payload = {
-      id: user.id,
-      email: user.email,
-      userType: user.role,
-      phoneNumber: user.phoneNumber,
-      username: user.username,
-    };
-
-    return {
-      token: this.jwtService.sign(payload, {
-        secret: jwtConstants.secretAccess,
-        expiresIn: jwtConstants.expiresInAccess,
-      }),
-    };
+    return this.generateTokens(user);
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
@@ -219,6 +208,27 @@ export class AuthService {
     } catch (error) {
       throw new ConflictException('Invalid or expired token.');
     }
+  }
+
+  async generateTokens(user: UserDto) {
+    const payload = {
+      id: user.id,
+      email: user.email,
+      userType: user.role,
+      phoneNumber: user.phoneNumber,
+      username: user.username,
+    };
+
+    return {
+      token: this.jwtService.sign(payload, {
+        secret: jwtConstants.secretAccess,
+        expiresIn: jwtConstants.expiresInAccess,
+      }),
+      refreshToken: this.jwtService.sign(payload, {
+        secret: jwtConstants.secretRefresh,
+        expiresIn: jwtConstants.expiresInRefresh,
+      }),
+    };
   }
 
   private async findUserByIdentifier(identifier: string) {

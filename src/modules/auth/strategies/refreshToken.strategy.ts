@@ -1,7 +1,7 @@
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Request } from 'express';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { jwtConstants } from '@common/constants';
 
 @Injectable()
@@ -18,7 +18,11 @@ export class RefreshTokenStrategy extends PassportStrategy(
   }
 
   validate(req: Request, payload: any) {
-    const refreshToken = req.get('Authorization').replace('Bearer', '').trim();
-    return { ...payload, refreshToken };
+    if (!req.cookies?.refreshToken) {
+      console.log('=>(refreshToken.strategy.ts:23) No refresh token found');
+      throw new UnauthorizedException('Unauthorized');
+    }
+
+    return payload;
   }
 }
