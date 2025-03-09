@@ -98,6 +98,21 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/guests/token:
+    post:
+      operationId: GuestController_createToken
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGuestTokenRequest"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Guest
   /api/users/branches/{branchId}:
     post:
       operationId: UserController_toggleFavoriteBranch
@@ -595,6 +610,14 @@ components:
       required:
         - token
         - password
+    CreateGuestTokenRequest:
+      type: object
+      properties:
+        deviceToken:
+          type: string
+          description: User device token
+      required:
+        - deviceToken
     WorkingHourDto:
       type: object
       properties:

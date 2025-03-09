@@ -21,7 +21,7 @@ export class BookingCompletedListener {
     );
 
     for (const deviceToken of payload.booking.user.deviceTokens) {
-      await this.firebaseService.sendMessage(deviceToken.token, {
+      await this.firebaseService.sendMessage({
         token: deviceToken.token,
         notification: {
           title: 'Booking Completed',
