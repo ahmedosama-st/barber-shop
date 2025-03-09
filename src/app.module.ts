@@ -5,7 +5,7 @@ import { AuthModule } from '@modules/auth/auth.module';
 import { ShopModule } from '@modules/shop/shop.module';
 import { UserModule } from '@modules/user/user.module';
 import { SharedModule } from '@modules/shared/shared.module';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AccessTokenGuard } from './guards/accessToken.guard';
 import { RoleGuard } from './guards/roles.guard';
 import { getPostgresDbConfig } from './database-connection';
@@ -19,9 +19,11 @@ import { BarberModule } from '@modules/barber/barber.module';
 import { ReviewModule } from '@modules/review/review.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { PointsModule } from '@modules/points/points.module';
+import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
 
 @Module({
   imports: [
+    SentryModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true }),
     EventEmitterModule.forRoot(),
     TypeOrmModule.forRootAsync({
@@ -48,6 +50,10 @@ import { PointsModule } from '@modules/points/points.module';
   ],
   controllers: [],
   providers: [
+    {
+      provide: APP_FILTER,
+      useClass: SentryGlobalFilter,
+    },
     {
       provide: APP_GUARD,
       useClass: AccessTokenGuard,

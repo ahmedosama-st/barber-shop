@@ -1,5 +1,3 @@
-import { IntersectionType, PickType } from '@nestjs/mapped-types';
-import { ServiceDto } from '@modules/service/dtos/service.dto';
 import {
   IsNotEmpty,
   IsNumber,
@@ -9,16 +7,7 @@ import {
   Min,
 } from 'class-validator';
 
-class CreateServiceProp extends PickType(ServiceDto, [
-  'name',
-  'price',
-  'averageDuration',
-]) {}
-
-export class CreateServiceRequest extends IntersectionType(
-  CreateServiceProp,
-  ServiceDto,
-) {
+export class CreateServiceRequest {
   @IsNotEmpty()
   @IsString()
   @Length(1, 15)

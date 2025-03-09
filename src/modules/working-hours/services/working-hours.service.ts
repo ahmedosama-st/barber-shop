@@ -23,12 +23,15 @@ export class WorkingHoursService {
     });
 
     if (entity) {
-      return plainToInstance(WorkingHourDto, entity);
+      return plainToInstance(WorkingHourDto, entity, {
+        groups: ['internal'],
+      });
     }
 
     return plainToInstance(
       WorkingHourDto,
       await this.workingHourRepository.save(createWorkingHourRequest),
+      { groups: ['internal'] },
     );
   }
 }

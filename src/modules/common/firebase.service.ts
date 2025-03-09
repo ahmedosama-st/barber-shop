@@ -47,7 +47,7 @@ export class FirebaseService {
         },
       });
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 }

@@ -1,6 +1,7 @@
 import { UUID } from '@common/types/uuid.type';
 import { ApiProperty } from '@nestjs/swagger';
-import { Expose } from 'class-transformer';
+import { Expose, Transform } from 'class-transformer';
+import { isString } from 'lodash';
 
 export class ServiceDto {
   @ApiProperty({
@@ -16,6 +17,7 @@ export class ServiceDto {
 
   @ApiProperty({ description: 'Price of the service' })
   @Expose()
+  @Transform(({ value }) => (isString(value) ? parseInt(value) : value))
   price: number;
 
   @ApiProperty({ description: 'Average duration of the service in minutes' })

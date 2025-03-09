@@ -1,14 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
-  IsEnum,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { Roles } from '@common/enums/roles.enum';
+import { FCM_TOKEN_VALIDATOR } from '@common/constants';
 
 export class CreateUserRequest {
   @ApiProperty({
@@ -54,13 +54,8 @@ export class CreateUserRequest {
   @IsString()
   username: string;
 
-  @ApiProperty({
-    description: 'User type',
-    enumName: 'Roles',
-    enum: Roles,
-    example: Roles.Customer,
-  })
-  @IsNotEmpty()
-  @IsEnum(Roles)
-  role: Roles;
+  @ApiProperty({ description: 'User device token' })
+  @IsOptional()
+  @Matches(FCM_TOKEN_VALIDATOR.pattern, FCM_TOKEN_VALIDATOR.options)
+  deviceToken?: string;
 }

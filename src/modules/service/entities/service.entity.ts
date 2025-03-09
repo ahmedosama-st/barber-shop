@@ -15,6 +15,9 @@ export class ServiceEntity extends AbstractEntity {
   @Column({ type: 'integer' })
   averageDuration: number;
 
+  @Column({ type: 'text', default: null })
+  description?: string;
+
   @ManyToMany(() => BranchEntity, (branch) => branch.services)
   branches: BranchEntity[];
 
