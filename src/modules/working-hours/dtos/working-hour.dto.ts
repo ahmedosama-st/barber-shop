@@ -25,7 +25,7 @@ export class WorkingHourDto {
     description: 'Unique identifier for the working hour',
     format: 'uuid',
   })
-  @Exclude()
+  @Expose({ groups: ['internal'] })
   id: UUID;
 
   @ApiProperty({

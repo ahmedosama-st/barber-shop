@@ -6,10 +6,11 @@ import { UserController } from './controllers/user.controller';
 import { CommonModule } from '@common/common.module';
 import { BranchModule } from '@modules/branch/branch.module';
 import { PointsEntity } from '@modules/points/entities/points.entity';
+import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity, PointsEntity]),
+    TypeOrmModule.forFeature([UserEntity, PointsEntity, UserDeviceTokenEntity]),
     CommonModule,
     BranchModule,
   ],

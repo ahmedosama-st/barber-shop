@@ -20,6 +20,8 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { ClassTransformOptions, plainToInstance } from 'class-transformer';
 import { PointsEntity } from '@modules/points/entities/points.entity';
+import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
+import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
 
 @Injectable()
 export class UserService {
@@ -30,6 +32,8 @@ export class UserService {
     protected readonly branchService: BranchService,
     @InjectRepository(PointsEntity)
     protected readonly pointsRepository: Repository<PointsEntity>,
+    @InjectRepository(UserDeviceTokenEntity)
+    protected readonly tokensRepository: Repository<UserDeviceTokenEntity>,
   ) {}
 
   async findOneBy(
@@ -53,14 +57,21 @@ export class UserService {
       password: hashedPassword,
       isActive: false,
     });
+
+    if (createUserRequest.deviceToken)
+      entity.deviceTokens.push(
+        DeviceTokenMapper.toEntity({
+          token: createUserRequest.deviceToken,
+          user: { id: entity.id } as UserDto,
+        }) as UserDeviceTokenEntity,
+      );
+
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
-
-    this.logger.log('User created successfully', createdEntity);
-
-    return Collection.from(plainToInstance(UserDto, createdEntity))
-      .without(['password'])
-      .fold();
+    await this.tokensRepository.save(entity.deviceTokens);
+    const user = plainToInstance(UserDto, createdEntity);
+    this.logger.log('User created successfully', user);
+    return user;
   }
 
   async update(
@@ -130,7 +141,7 @@ export class UserService {
     await this.userRepository.save(user);
   }
 
-  async findById(userId: UUID) {
+  async findById(userId: UUID, mapOptions?: object) {
     const user = await this.userRepository.findOne({
       where: { id: userId },
       relations: ['points'],
@@ -140,7 +151,27 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
 
-    return plainToInstance(UserDto, user);
+    return plainToInstance(UserDto, user, mapOptions);
+  }
+
+  async addDeviceToken(id: UUID, deviceToken: string) {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: ['deviceTokens'],
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    const token = DeviceTokenMapper.toEntity({
+      token: deviceToken,
+      user: { id } as UserDto,
+    }) as UserDeviceTokenEntity;
+
+    user.deviceTokens.push(token);
+
+    await this.tokensRepository.save(token);
   }
 
   private async getUser(userId: UUID) {

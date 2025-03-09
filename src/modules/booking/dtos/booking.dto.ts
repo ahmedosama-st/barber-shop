@@ -20,7 +20,9 @@ export class BookingDto {
   @Type(() => UserDto)
   @Transform(({ value }) =>
     value
-      ? Collection.from(value).take(['id', 'phoneNumber', 'email']).fold()
+      ? Collection.from(value)
+          .take(['id', 'phoneNumber', 'email', 'deviceTokens'])
+          .fold()
       : value,
   )
   user: UserDto;

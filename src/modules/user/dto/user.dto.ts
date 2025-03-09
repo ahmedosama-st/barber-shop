@@ -3,6 +3,7 @@ import { UUID } from '@common/types/uuid.type';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { PointsDto } from '@modules/points/dtos/points.dto';
 import { PointsEntity } from '@modules/points/entities/points.entity';
+import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
 
 export class UserDto {
   @Expose({ groups: ['internal', 'login'] })
@@ -19,7 +20,7 @@ export class UserDto {
   countryCode: string;
   @Expose({ groups: ['internal', 'login'] })
   isActive: boolean;
-  @Expose({ groups: ['internal'] })
+  @Expose({ groups: ['internal', 'login'] })
   role: Roles;
 
   @Expose()
@@ -30,8 +31,12 @@ export class UserDto {
   @Expose({ groups: ['internal'] })
   pictureUrl: string;
 
-  @Expose({ groups: ['internal'] })
-  deviceToken: string;
+  @Expose({ groups: ['internal', 'login'] })
+  @Type(() => DeviceTokenDto)
+  @Transform(({ value }: { value: DeviceTokenDto[] }) =>
+    value ? value.map(({ token }) => token) : undefined,
+  )
+  deviceTokens: DeviceTokenDto[];
 
   @Exclude()
   resetTokenPassword: string;

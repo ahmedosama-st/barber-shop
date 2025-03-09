@@ -20,6 +20,7 @@ import { MinIoService } from '@modules/shared/minio/minio.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
+import { Collection } from '@common/helpers/collection';
 
 @Injectable()
 export class AuthService {
@@ -53,8 +54,8 @@ export class AuthService {
     });
 
     if (userExists) {
-      this.logger.error(
-        `User already exists ${JSON.stringify(createUserRequest)}`,
+      this.logger.warn(
+        `User already exists ${JSON.stringify(Collection.from(createUserRequest).without(['password']).fold())}`,
       );
       throw new ConflictException('User already exists');
     }
@@ -75,21 +76,31 @@ export class AuthService {
     const user = await this.findUserByIdentifier(identifier);
 
     if (!user) {
+      this.logger.warn(
+        `User does not exist ${JSON.stringify(Collection.from(userLoginRequest).without(['password']).fold())}`,
+      );
       throw new ConflictException(
         'User with this phone number or email does not exist',
       );
     }
 
     if (!user.isActive) {
+      this.logger.warn(
+        `User is not active ${JSON.stringify(Collection.from(userLoginRequest).without(['password']).fold())}`,
+      );
       throw new ConflictException(
         'Account is not active please verify your phone number',
       );
     }
 
     if (this.hasDeviceTokenChanged(user, userLoginRequest)) {
-      await this.userService.update(user.id, {
-        deviceToken: userLoginRequest.deviceToken,
-      });
+      this.logger.log(
+        `Device token changed ${JSON.stringify(userLoginRequest)}`,
+      );
+      await this.userService.addDeviceToken(
+        user.id,
+        userLoginRequest.deviceToken,
+      );
     }
 
     if (!(await bcrypt.compare(password, user.password))) {
@@ -256,7 +267,7 @@ export class AuthService {
     }
 
     return this.userService.findOneBy(
-      { where: whereClause },
+      { where: whereClause, relations: ['deviceTokens'] },
       { groups: ['login'] },
     );
   }
@@ -265,12 +276,12 @@ export class AuthService {
     user: UserDto,
     userLoginRequest: UserLoginRequest,
   ): boolean {
-    if (!user.deviceToken && userLoginRequest.deviceToken) {
+    if (!user.deviceTokens.length && userLoginRequest.deviceToken) {
       return true;
     }
 
-    if (user.deviceToken && userLoginRequest.deviceToken) {
-      return user.deviceToken !== userLoginRequest.deviceToken;
+    if (user.deviceTokens.length && userLoginRequest.deviceToken) {
+      return !user.deviceTokens.includes(userLoginRequest.deviceToken as any);
     }
 
     return false;

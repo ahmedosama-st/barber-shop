@@ -46,13 +46,6 @@ export class ShopService {
   async findById(id: UUID): Promise<ShopDto> {
     const entity = await this.shopRepository.findOne({
       where: { id },
-      relations: {
-        branches: {
-          workingHours: true,
-          services: true,
-          shop: true,
-        },
-      },
     });
 
     if (!entity) {
