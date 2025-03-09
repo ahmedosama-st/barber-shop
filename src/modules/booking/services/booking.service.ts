@@ -224,8 +224,16 @@ export class BookingService {
         id: bookingId,
         status: BookingStatusEnum.Confirmed,
       },
-      relations: ['user', 'barber', 'branch'],
+      relations: {
+        barber: true,
+        branch: true,
+        user: {
+          deviceTokens: true,
+        },
+      },
     });
+
+    console.log('=>(booking.service.ts:231) booking', booking);
 
     if (!booking) {
       throw new NotFoundException('Booking not found');
@@ -238,7 +246,9 @@ export class BookingService {
     // Fire an event to send notification for the user
     await this.eventEmitter.emitAsync(
       'booking.completed',
-      new BookingCompletedEvent(plainToInstance(BookingDto, booking)),
+      new BookingCompletedEvent(
+        plainToInstance(BookingDto, booking, { groups: ['internal'] }),
+      ),
     );
   }
 
@@ -282,7 +292,7 @@ export class BookingService {
       this.barberService.findById(barberId),
       this.shopService.findById(shopId),
       this.branchService.findById(branchId, userId),
-      this.userService.findById(userId),
+      this.userService.findById(userId, { groups: ['internal'] }),
     ]);
   }
 
@@ -335,7 +345,7 @@ export class BookingService {
     }
 
     const calculatedTotal = services.reduce(
-      (sum, service) => service.price + sum,
+      (sum, service) => parseInt(service.price) + sum,
       0,
     );
     if (Math.abs(calculatedTotal - totalAmount) > 0.01) {

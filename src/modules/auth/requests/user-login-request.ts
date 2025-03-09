@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, MinLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, Matches, MinLength } from 'class-validator';
 import { IsValidIdentifier } from '@common/validators/is-valid-identifier.validator';
+import { FCM_TOKEN_VALIDATOR } from '@common/constants';
 
 export class UserLoginRequest {
   @ApiProperty({
@@ -18,4 +19,9 @@ export class UserLoginRequest {
   @IsNotEmpty()
   @MinLength(6)
   password: string;
+
+  @ApiProperty({ description: 'User device token' })
+  @IsOptional()
+  @Matches(FCM_TOKEN_VALIDATOR.pattern, FCM_TOKEN_VALIDATOR.options)
+  deviceToken?: string;
 }

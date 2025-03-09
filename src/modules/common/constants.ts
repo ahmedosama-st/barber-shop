@@ -10,6 +10,14 @@ export const jwtConstants = ((configService: ConfigService) => ({
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
 }))(configService);
 
+export const FCM_TOKEN_VALIDATOR = {
+  pattern: /^[a-zA-Z0-9:_-]+$/,
+  options: {
+    message:
+      'Invalid token, please make sure you follow the format (alphanumeric characters, _, -, :)',
+  },
+};
+
 export const MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR = {
   pattern: /^\+\d{1,4}$/,
   options: {

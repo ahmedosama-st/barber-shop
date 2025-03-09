@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Post,
+  Req,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -17,6 +19,7 @@ import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { OtpDto } from '@modules/auth/dto/otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
+import { Response } from 'express';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -43,8 +46,17 @@ export class AuthController {
   @Public()
   async signIn(
     @Body() signInDto: UserLoginRequest,
-  ): Promise<Promise<{ token: string }>> {
-    return await this.service.signIn(signInDto);
+    @Res() res: Response,
+  ): Promise<Response> {
+    const tokens = await this.service.signIn(signInDto);
+
+    res.cookie('refreshToken', tokens.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.json({ token: tokens.token });
   }
 
   @Post('forget-password')
@@ -82,5 +94,18 @@ export class AuthController {
     @Body() otpDto: OtpDto,
   ): Promise<{ message: string; token: string }> {
     return await this.service.verifyOtp(otpDto);
+  }
+
+  @Post('refresh')
+  async refresh(@Req() req, @Res() res) {
+    const { token, refreshToken } = await this.service.generateTokens(req.user);
+
+    res.cookie('refresh_token', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.json({ token });
   }
 }

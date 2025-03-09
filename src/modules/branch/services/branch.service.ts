@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import { Repository, SelectQueryBuilder } from 'typeorm';
+import { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { CreateBranchRequest } from '@modules/branch/requests/create-branch.request';
 import { UUID } from '@common/types/uuid.type';
@@ -32,47 +32,50 @@ export class BranchService {
   ) {}
 
   async create(shopId: UUID, createBranchRequest: CreateBranchRequest) {
-    const shop = await this.shopService.findById(shopId);
+    return await this.branchRepository.manager.transaction(
+      async (entityManager: EntityManager) => {
+        const shop = await this.shopService.findById(shopId);
 
-    const existingBranch = await this.branchRepository.findOneBy({
-      phoneNumber: createBranchRequest.phoneNumber,
-    });
+        const existingBranch = await entityManager.findOne(BranchEntity, {
+          where: { phoneNumber: createBranchRequest.phoneNumber },
+        });
 
-    if (existingBranch) {
-      throw new BadRequestException(
-        'Branch Already Exists',
-        'Branch with the same phone number already exists',
-      );
-    }
+        if (existingBranch) {
+          throw new BadRequestException(
+            'Branch Already Exists',
+            'Branch with the same phone number already exists',
+          );
+        }
 
-    const branchEntity = BranchMapper.toEntity({
-      ...createBranchRequest,
-      shop,
-    });
+        const branchEntity = BranchMapper.toEntity({
+          ...plainToInstance(BranchDto, createBranchRequest),
+          shop,
+        });
 
-    if (branchEntity.workingHours && branchEntity.workingHours.length > 0) {
-      const validatedWorkingHours = [];
-      for (const workingHour of branchEntity.workingHours) {
-        const persistedWorkingHour =
-          await this.workingHoursService.findOrCreate(workingHour);
-        validatedWorkingHours.push(persistedWorkingHour);
-      }
-      branchEntity.workingHours = validatedWorkingHours;
-    }
+        if (branchEntity.workingHours && branchEntity.workingHours.length > 0) {
+          const validatedWorkingHours = [];
+          for (const workingHour of branchEntity.workingHours) {
+            const persistedWorkingHour =
+              await this.workingHoursService.findOrCreate(workingHour);
+            validatedWorkingHours.push(persistedWorkingHour);
+          }
+          branchEntity.workingHours = validatedWorkingHours;
+        }
 
-    if (branchEntity.services && branchEntity.services.length > 0) {
-      const validatedServices = [];
-      for (const service of branchEntity.services) {
-        const persistedService =
-          await this.servicesService.findOrCreate(service);
-        validatedServices.push(persistedService);
-      }
-      branchEntity.services = validatedServices;
-    }
+        if (branchEntity.services && branchEntity.services.length > 0) {
+          const validatedServices = [];
+          for (const service of branchEntity.services) {
+            const persistedService =
+              await this.servicesService.findOrCreate(service);
+            validatedServices.push(persistedService);
+          }
+          branchEntity.services = validatedServices;
+        }
 
-    const branch = await this.branchRepository.save(branchEntity);
-
-    return plainToInstance(BranchDto, branch);
+        const branch = await entityManager.save(BranchEntity, branchEntity);
+        return plainToInstance(BranchDto, branch);
+      },
+    );
   }
 
   async findById(branchId: UUID, userId: UUID) {

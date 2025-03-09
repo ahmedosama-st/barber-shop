@@ -20,6 +20,7 @@ import { MinIoService } from '@modules/shared/minio/minio.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
+import { Collection } from '@common/helpers/collection';
 
 @Injectable()
 export class AuthService {
@@ -53,8 +54,8 @@ export class AuthService {
     });
 
     if (userExists) {
-      this.logger.error(
-        `User already exists ${JSON.stringify(createUserRequest)}`,
+      this.logger.warn(
+        `User already exists ${JSON.stringify(Collection.from(createUserRequest).without(['password']).fold())}`,
       );
       throw new ConflictException('User already exists');
     }
@@ -68,19 +69,37 @@ export class AuthService {
     };
   }
 
-  async signIn(signInDto: UserLoginRequest): Promise<{ token: string }> {
-    const { password, identifier } = signInDto;
+  async signIn(
+    userLoginRequest: UserLoginRequest,
+  ): Promise<{ token: string; refreshToken: string }> {
+    const { password, identifier } = userLoginRequest;
     const user = await this.findUserByIdentifier(identifier);
 
     if (!user) {
+      this.logger.warn(
+        `User does not exist ${JSON.stringify(Collection.from(userLoginRequest).without(['password']).fold())}`,
+      );
       throw new ConflictException(
         'User with this phone number or email does not exist',
       );
     }
 
     if (!user.isActive) {
+      this.logger.warn(
+        `User is not active ${JSON.stringify(Collection.from(userLoginRequest).without(['password']).fold())}`,
+      );
       throw new ConflictException(
         'Account is not active please verify your phone number',
+      );
+    }
+
+    if (this.hasDeviceTokenChanged(user, userLoginRequest)) {
+      this.logger.log(
+        `Device token changed ${JSON.stringify(userLoginRequest)}`,
+      );
+      await this.userService.addDeviceToken(
+        user.id,
+        userLoginRequest.deviceToken,
       );
     }
 
@@ -88,20 +107,7 @@ export class AuthService {
       throw new ConflictException('Invalid phone number or password');
     }
 
-    const payload = {
-      id: user.id,
-      email: user.email,
-      userType: user.role,
-      phoneNumber: user.phoneNumber,
-      username: user.username,
-    };
-
-    return {
-      token: this.jwtService.sign(payload, {
-        secret: jwtConstants.secretAccess,
-        expiresIn: jwtConstants.expiresInAccess,
-      }),
-    };
+    return this.generateTokens(user);
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
@@ -221,6 +227,27 @@ export class AuthService {
     }
   }
 
+  async generateTokens(user: UserDto) {
+    const payload = {
+      id: user.id,
+      email: user.email,
+      userType: user.role,
+      phoneNumber: user.phoneNumber,
+      username: user.username,
+    };
+
+    return {
+      token: this.jwtService.sign(payload, {
+        secret: jwtConstants.secretAccess,
+        expiresIn: jwtConstants.expiresInAccess,
+      }),
+      refreshToken: this.jwtService.sign(payload, {
+        secret: jwtConstants.secretRefresh,
+        expiresIn: jwtConstants.expiresInRefresh,
+      }),
+    };
+  }
+
   private async findUserByIdentifier(identifier: string) {
     const whereClause = [];
 
@@ -240,8 +267,23 @@ export class AuthService {
     }
 
     return this.userService.findOneBy(
-      { where: whereClause },
+      { where: whereClause, relations: ['deviceTokens'] },
       { groups: ['login'] },
     );
+  }
+
+  private hasDeviceTokenChanged(
+    user: UserDto,
+    userLoginRequest: UserLoginRequest,
+  ): boolean {
+    if (!user.deviceTokens.length && userLoginRequest.deviceToken) {
+      return true;
+    }
+
+    if (user.deviceTokens.length && userLoginRequest.deviceToken) {
+      return !user.deviceTokens.includes(userLoginRequest.deviceToken as any);
+    }
+
+    return false;
   }
 }

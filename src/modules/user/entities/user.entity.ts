@@ -13,6 +13,7 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
+import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -61,8 +62,10 @@ export class UserEntity extends AbstractEntity {
   @OneToMany(() => ReviewEntity, (review) => review.user)
   reviews: ReviewEntity[];
 
-  @Column({ nullable: true, default: null })
-  deviceToken: string;
+  @OneToMany(() => UserDeviceTokenEntity, (tokens) => tokens.user, {
+    onDelete: 'CASCADE',
+  })
+  deviceTokens: UserDeviceTokenEntity[];
 
   @Column({ nullable: true, default: null })
   pictureUrl: string;

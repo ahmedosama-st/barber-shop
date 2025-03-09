@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsOptional, MinLength } from 'class-validator';
 import { Roles } from '@common/enums/roles.enum';
+import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
 
 export class UpdateUserRequest {
   @ApiProperty({
@@ -41,4 +42,8 @@ export class UpdateUserRequest {
   })
   @IsOptional()
   resetTokenExpirationPassword: Date;
+
+  @ApiProperty({ description: 'User device token' })
+  @IsOptional()
+  deviceTokens: DeviceTokenDto[];
 }

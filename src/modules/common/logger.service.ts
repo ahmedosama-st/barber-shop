@@ -33,18 +33,20 @@ export class LoggerService implements NestLoggerServiceInterface {
 
   log(message: string, ...optionalParams: any[]) {
     this.logger.log(message, optionalParams);
+
+    if (this.env === 'dev' || this.env === 'production') {
+      Sentry.captureMessage(message);
+      this.sendToSlack('error', message);
+    }
   }
 
   error(message: string, trace?: string, ...optionalParams: any[]) {
     this.logger.error(message, optionalParams);
-
-    if (this.env === 'dev' || this.env === 'production') {
-      Sentry.captureException(new Error(message));
-      this.sendToSlack('error', message, trace);
-    }
+    Sentry.captureException(new Error(message));
+    this.sendToSlack('error', message, trace);
   }
 
-  async warn(message: string, ...optionalParams: any[]) {
+  warn(message: string, ...optionalParams: any[]) {
     this.logger.warn(message, optionalParams);
 
     if (this.env === 'dev' || this.env === 'production') {
@@ -55,6 +57,8 @@ export class LoggerService implements NestLoggerServiceInterface {
 
   debug(message: string, ...optionalParams: any[]) {
     this.logger.debug(message, optionalParams);
+    Sentry.captureMessage(message);
+    this.sendToSlack('debug', message);
   }
 
   private async sendToSlack(level: LogLevel, message: string, trace?: string) {
@@ -64,8 +68,29 @@ export class LoggerService implements NestLoggerServiceInterface {
     }
 
     const payload = {
-      text: `*${level.toUpperCase()}*: ${message}\n${trace ? `\`\`\`${trace}\`\`\`` : ''}`,
+      blocks: [
+        {
+          type: 'section',
+          text: {
+            type: 'mrkdwn',
+            text: `*${getLevelEmoji(level)} ${level.toUpperCase()}*: ${message}\n${
+              trace ? `\`\`\`${trace}\`\`\`` : ''
+            }`,
+          },
+        },
+      ],
     };
+
+    function getLevelEmoji(level: LogLevel): string {
+      const emojiLevels = new Map<LogLevel, string>([
+        ['error', ':red_circle:'],
+        ['warn', ':warning:'],
+        ['debug', ':mag:'],
+        ['log', ':speech_balloon:'],
+      ]);
+
+      return emojiLevels.get(level) || ':information_source:';
+    }
 
     try {
       await axios.post(this.slackWebhookUrl, payload);

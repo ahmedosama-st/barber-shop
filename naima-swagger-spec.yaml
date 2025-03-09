@@ -31,14 +31,6 @@ paths:
         "201":
           description: ""
       tags: *a1
-  /api/auth/refresh:
-    post:
-      operationId: AuthController_refreshToken
-      parameters: []
-      responses:
-        "201":
-          description: ""
-      tags: *a1
   /api/auth/forget-password:
     post:
       operationId: AuthController_forgetPassword
@@ -94,6 +86,14 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/OtpDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
+  /api/auth/refresh:
+    post:
+      operationId: AuthController_refresh
+      parameters: []
       responses:
         "201":
           description: ""
@@ -480,14 +480,6 @@ components:
       bearerFormat: JWT
       type: http
   schemas:
-    Roles:
-      type: string
-      enum:
-        - Admin
-        - Owner
-        - Customer
-        - Manger
-        - Barber
     CreateUserRequest:
       type: object
       properties:
@@ -511,18 +503,16 @@ components:
           type: string
           description: User name
           example: John Doe
-        role:
-          description: User type
-          example: Customer
-          allOf:
-            - $ref: "#/components/schemas/Roles"
+        deviceToken:
+          type: string
+          description: User device token
       required:
         - email
         - password
         - phoneNumber
         - countryCode
         - username
-        - role
+        - deviceToken
     UserLoginRequest:
       type: object
       properties:
@@ -537,9 +527,13 @@ components:
           type: string
           description: User password
           example: secret
+        deviceToken:
+          type: string
+          description: User device token
       required:
         - identifier
         - password
+        - deviceToken
     ForgetPasswordDto:
       type: object
       properties:

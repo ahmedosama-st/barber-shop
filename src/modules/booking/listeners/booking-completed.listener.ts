@@ -20,12 +20,14 @@ export class BookingCompletedListener {
       payload.booking.branch.id,
     );
 
-    await this.firebaseService.sendMessage('USER_TOKEN', {
-      token: 'USER_TOKEN',
-      notification: {
-        title: 'Booking Completed',
-        body: 'Your booking has been completed successfully',
-      },
-    });
+    for (const deviceToken of payload.booking.user.deviceTokens) {
+      await this.firebaseService.sendMessage(deviceToken.token, {
+        token: deviceToken.token,
+        notification: {
+          title: 'Booking Completed',
+          body: 'Your booking has been completed successfully',
+        },
+      });
+    }
   }
 }
