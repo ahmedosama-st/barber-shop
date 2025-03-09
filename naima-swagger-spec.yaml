@@ -480,6 +480,14 @@ components:
       bearerFormat: JWT
       type: http
   schemas:
+    Roles:
+      type: string
+      enum:
+        - Admin
+        - Owner
+        - Customer
+        - Manger
+        - Barber
     CreateUserRequest:
       type: object
       properties:
@@ -503,6 +511,11 @@ components:
           type: string
           description: User name
           example: John Doe
+        role:
+          description: User type
+          example: Customer
+          allOf:
+            - $ref: "#/components/schemas/Roles"
         deviceToken:
           type: string
           description: User device token
@@ -512,6 +525,7 @@ components:
         - phoneNumber
         - countryCode
         - username
+        - role
         - deviceToken
     UserLoginRequest:
       type: object
