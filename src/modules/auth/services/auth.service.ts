@@ -21,6 +21,8 @@ import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
 import { Collection } from '@common/helpers/collection';
+import { Roles } from '@common/enums/roles.enum';
+import { BarberService } from '@modules/barber/services/barber.service';
 
 @Injectable()
 export class AuthService {
@@ -33,6 +35,7 @@ export class AuthService {
     private readonly _minIoService: MinIoService,
     private jwtService: JwtService,
     private readonly logger: LoggerService,
+    private readonly barberService: BarberService,
   ) {}
 
   async signUp(
@@ -235,6 +238,16 @@ export class AuthService {
       phoneNumber: user.phoneNumber,
       username: user.username,
     };
+    if ([Roles.Barber, Roles.Manager, Roles.Owner].includes(user.role)) {
+      const barber = await this.barberService.findOneBy({
+        where: {
+          user: { id: user.id },
+        },
+      });
+
+      payload['barberId'] = barber.id;
+      payload['barberName'] = barber.name;
+    }
 
     return {
       token: this.jwtService.sign(payload, {

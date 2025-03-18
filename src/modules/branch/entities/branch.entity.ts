@@ -45,7 +45,10 @@ export class BranchEntity extends AbstractEntity {
   @Column({ type: 'varchar', nullable: true })
   postalCode: string;
 
-  @ManyToOne(() => ShopEntity, (shop) => shop.branches, { cascade: true })
+  @ManyToOne(() => ShopEntity, (shop) => shop.branches, {
+    cascade: true,
+    nullable: false,
+  })
   shop: ShopEntity;
 
   @ManyToMany(() => WorkingHourEntity, (workingHour) => workingHour.branches)

@@ -1,6 +1,7 @@
 import { UUID } from '@common/types/uuid.type';
 import { ApiProperty } from '@nestjs/swagger';
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Transform } from 'class-transformer';
+import * as moment from 'moment';
 
 export class WorkingHourDto {
   @ApiProperty({ description: 'Day of the week', example: 'Monday' })
@@ -12,6 +13,9 @@ export class WorkingHourDto {
     example: '09:00',
   })
   @Expose()
+  @Transform(({ value }) =>
+    moment(value, ['HH:mm:ss', 'HH:mm']).format('HH:mm'),
+  )
   startTime: string;
 
   @ApiProperty({
@@ -19,6 +23,9 @@ export class WorkingHourDto {
     example: '17:00',
   })
   @Expose()
+  @Transform(({ value }) =>
+    moment(value, ['HH:mm:ss', 'HH:mm']).format('HH:mm'),
+  )
   endTime: string;
 
   @ApiProperty({

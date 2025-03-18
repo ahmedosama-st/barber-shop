@@ -22,6 +22,7 @@ import { ClassTransformOptions, plainToInstance } from 'class-transformer';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
+import { Roles } from '@common/enums/roles.enum';
 
 @Injectable()
 export class UserService {
@@ -49,13 +50,17 @@ export class UserService {
     return plainToInstance(UserDto, user, mapOptions);
   }
 
-  async create(createUserRequest: CreateUserRequest): Promise<UserDto> {
+  async create(
+    createUserRequest: CreateUserRequest,
+    role?: Roles,
+  ): Promise<UserDto> {
     const hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
 
     const entity = UserMapper.toEntity({
       ...createUserRequest,
       password: hashedPassword,
       isActive: false,
+      role: role || Roles.Customer,
     });
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
