@@ -11,6 +11,7 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { UUID } from '@common/types/uuid.type';
+import * as moment from 'moment';
 
 export class BookingDto {
   @Expose()
@@ -31,10 +32,30 @@ export class BookingDto {
   bookingDate: Date;
 
   @Expose()
+  @Transform(({ value }) => Number(value) || 0)
   totalAmount: number;
 
-  totalDuration: number;
+  @Expose()
+  @Transform(({ obj }) => {
+    const totalMinutes =
+      obj.services?.reduce((total: number, service: ServiceEntity) => {
+        return total + (service.averageDuration || 0);
+      }, 0) || 0;
 
+    const duration = moment.duration(totalMinutes, 'minutes');
+
+    const hours = duration.hours();
+    const minutes = duration.minutes();
+
+    if (hours > 0 && minutes > 0) {
+      return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minute${minutes > 1 ? 's' : ''}`;
+    } else if (hours > 0) {
+      return `${hours} hour${hours > 1 ? 's' : ''}`;
+    } else {
+      return `${minutes} minute${minutes > 1 ? 's' : ''}`;
+    }
+  })
+  totalDuration: string;
   @Expose()
   paymentDate: Date;
 

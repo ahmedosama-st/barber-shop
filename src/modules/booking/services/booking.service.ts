@@ -211,16 +211,10 @@ export class BookingService {
     });
   }
 
-  async markBookingAsCompleted(barberUserId: UUID, bookingId: UUID) {
-    const barber = await this.barberService.findOneBy({
-      where: {
-        user: { id: barberUserId },
-      },
-    });
-
+  async markBookingAsCompleted(barberId: UUID, bookingId: UUID) {
     const booking = await this.bookingRepository.findOne({
       where: {
-        barber: { id: barber.id },
+        barber: { id: barberId },
         id: bookingId,
         status: BookingStatusEnum.Confirmed,
       },
@@ -232,8 +226,6 @@ export class BookingService {
         },
       },
     });
-
-    console.log('=>(booking.service.ts:231) booking', booking);
 
     if (!booking) {
       throw new NotFoundException('Booking not found');
@@ -260,6 +252,60 @@ export class BookingService {
     }
 
     return plainToInstance(BookingDto, booking);
+  }
+
+  async getBarberBookings(
+    barberId: UUID,
+    status: BookingStatusEnum,
+    limit: number,
+    offset: number,
+  ) {
+    const entities = await this.bookingRepository
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.user', 'customer')
+      .leftJoinAndSelect('booking.services', 'services')
+      .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
+      .where('booking.barber_id = :barberId', { barberId })
+      .andWhere(
+        isNil(status)
+          ? 'booking.status IN (:...statuses)'
+          : 'booking.status = :status',
+        {
+          statuses: Object.values(BookingStatusEnum),
+          status,
+        },
+      )
+      .take(limit)
+      .skip(offset)
+      .getMany();
+
+    const bookings = plainToInstance(BookingDto, entities, {
+      excludeExtraneousValues: true,
+    });
+
+    return chain(bookings)
+      .groupBy((booking) =>
+        moment(booking.bookingDate, ['YYYY-MM-DD']).format('YYYY-MM-DD'),
+      )
+      .mapValues((bookings) =>
+        bookings.map((booking) => ({
+          id: booking.id,
+          startTime: booking.timeSlots?.[0]?.startTime ?? '00:00',
+          endTime: booking.timeSlots?.[0]?.endTime ?? '00:00',
+          totalDuration: booking.totalDuration,
+          services: booking.services,
+          specialRequests: booking.specialRequests ?? null,
+          cancellationReason:
+            booking.status === 'Cancelled' ? booking.cancellationReason : null,
+          status: booking.status,
+          customer: {
+            phoneNumber: booking.user.phoneNumber,
+            email: booking.user.email,
+          },
+          price: booking.totalAmount,
+        })),
+      )
+      .value();
   }
 
   private async findExistingBooking(

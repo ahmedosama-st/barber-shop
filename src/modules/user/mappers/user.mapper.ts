@@ -18,10 +18,13 @@ export class UserMapper {
     entity.username = dto.username;
     entity.email = dto.email;
     entity.role = dto.role ?? Roles.Customer;
-    entity.points = this.getDefaultPoints(userId);
     entity.resetTokenPassword = dto.resetTokenPassword;
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
-    entity.deviceTokens = [];
+
+    if (dto.role !== Roles.Admin) {
+      entity.points = this.getDefaultPoints(userId);
+      entity.deviceTokens = [];
+    }
 
     return entity;
   }

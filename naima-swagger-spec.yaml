@@ -266,6 +266,49 @@ paths:
       security:
         - bearer: []
       tags: *a4
+  /api/barbers/{barberId}/schedule:
+    post:
+      operationId: BarberController_getSchedule
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetBarberScheduleRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags: &a5
+        - Barber
+  /api/barbers/shift:
+    get:
+      operationId: BarberController_getShift
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a5
+    put:
+      operationId: BarberController_updateShift
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShiftRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a5
   /api/shops:
     post:
       operationId: ShopController_create
@@ -285,7 +328,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a5
+      tags: &a6
         - Shop
   /api/shops/{id}:
     patch:
@@ -311,7 +354,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a5
+      tags: *a6
     delete:
       operationId: ShopController_delete
       parameters:
@@ -325,7 +368,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a5
+      tags: *a6
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -339,7 +382,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: &a6
+      tags: &a7
         - Booking
   /api/bookings/generate_timeslots:
     get:
@@ -348,7 +391,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -371,7 +414,30 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
+  /api/bookings/barber:
+    get:
+      operationId: BookingController_getBarberBookings
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+      tags: *a7
   /api/bookings/user/booking/{bookingId}:
     get:
       operationId: BookingController_getBookingDetails
@@ -384,7 +450,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/bookings/barber/booking/{bookingId}/complete:
     put:
       operationId: BookingController_markBookingAsCompleted
@@ -397,29 +463,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
-  /api/barbers/{barberId}/schedule:
-    post:
-      operationId: BarberController_getSchedule
-      parameters:
-        - name: barberId
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GetBarberScheduleRequest"
-      responses:
-        "201":
-          description: ""
-      security:
-        - bearer: []
-      tags:
-        - Barber
+      tags: *a7
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -427,7 +471,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a7
+      tags: &a8
         - Review
     post:
       operationId: ReviewController_createReview
@@ -441,7 +485,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/reviews/branch/{branchId}:
     get:
       operationId: ReviewController_getBranchReviews
@@ -454,7 +498,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/reviews/barber/{barberId}:
     get:
       operationId: ReviewController_getBarberReviews
@@ -467,7 +511,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/reviews/{reviewId}/dismiss:
     post:
       operationId: ReviewController_dismissReview
@@ -480,7 +524,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -495,14 +539,6 @@ components:
       bearerFormat: JWT
       type: http
   schemas:
-    Roles:
-      type: string
-      enum:
-        - Admin
-        - Owner
-        - Customer
-        - Manger
-        - Barber
     CreateUserRequest:
       type: object
       properties:
@@ -526,11 +562,6 @@ components:
           type: string
           description: User name
           example: John Doe
-        role:
-          description: User type
-          example: Customer
-          allOf:
-            - $ref: "#/components/schemas/Roles"
         deviceToken:
           type: string
           description: User device token
@@ -540,7 +571,6 @@ components:
         - phoneNumber
         - countryCode
         - username
-        - role
         - deviceToken
     UserLoginRequest:
       type: object
@@ -860,6 +890,15 @@ components:
           type: array
           items:
             type: string
+    UpdateStatusRequest:
+      type: object
+      properties: {}
+    GetBarberScheduleRequest:
+      type: object
+      properties: {}
+    UpdateShiftRequest:
+      type: object
+      properties: {}
     CreateShopRequest:
       type: object
       properties:
@@ -961,9 +1000,6 @@ components:
         - countryCode
         - rate
     CreateBookingRequest:
-      type: object
-      properties: {}
-    GetBarberScheduleRequest:
       type: object
       properties: {}
     CreateReviewRequest:

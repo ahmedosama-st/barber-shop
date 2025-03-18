@@ -5,11 +5,13 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Entity('barber_specializations')
 export class BarberSpecializationEntity extends AbstractEntity {
-  @ManyToOne(() => BarberEntity, (barber) => barber.specializations)
+  @ManyToOne(() => BarberEntity, (barber) => barber.specializations, {
+    nullable: false,
+  })
   @JoinColumn({ name: 'barber_id' })
   barber: BarberEntity;
 
-  @OneToOne(() => ServiceEntity, null, { eager: true })
+  @OneToOne(() => ServiceEntity, { eager: true, nullable: false })
   @JoinColumn({ name: 'service_id' })
   service: ServiceEntity;
 

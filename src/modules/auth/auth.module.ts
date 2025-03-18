@@ -12,6 +12,7 @@ import { GuestController } from '@modules/auth/controllers/guest.controller';
 import { GuestService } from '@modules/auth/services/guest.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
+import { BarberModule } from '@modules/barber/barber.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.
       signOptions: { expiresIn: jwtConstants.expiresInAccess },
     }),
     CommonModule,
+    BarberModule,
   ],
   providers: [
     AuthService,
