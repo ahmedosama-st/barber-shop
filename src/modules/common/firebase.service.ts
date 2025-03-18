@@ -18,10 +18,10 @@ export class FirebaseService {
     }
   }
 
-  async sendMessage(token: string, payload: admin.messaging.Message) {
+  async sendMessage(payload: admin.messaging.TokenMessage) {
     try {
       await admin.messaging().send({
-        token,
+        token: payload.token,
         notification: {
           title: payload.notification.title,
           body: payload.notification.body,

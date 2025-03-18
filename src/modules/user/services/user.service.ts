@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { FindOneOptions, Repository } from 'typeorm';
+import { FindOneOptions, Not, Repository } from 'typeorm';
 import { UserEntity } from '../entities/user.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { UserDto } from '@modules/user/dto/user.dto';
@@ -22,6 +22,7 @@ import { ClassTransformOptions, plainToInstance } from 'class-transformer';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
+import { Roles } from '@common/enums/roles.enum';
 
 @Injectable()
 export class UserService {
@@ -49,29 +50,57 @@ export class UserService {
     return plainToInstance(UserDto, user, mapOptions);
   }
 
-  async create(createUserRequest: CreateUserRequest): Promise<UserDto> {
+  async create(
+    createUserRequest: CreateUserRequest,
+    role?: Roles,
+  ): Promise<UserDto> {
     const hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
 
     const entity = UserMapper.toEntity({
       ...createUserRequest,
       password: hashedPassword,
       isActive: false,
+      role: role || Roles.Customer,
     });
-
-    if (createUserRequest.deviceToken)
-      entity.deviceTokens.push(
-        DeviceTokenMapper.toEntity({
-          token: createUserRequest.deviceToken,
-          user: { id: entity.id } as UserDto,
-        }) as UserDeviceTokenEntity,
-      );
-
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
     await this.tokensRepository.save(entity.deviceTokens);
     const user = plainToInstance(UserDto, createdEntity);
     this.logger.log('User created successfully', user);
     return user;
+  }
+
+  async createUserDeviceTokens(
+    user: UserEntity,
+    createUserRequest: CreateUserRequest,
+  ) {
+    const userDeviceTokens: UserDeviceTokenEntity[] = [];
+
+    if (createUserRequest.deviceToken) {
+      // Check if there's an existing guest token in the repository
+      const existingGuestToken = await this.tokensRepository.findOne({
+        where: { token: createUserRequest.deviceToken, guestId: Not(null) },
+      });
+
+      if (existingGuestToken) {
+        // If token exists, associate it with the newly created user
+        existingGuestToken.guestId = null; // Clear the guest association
+        existingGuestToken.user = { id: user.id } as UserEntity;
+
+        userDeviceTokens.push(existingGuestToken); // Collect token to be added later
+      } else {
+        // If no existing token is found, map the newly provided token to the user
+        const newDeviceToken = DeviceTokenMapper.toEntity({
+          token: createUserRequest.deviceToken,
+          user: { id: user.id } as UserDto,
+        }) as UserDeviceTokenEntity;
+
+        userDeviceTokens.push(newDeviceToken); // Collect the new token to be added later
+      }
+    }
+
+    // Add all collected device tokens to the entity
+    user.deviceTokens.push(...userDeviceTokens);
   }
 
   async update(

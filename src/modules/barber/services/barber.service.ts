@@ -14,9 +14,13 @@ import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-sc
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { SLOT_DURATION } from '@common/constants';
 import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
-import { utc } from 'moment';
+import * as moment from 'moment';
 import { plainToInstance } from 'class-transformer';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
+import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
+import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
+import { LoggerService } from '@common/logger.service';
+import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 
 @Injectable()
 export class BarberService {
@@ -27,6 +31,8 @@ export class BarberService {
     private timeSlotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(ServiceEntity)
     private serviceRepository: Repository<ServiceEntity>,
+    private readonly workingHoursService: WorkingHoursService,
+    private readonly logger: LoggerService,
   ) {}
 
   async getSchedule(
@@ -75,6 +81,131 @@ export class BarberService {
     barber.rating = rating;
 
     return this.barberRepository.save(barber);
+  }
+
+  async getShift(barberId: UUID) {
+    const { workingHours } = await this.barberRepository.findOne({
+      where: { id: barberId },
+      relations: ['workingHours'],
+    });
+
+    if (!workingHours) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    return plainToInstance(WorkingHourDto, workingHours, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async updateShift(barberId: UUID, updateShiftRequest: UpdateShiftRequest) {
+    this.logger.log(`Updating shift for barber ${barberId}`);
+
+    await this.barberRepository.manager.transaction(
+      async (transactionalEntityManager) => {
+        // Retrieve barber along with existing working hours
+        const barber = await transactionalEntityManager.findOne(BarberEntity, {
+          where: { id: barberId },
+          relations: ['workingHours'],
+        });
+
+        if (!barber) {
+          throw new NotFoundException(`Barber with id ${barberId} not found.`);
+        }
+
+        // Get the existing working hours
+        const existingWorkingHours = plainToInstance(
+          WorkingHourDto,
+          barber.workingHours,
+          { excludeExtraneousValues: true },
+        );
+        const requestedWorkingHours = plainToInstance(
+          WorkingHourDto,
+          updateShiftRequest.workingHours,
+          { excludeExtraneousValues: true },
+        );
+
+        // Check if the requested working hours are the same as the existing ones
+        const isSameShift =
+          existingWorkingHours.length === requestedWorkingHours.length &&
+          existingWorkingHours.every((existingHour) =>
+            requestedWorkingHours.some(
+              (requestedHour) =>
+                requestedHour.day == existingHour.day &&
+                requestedHour.startTime == existingHour.startTime &&
+                requestedHour.endTime == existingHour.endTime,
+            ),
+          );
+
+        console.log('=>(barber.service.ts:152) isSameShift', isSameShift);
+
+        if (isSameShift) {
+          this.logger.log(
+            `No changes detected in working hours for barber ${barberId}, skipping update.`,
+          );
+          return; // Exit early if shifts are the same
+        }
+
+        // If there's a difference, process the update
+        // Identify working hours to remove (exist in DB but not in the request)
+        const workingHoursToRemove = existingWorkingHours.filter(
+          (existingHour) =>
+            !requestedWorkingHours.some(
+              (requestedHour) =>
+                requestedHour.day === existingHour.day &&
+                requestedHour.startTime === existingHour.startTime &&
+                requestedHour.endTime === existingHour.endTime,
+            ),
+        );
+
+        // Identify working hours to add (exist in the request but not in DB)
+        const workingHoursToAdd = requestedWorkingHours.filter(
+          (requestedHour) =>
+            !existingWorkingHours.some(
+              (existingHour) =>
+                requestedHour.day === existingHour.day &&
+                requestedHour.startTime === existingHour.startTime &&
+                requestedHour.endTime === existingHour.endTime,
+            ),
+        );
+
+        // Remove outdated working hours
+        if (workingHoursToRemove.length > 0) {
+          const idsToRemove = workingHoursToRemove.map(
+            (hourToRemove: WorkingHourDto) => hourToRemove.id, // Ensure IDs are available
+          );
+          await transactionalEntityManager
+            .createQueryBuilder()
+            .relation(BarberEntity, 'workingHours')
+            .of(barberId)
+            .remove(idsToRemove);
+        }
+
+        // Add new working hours
+        if (workingHoursToAdd.length > 0) {
+          const persistedWorkingHours = [];
+          for (const workingHour of workingHoursToAdd) {
+            const persistedWorkingHour =
+              await this.workingHoursService.findOrCreate(workingHour);
+            persistedWorkingHours.push(persistedWorkingHour);
+          }
+
+          await transactionalEntityManager
+            .createQueryBuilder()
+            .relation(BarberEntity, 'workingHours')
+            .of(barberId)
+            .add(persistedWorkingHours);
+        }
+
+        this.logger.log(
+          `Shift update completed for barber ${barberId}. Added: ${workingHoursToAdd.length}, Removed: ${workingHoursToRemove.length}`,
+        );
+      },
+    );
+  }
+
+  updateStatus(barberId: UUID) {
+    return Promise.resolve(undefined);
   }
 
   private async groupTimeSlotsByDuration(
@@ -127,8 +258,10 @@ export class BarberService {
         groupedSlots[date] = uniqBy(
           concat(isEmpty(groupedSlots[date]) ? [] : groupedSlots[date], [
             {
-              startTime: utc(firstSlot.startTime, 'HH:mm:ss').format('HH:mm'),
-              endTime: utc(lastSlot.endTime, 'HH:mm:ss').format('HH:mm'),
+              startTime: moment
+                .utc(firstSlot.startTime, 'HH:mm:ss')
+                .format('HH:mm'),
+              endTime: moment.utc(lastSlot.endTime, 'HH:mm:ss').format('HH:mm'),
             },
           ]),
           (slot) => `${slot.startTime}-${slot.endTime}`,
@@ -160,6 +293,17 @@ export class BarberService {
           ')',
       )
       .where('ts.barber_id = :barberId', { barberId })
+      .andWhere(
+        '(ts.date > :currentDate OR (ts.date = :currentDate AND ts.startTime > :currentTime))',
+        {
+          currentDate: moment().format('YYYY-MM-DD'),
+          currentTime: moment().format('HH:mm:ss'),
+        },
+      )
+
+      .andWhere('ts.status = :status', {
+        status: SlotAvailabilityEnum.Available,
+      })
       .andWhere('exclusions.id IS NULL')
       .orderBy('ts.date', 'ASC')
       .addOrderBy('ts.startTime', 'ASC')

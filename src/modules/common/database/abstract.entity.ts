@@ -1,26 +1,32 @@
 import {
+  BeforeUpdate,
   CreateDateColumn,
   DeleteDateColumn,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { ApiProperty } from '@nestjs/swagger';
 import { UUID } from '@common/types/uuid.type';
+import * as moment from 'moment';
 
 export class AbstractEntity {
-  @ApiProperty()
   @PrimaryGeneratedColumn('uuid')
   id: UUID;
 
-  @ApiProperty()
   @CreateDateColumn({ name: 'created_at', select: false })
   createdAt: Date;
 
-  @ApiProperty()
-  @UpdateDateColumn({ name: 'updated_at', select: false })
+  @UpdateDateColumn({ name: 'updated_at', select: false, default: null })
   updatedAt: Date;
 
-  @ApiProperty()
   @DeleteDateColumn({ name: 'deleted_at', default: null, select: false })
   deletedAt?: Date;
+
+  constructor() {
+    this.createdAt = moment().toDate();
+  }
+
+  @BeforeUpdate()
+  updatedTimestamps(): void {
+    this.updatedAt = moment().toDate();
+  }
 }

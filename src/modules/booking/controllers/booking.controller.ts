@@ -16,7 +16,7 @@ import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
-import { BarberUserId } from '@/decorators/barber-id.decorator';
+import { BarberId } from '@/decorators/barber-id.decorator';
 
 @Controller('bookings')
 export class BookingController {
@@ -56,6 +56,21 @@ export class BookingController {
     );
   }
 
+  @Get('/barber')
+  async getBarberBookings(
+    @BarberId() barberId: UUID,
+    @Query('status') status: BookingStatusEnum = null,
+    @Query('limit', ValidateLimitParameter) limit: number = 10,
+    @Query('offset', ValidateOffsetParameter) offset: number = 0,
+  ) {
+    return this.bookingService.getBarberBookings(
+      barberId,
+      status,
+      limit,
+      offset,
+    );
+  }
+
   @Get('/user/booking/:bookingId')
   async getBookingDetails(
     @UserId() userId: UUID,
@@ -66,9 +81,9 @@ export class BookingController {
 
   @Put('/barber/booking/:bookingId/complete')
   async markBookingAsCompleted(
-    @BarberUserId() barberUserId: UUID,
+    @BarberId() barberId: UUID,
     @Param('bookingId', ParseUUIDPipe) bookingId: UUID,
   ) {
-    return this.bookingService.markBookingAsCompleted(barberUserId, bookingId);
+    return this.bookingService.markBookingAsCompleted(barberId, bookingId);
   }
 }

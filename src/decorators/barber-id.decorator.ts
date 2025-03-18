@@ -3,16 +3,15 @@ import {
   createParamDecorator,
   ExecutionContext,
 } from '@nestjs/common';
-import { Roles } from '@common/enums/roles.enum';
 
-export const BarberUserId = createParamDecorator(
+export const BarberId = createParamDecorator(
   (data: unknown, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest();
 
-    if (!request.user.id || request.user.userType !== Roles.Barber) {
+    if (!request.user.barberId) {
       throw new BadRequestException('Unauthorized');
     }
 
-    return request.user.id;
+    return request.user.barberId;
   },
 );

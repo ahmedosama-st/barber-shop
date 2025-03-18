@@ -2,6 +2,6 @@ export enum Roles {
   Admin = 'Admin',
   Owner = 'Owner',
   Customer = 'Customer',
-  Manger = 'Manger',
+  Manager = 'Manager',
   Barber = 'Barber',
 }
