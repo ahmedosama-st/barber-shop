@@ -9,6 +9,7 @@ import {
 import { Cache } from 'cache-manager';
 import { config } from 'dotenv';
 import { UserDto } from '@modules/user/dto/user.dto';
+import { ms } from '@common/helpers/helper-fns';
 
 config();
 
@@ -32,7 +33,12 @@ export class InfobipService {
       return { message: 'OTP Already Exists' };
     }
     try {
-      await this.cacheManager.set(cacheKey, otp, 180000); // <--- Change To 5Min
+      await this.cacheManager.set(cacheKey, otp, ms('10m'));
+      console.log('=>(infobip.service.ts:37) cacheKey', cacheKey);
+      console.log(
+        '=>(infobip.service.ts:38) cacheOtp',
+        await this.cacheManager.get(cacheKey),
+      );
       // const response = await this.infobip.channels.sms.send({
       //   type: 'text',
       //   messages: [
@@ -65,8 +71,11 @@ export class InfobipService {
     const { countryCode, id } = user;
     const phoneNumber = countryCode + user.phoneNumber;
     const cacheKey = `otp-${phoneNumber}-${id}`;
+    console.log('=>(infobip.service.ts:68) cacheKey', cacheKey);
 
     const cacheOtp = await this.checkIfOtpExists(cacheKey);
+
+    console.log('=>(infobip.service.ts:78) cacheOtp', cacheOtp);
 
     if (!cacheOtp) {
       throw new BadRequestException('OTP Expired');
@@ -75,7 +84,7 @@ export class InfobipService {
       return false;
     }
 
-    await this.cacheManager.del(cacheKey);
+    // await this.cacheManager.del(cacheKey);
 
     return true;
   }

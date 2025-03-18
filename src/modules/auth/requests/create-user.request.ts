@@ -47,7 +47,7 @@ export class CreateUserRequest {
   countryCode: string;
 
   @ApiProperty({
-    description: 'User name',
+    description: 'User full name',
     example: 'John Doe',
   })
   @IsNotEmpty()

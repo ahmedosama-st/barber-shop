@@ -3,7 +3,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from '@common/constants';
 import { CommonModule } from '@common/common.module';
 import { UserModule } from '@modules/user/user.module';
-import { SharedModule } from '@modules/shared/shared.module';
 import { AuthService } from '@modules/auth/services/auth.service';
 import { RefreshTokenStrategy } from '@modules/auth/strategies/refreshToken.strategy';
 import { AccessTokenStrategy } from '@modules/auth/strategies/accessToken.strategy';
@@ -18,7 +17,6 @@ import { BarberModule } from '@modules/barber/barber.module';
   imports: [
     TypeOrmModule.forFeature([UserDeviceTokenEntity]),
     UserModule,
-    SharedModule,
     JwtModule.register({
       secret: jwtConstants.secretAccess,
       signOptions: { expiresIn: jwtConstants.expiresInAccess },

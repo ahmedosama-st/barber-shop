@@ -67,7 +67,7 @@ export class UserService {
     await this.tokensRepository.save(entity.deviceTokens);
     const user = plainToInstance(UserDto, createdEntity);
     this.logger.log('User created successfully', user);
-    return user;
+    return { ...user, id: createdEntity.id };
   }
 
   async createUserDeviceTokens(
@@ -111,6 +111,9 @@ export class UserService {
       where: { id: userId },
     });
 
+    console.log('=>(user.service.ts:115) entity', entity);
+    console.log('=>(user.service.ts:116) updateUserRequest', updateUserRequest);
+
     if (!entity) {
       return null;
     }
@@ -119,6 +122,8 @@ export class UserService {
       ...entity,
       ...updateUserRequest,
     });
+
+    console.log('=>(user.service.ts:126) updatedEntity', updatedEntity);
 
     return plainToInstance(UserDto, updatedEntity);
   }

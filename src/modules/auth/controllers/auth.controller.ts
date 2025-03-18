@@ -20,6 +20,7 @@ import { OtpDto } from '@modules/auth/dto/otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
 import { Response } from 'express';
+import { ms } from '@common/helpers/helper-fns';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -53,7 +54,7 @@ export class AuthController {
     res.cookie('refreshToken', tokens.refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: ms('14d'),
     });
 
     return res.json({ token: tokens.token });
@@ -103,7 +104,7 @@ export class AuthController {
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: ms('14d'),
     });
 
     return res.json({ token });

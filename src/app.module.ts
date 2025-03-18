@@ -4,7 +4,6 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { AuthModule } from '@modules/auth/auth.module';
 import { ShopModule } from '@modules/shop/shop.module';
 import { UserModule } from '@modules/user/user.module';
-import { SharedModule } from '@modules/shared/shared.module';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AccessTokenGuard } from './guards/accessToken.guard';
 import { RoleGuard } from './guards/roles.guard';
@@ -37,7 +36,6 @@ import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
     AuthModule,
     UserModule,
     ShopModule,
-    SharedModule,
     CommonModule,
     ServiceModule,
     BranchModule,

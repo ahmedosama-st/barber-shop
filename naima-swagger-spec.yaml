@@ -560,7 +560,7 @@ components:
           example: "+966"
         username:
           type: string
-          description: User name
+          description: User full name
           example: John Doe
         deviceToken:
           type: string
