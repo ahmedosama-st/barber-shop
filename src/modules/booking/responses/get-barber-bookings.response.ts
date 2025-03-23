@@ -1,9 +1,11 @@
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { UUID } from '@common/types/uuid.type';
 
 type BarberBooking = {
-  startTime: Date;
-  endTime: Date;
+  id: UUID;
+  startTime: string;
+  endTime: string;
   services: ServiceDto[];
   status: BookingStatusEnum;
   customer: {

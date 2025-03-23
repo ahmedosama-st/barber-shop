@@ -5,7 +5,7 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 import { Repository } from 'typeorm';
 import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { plainToInstance } from 'class-transformer';
-import * as moment from 'moment';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class WorkingHoursService {
@@ -33,8 +33,8 @@ export class WorkingHoursService {
       WorkingHourDto,
       await this.workingHourRepository.save({
         ...createWorkingHourRequest,
-        from: moment().toDate(),
-        to: moment().add(1, 'year').toDate(),
+        from: dayjs().toDate(),
+        to: dayjs().add(1, 'year').toDate(),
       }),
       { groups: ['internal'] },
     );

@@ -266,6 +266,15 @@ paths:
       security:
         - bearer: []
       tags: *a4
+  /api/barbers/vacation:
+    get:
+      operationId: BarberController_applyForVacation
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a5
+        - Barber
   /api/barbers/{barberId}/schedule:
     post:
       operationId: BarberController_getSchedule
@@ -286,8 +295,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: &a5
-        - Barber
+      tags: *a5
   /api/barbers/shift:
     get:
       operationId: BarberController_getShift
@@ -309,6 +317,94 @@ paths:
         "200":
           description: ""
       tags: *a5
+  /api/bookings:
+    post:
+      operationId: BookingController_createBooking
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: ""
+      tags: &a6
+        - Booking
+  /api/bookings/generate_timeslots:
+    get:
+      operationId: BookingController_generateTimeslots
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/remove_expired_timeslots:
+    get:
+      operationId: BookingController_removeExpiredTimeslots
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/user/history:
+    get:
+      operationId: BookingController_getOrderHistoryForUser
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: number
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/barber:
+    get:
+      operationId: BookingController_getBarberBookings
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/user/booking/{bookingId}:
+    get:
+      operationId: BookingController_getBookingDetails
+      parameters:
+        - name: bookingId
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/barber/booking/{bookingId}/complete:
+    put:
+      operationId: BookingController_markBookingAsCompleted
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/shops:
     post:
       operationId: ShopController_create
@@ -328,7 +424,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a6
+      tags: &a7
         - Shop
   /api/shops/{id}:
     patch:
@@ -354,7 +450,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a6
+      tags: *a7
     delete:
       operationId: ShopController_delete
       parameters:
@@ -368,101 +464,6 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a6
-  /api/bookings:
-    post:
-      operationId: BookingController_createBooking
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateBookingRequest"
-      responses:
-        "201":
-          description: ""
-      tags: &a7
-        - Booking
-  /api/bookings/generate_timeslots:
-    get:
-      operationId: BookingController_generateTimeslots
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a7
-  /api/bookings/user/history:
-    get:
-      operationId: BookingController_getOrderHistoryForUser
-      parameters:
-        - name: status
-          required: true
-          in: query
-          schema:
-            type: string
-        - name: limit
-          required: true
-          in: query
-          schema:
-            type: number
-        - name: offset
-          required: true
-          in: query
-          schema:
-            type: number
-      responses:
-        "200":
-          description: ""
-      tags: *a7
-  /api/bookings/barber:
-    get:
-      operationId: BookingController_getBarberBookings
-      parameters:
-        - name: status
-          required: true
-          in: query
-          schema:
-            type: string
-        - name: limit
-          required: true
-          in: query
-          schema:
-            type: number
-        - name: offset
-          required: true
-          in: query
-          schema:
-            type: number
-      responses:
-        "200":
-          description: ""
-      tags: *a7
-  /api/bookings/user/booking/{bookingId}:
-    get:
-      operationId: BookingController_getBookingDetails
-      parameters:
-        - name: bookingId
-          required: true
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a7
-  /api/bookings/barber/booking/{bookingId}/complete:
-    put:
-      operationId: BookingController_markBookingAsCompleted
-      parameters:
-        - name: bookingId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
       tags: *a7
   /api/reviews:
     get:
@@ -560,7 +561,7 @@ components:
           example: "+966"
         username:
           type: string
-          description: User name
+          description: User full name
           example: John Doe
         deviceToken:
           type: string
@@ -890,13 +891,13 @@ components:
           type: array
           items:
             type: string
-    UpdateStatusRequest:
-      type: object
-      properties: {}
     GetBarberScheduleRequest:
       type: object
       properties: {}
     UpdateShiftRequest:
+      type: object
+      properties: {}
+    CreateBookingRequest:
       type: object
       properties: {}
     CreateShopRequest:
@@ -999,9 +1000,6 @@ components:
         - description
         - countryCode
         - rate
-    CreateBookingRequest:
-      type: object
-      properties: {}
     CreateReviewRequest:
       type: object
       properties: {}

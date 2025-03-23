@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { UUID } from '@common/types/uuid.type';
@@ -13,17 +14,18 @@ import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-sc
 import { BarberService } from '@modules/barber/services/barber.service';
 import { BarberId } from '@/decorators/barber-id.decorator';
 import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
-import { UpdateStatusRequest } from '@modules/barber/requests/update-status.request';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 
 @Controller('barbers')
 export class BarberController {
   constructor(private readonly barberService: BarberService) {}
 
-  async updateStatus(
+  @Get('/vacation')
+  async applyForVacation(
     @BarberId() barberId: UUID,
-    @Body() updateStatusRequest: UpdateStatusRequest,
+    @Query() barberVacationRequest: BarberVacationRequest,
   ) {
-    return this.barberService.updateStatus(barberId);
+    return this.barberService.applyForVacation(barberId, barberVacationRequest);
   }
 
   @Post('/:barberId/schedule')

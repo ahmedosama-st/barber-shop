@@ -15,8 +15,8 @@ import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { v4 as uuid } from 'uuid';
 import { isEmail } from 'class-validator';
 import { UserService } from '@modules/user/services/user.service';
-import { InfobipService } from '@modules/shared/infobip/infobip.service';
-import { MinIoService } from '@modules/shared/minio/minio.service';
+import { InfobipService } from '@common/infobip.service';
+import { MinIoService } from '@common/minio.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
@@ -52,7 +52,6 @@ export class AuthService {
       where: [
         { phoneNumber: createUserRequest.phoneNumber },
         { email: createUserRequest.email },
-        { username: createUserRequest.username },
       ],
     });
 
@@ -114,9 +113,12 @@ export class AuthService {
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
-    const user = await this.userService.findOneBy({
-      where: { phoneNumber: otpDto.phoneNumber },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { phoneNumber: otpDto.phoneNumber },
+      },
+      { groups: ['internal'] },
+    );
     if (!user) {
       throw new BadRequestException('User not found');
     }
@@ -147,9 +149,12 @@ export class AuthService {
   }
 
   async generatePasswordResetToken(phoneNumber: string): Promise<string> {
-    const user = await this.userService.findOneBy({
-      where: { phoneNumber },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { phoneNumber },
+      },
+      { groups: ['internal'] },
+    );
 
     if (!user) {
       throw new ConflictException('User not found.');
@@ -168,9 +173,12 @@ export class AuthService {
   }
 
   async forgetPassword(forgetPasswordDto: ForgetPasswordDto) {
-    const user = await this.userService.findOneBy({
-      where: { phoneNumber: forgetPasswordDto.phoneNumber },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { phoneNumber: forgetPasswordDto.phoneNumber },
+      },
+      { groups: ['internal'] },
+    );
     if (!user) {
       throw new BadRequestException('User not found');
     }
@@ -183,9 +191,12 @@ export class AuthService {
   }
 
   async verifyPasswordResetOtp(otpDto: OtpDto): Promise<string> {
-    const user = await this.userService.findOneBy({
-      where: { phoneNumber: otpDto.phoneNumber },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { phoneNumber: otpDto.phoneNumber },
+      },
+      { groups: ['internal'] },
+    );
     if (!user) {
       throw new BadRequestException('User not found');
     }
@@ -214,9 +225,12 @@ export class AuthService {
       if (!decoded.otpVerified) {
         throw new ConflictException('OTP verification required.');
       }
-      const user = await this.userService.findOneBy({
-        where: { id: decoded.id },
-      });
+      const user = await this.userService.findOneBy(
+        {
+          where: { id: decoded.id },
+        },
+        { groups: ['internal'] },
+      );
       if (!user) {
         throw new BadRequestException('User not found.');
       }
@@ -267,14 +281,7 @@ export class AuthService {
     if (isEmail(identifier)) {
       // Identifier is an email
       whereClause.push({ email: identifier });
-    } else if (/^(\+966)(5\d{8})$/.test(identifier)) {
-      // Identifier is a phone number with a country code (e.g., +966501234567)
-      const match = identifier.match(/^(\+966)(5\d{8})$/);
-      if (match) {
-        const [, countryCode, phoneNumber] = match;
-        whereClause.push({ countryCode, phoneNumber });
-      }
-    } else if (/^5\d{8}/.test(identifier)) {
+    } else {
       // Identifier is a phone number without a country code (e.g., 501234567)
       whereClause.push({ phoneNumber: identifier });
     }

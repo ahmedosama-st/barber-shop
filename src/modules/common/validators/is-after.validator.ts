@@ -5,7 +5,7 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import * as moment from 'moment';
+import dayjs from 'dayjs';
 
 // Custom validation logic
 @ValidatorConstraint({ name: 'IsAfter', async: false })
@@ -18,7 +18,7 @@ export class IsAfterConstraint implements ValidatorConstraintInterface {
       return true; // Allow validation to pass if either value is not provided (optional case)
     }
 
-    return moment(value).isAfter(moment(relatedValue)); // Check if the given date is after the related date
+    return dayjs(value).isAfter(dayjs(relatedValue)); // Check if the given date is after the related date
   }
 
   defaultMessage(args: ValidationArguments): string {

@@ -5,7 +5,7 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import * as moment from 'moment';
+import dayjs from 'dayjs';
 
 @ValidatorConstraint({ name: 'isNotBefore', async: false })
 export class IsNotBeforeConstraint implements ValidatorConstraintInterface {
@@ -18,7 +18,7 @@ export class IsNotBeforeConstraint implements ValidatorConstraintInterface {
     }
 
     // Check if the given date is equal or after the related date
-    return moment(propertyValue).isSameOrAfter(moment(relatedValue));
+    return dayjs(propertyValue).isSameOrAfter(dayjs(relatedValue));
   }
 
   defaultMessage(args: ValidationArguments): string {

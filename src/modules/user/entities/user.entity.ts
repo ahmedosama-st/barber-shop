@@ -20,7 +20,7 @@ export class UserEntity extends AbstractEntity {
   @Column({ unique: true })
   email: string;
 
-  @Column({ unique: true })
+  @Column()
   username: string;
 
   @Column()

@@ -45,15 +45,7 @@ export class BookingMapper {
     entity.cancellationReason = dto.cancellationReason;
     entity.isConfirmed = dto.isConfirmed;
 
-    entity.bookingDate =
-      dto.bookingDate ??
-      new Date(
-        new Date(dto.timeSlots[0].date).setHours(
-          Number(dto.timeSlots[0].startTime.split(':')[0]),
-          Number(dto.timeSlots[0].startTime.split(':')[1]),
-          Number(dto.timeSlots[0].startTime.split(':')[2]),
-        ),
-      );
+    entity.bookingDate = dto.bookingDate;
     entity.timeSlots =
       (dto.timeSlots?.map(TimeslotMapper.toEntity) as TimeSlotEntity[]) ??
       undefined;

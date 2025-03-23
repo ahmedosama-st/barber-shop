@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import * as dotenv from 'dotenv';
 import { stringify } from 'yaml';
 import { rateLimit } from 'express-rate-limit';
+import { ms } from '@common/helpers/helper-fns';
 
 const { NODE_ENV } = process.env;
 
@@ -45,7 +46,7 @@ async function bootstrap() {
 
   app.use(
     rateLimit({
-      windowMs: 15 * 60 * 1000,
+      windowMs: ms('15m'),
       limit: 20,
     }),
   );

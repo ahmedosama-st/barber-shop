@@ -1,4 +1,5 @@
 import {
+  BeforeInsert,
   BeforeUpdate,
   CreateDateColumn,
   DeleteDateColumn,
@@ -6,7 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
-import * as moment from 'moment';
+import dayjs from 'dayjs';
 
 export class AbstractEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -21,12 +22,13 @@ export class AbstractEntity {
   @DeleteDateColumn({ name: 'deleted_at', default: null, select: false })
   deletedAt?: Date;
 
-  constructor() {
-    this.createdAt = moment().toDate();
-  }
-
   @BeforeUpdate()
   updatedTimestamps(): void {
-    this.updatedAt = moment().toDate();
+    this.updatedAt = dayjs().toDate();
+  }
+
+  @BeforeInsert()
+  createdTimestamps() {
+    this.createdAt = dayjs().toDate();
   }
 }
