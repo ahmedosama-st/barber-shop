@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { BookingController } from '@modules/booking/controllers/booking.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -18,7 +18,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Module({
   imports: [
-    BarberModule,
+    forwardRef(() => BarberModule),
     BranchModule,
     UserModule,
     ShopModule,

@@ -11,7 +11,9 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { UUID } from '@common/types/uuid.type';
-import * as moment from 'moment';
+import dayjs from 'dayjs';
+import duration from 'dayjs/plugin/duration'; // ES 2015
+dayjs.extend(duration);
 
 export class BookingDto {
   @Expose()
@@ -29,6 +31,7 @@ export class BookingDto {
   user: UserDto;
 
   @Expose()
+  @Transform(({ value }) => dayjs(value).format('YYYY-MM-DD'))
   bookingDate: Date;
 
   @Expose()
@@ -42,7 +45,7 @@ export class BookingDto {
         return total + (service.averageDuration || 0);
       }, 0) || 0;
 
-    const duration = moment.duration(totalMinutes, 'minutes');
+    const duration = dayjs.duration(totalMinutes, 'minutes');
 
     const hours = duration.hours();
     const minutes = duration.minutes();
@@ -118,7 +121,12 @@ export class BookingDto {
       : value,
   )
   @Type(() => TimeSlotDto)
-  timeSlots: Pick<TimeSlotDto, 'startTime' | 'endTime' | 'date'>[];
+  @Transform(({ value }) =>
+    value.length
+      ? value.map((ts) => Collection.from(ts).without(['date']).fold())
+      : null,
+  )
+  timeSlots: TimeSlotDto[];
 
   @Expose()
   @Transform(({ value }: { value: ServiceEntity[] }) =>

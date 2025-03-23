@@ -1,22 +1,22 @@
 import { UUID } from '@common/types/uuid.type';
 import { Expose, Transform } from 'class-transformer';
-import moment from 'moment/moment';
+import dayjs from 'dayjs';
 
 export class BarberWorkingHoursExclusionsDto {
   @Expose()
-  @Transform(({ value }) => moment(value).format('YYYY-MM-DD'))
+  @Transform(({ value }) => dayjs(value).format('YYYY-MM-DD'))
   from: Date;
 
   @Expose()
-  @Transform(({ value }) => moment(value).format('YYYY-MM-DD'))
+  @Transform(({ value }) => dayjs(value).format('YYYY-MM-DD'))
   to: Date;
 
   @Expose()
-  @Transform(({ value }) => moment(value).format('HH:mm'))
+  @Transform(({ value }) => dayjs(value).format('HH:mm'))
   startTime: string;
 
   @Expose()
-  @Transform(({ value }) => moment(value).format('HH:mm'))
+  @Transform(({ value }) => dayjs(value).format('HH:mm'))
   endTime: string;
 
   @Expose()

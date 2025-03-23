@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -21,7 +23,6 @@ import { UUID } from '@common/types/uuid.type';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { chain, isEmpty, isNil, omit, sortBy } from 'lodash';
 import { GetBookingsResponse } from '@modules/booking/responses/get-bookings.response';
-import * as moment from 'moment';
 import { BookingMapper } from '@modules/booking/mappers/booking.mapper';
 import { plainToInstance } from 'class-transformer';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
@@ -31,12 +32,16 @@ import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.e
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
+import { GetBarberBookingsResponse } from '@modules/booking/responses/get-barber-bookings.response';
+import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class BookingService {
   constructor(
     @InjectRepository(BookingEntity)
     private readonly bookingRepository: Repository<BookingEntity>,
+    @Inject(forwardRef(() => BarberService))
     private readonly barberService: BarberService,
     private readonly userService: UserService,
     private readonly shopService: ShopService,
@@ -63,6 +68,13 @@ export class BookingService {
           branchId,
           timeslot,
         );
+
+        const bookingDate = dayjs(`${timeslot.date} ${timeslot.startTime}`);
+
+        if (bookingDate.isBefore(dayjs())) {
+          throw new BadRequestException('Cannot book in the past');
+        }
+
         if (existingBooking)
           throw new BadRequestException('Booking already exists');
 
@@ -72,6 +84,10 @@ export class BookingService {
           branchId,
           userId,
         );
+
+        if (barber.user.id === userId) {
+          throw new BadRequestException('Barbers cannot book');
+        }
 
         this.validateBranchAndBarber(branch, barberId, shopId);
 
@@ -91,6 +107,7 @@ export class BookingService {
 
         const bookingEntity = BookingMapper.toEntity({
           ...createBookingRequest,
+          bookingDate: bookingDate.toDate(),
           user,
           barber,
           shop,
@@ -122,6 +139,7 @@ export class BookingService {
       .leftJoinAndSelect('booking.branch', 'branch')
       .leftJoinAndSelect('booking.shop', 'shop')
       .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
+      .leftJoinAndSelect('booking.services', 'service')
       .select([
         // Select Booking fields
         'booking.id',
@@ -143,6 +161,10 @@ export class BookingService {
         'timeSlots.id',
         'timeSlots.startTime',
         'timeSlots.endTime',
+
+        //Select service fields
+        'service.name',
+        'service.averageDuration',
       ])
       .where('booking.user_id = :userId', { userId })
       .andWhere(
@@ -174,7 +196,11 @@ export class BookingService {
           const reducedTimeSlot = reduceTimeSlot(booking.timeSlots);
 
           return {
-            ...omit(booking, 'status', 'timeSlots'),
+            ...omit(
+              plainToInstance(BookingDto, booking),
+              'status',
+              'timeSlots',
+            ),
             timeSlot: reducedTimeSlot,
           };
         }),
@@ -190,8 +216,12 @@ export class BookingService {
 
       const sortedTimeSlots = sortBy(timeSlots, 'startTime');
       return {
-        startTime: sortedTimeSlots[0].startTime,
-        endTime: sortedTimeSlots[sortedTimeSlots.length - 1].endTime,
+        startTime: dayjs(`1970-01-01 ${sortedTimeSlots[0].startTime}`).format(
+          'HH:mm',
+        ),
+        endTime: dayjs(
+          `1970-01-01 ${sortedTimeSlots[sortedTimeSlots.length - 1].endTime}`,
+        ).format('HH:mm'),
       };
     }
   }
@@ -256,42 +286,48 @@ export class BookingService {
 
   async getBarberBookings(
     barberId: UUID,
-    status: BookingStatusEnum,
-    limit: number,
-    offset: number,
-  ) {
+    options?: Partial<GetBarberBookingsRequest> & {
+      mapOptions?: { groups: string[] };
+    },
+  ): Promise<GetBarberBookingsResponse> {
     const entities = await this.bookingRepository
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.user', 'customer')
+      .leftJoinAndSelect('customer.deviceTokens', 'tokens')
       .leftJoinAndSelect('booking.services', 'services')
       .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
       .where('booking.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: options.from ? options.from : dayjs().toDate(),
+        to: options.to ? options.to : dayjs().add(30, 'days').toDate(),
+      })
       .andWhere(
-        isNil(status)
+        isNil(options.status)
           ? 'booking.status IN (:...statuses)'
           : 'booking.status = :status',
         {
           statuses: Object.values(BookingStatusEnum),
-          status,
+          status: options.status,
         },
       )
-      .take(limit)
-      .skip(offset)
+      .take(options.limit ? options.limit : 20)
+      .skip(options.offset ? options.offset : 0)
       .getMany();
 
     const bookings = plainToInstance(BookingDto, entities, {
       excludeExtraneousValues: true,
+      ...options.mapOptions,
     });
 
     return chain(bookings)
-      .groupBy((booking) =>
-        moment(booking.bookingDate, ['YYYY-MM-DD']).format('YYYY-MM-DD'),
-      )
+      .groupBy((booking) => dayjs(booking.bookingDate).format('YYYY-MM-DD'))
       .mapValues((bookings) =>
         bookings.map((booking) => ({
-          id: booking.id,
+          id: booking.id as UUID,
           startTime: booking.timeSlots?.[0]?.startTime ?? '00:00',
-          endTime: booking.timeSlots?.[0]?.endTime ?? '00:00',
+          endTime:
+            booking.timeSlots?.[booking.timeSlots?.length - 1]?.endTime ??
+            '00:00',
           totalDuration: booking.totalDuration,
           services: booking.services,
           specialRequests: booking.specialRequests ?? null,
@@ -299,13 +335,15 @@ export class BookingService {
             booking.status === 'Cancelled' ? booking.cancellationReason : null,
           status: booking.status,
           customer: {
+            id: booking.user.id,
             phoneNumber: booking.user.phoneNumber,
             email: booking.user.email,
+            tokens: booking.user.deviceTokens,
           },
           price: booking.totalAmount,
         })),
       )
-      .value();
+      .value() as unknown as GetBarberBookingsResponse;
   }
 
   private async findExistingBooking(
@@ -318,8 +356,8 @@ export class BookingService {
     return entityManager.findOne(BookingEntity, {
       where: {
         bookingDate: Between(
-          moment(`${timeslot.date} ${timeslot.startTime}`).toDate(),
-          moment(`${timeslot.date} ${timeslot.endTime}`).toDate(),
+          dayjs(`${timeslot.date} ${timeslot.startTime}`).toDate(),
+          dayjs(`${timeslot.date} ${timeslot.endTime}`).toDate(),
         ),
         barber: { id: barberId },
         branch: { id: branchId },

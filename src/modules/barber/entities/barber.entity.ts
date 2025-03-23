@@ -34,7 +34,7 @@ export class BarberEntity extends AbstractEntity {
   experience_years: number;
 
   @Column({ default: 0, type: 'decimal', precision: 5, scale: 2 })
-  rating: number = 0;
+  rating: number;
 
   @OneToMany(
     () => BarberSpecializationEntity,

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
@@ -7,14 +7,28 @@ import { BarberController } from '@modules/barber/controllers/barber.controller'
 import { BarberService } from '@modules/barber/services/barber.service';
 import { CommonModule } from '@common/common.module';
 import { WorkingHoursModule } from '@modules/working-hours/working-hours.module';
+import { BookingModule } from '@modules/booking/booking.module';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { BullModule } from '@nestjs/bullmq';
+import { QUEUES } from '@common/constants';
+import { BarberProcessor } from '@modules/barber/processors/barber.processor';
+import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([BarberEntity, TimeSlotEntity, ServiceEntity]),
+    BullModule.registerQueue({ name: QUEUES.barbers }),
+    TypeOrmModule.forFeature([
+      BarberEntity,
+      TimeSlotEntity,
+      ServiceEntity,
+      BookingEntity,
+      BarberWorkingHoursExclusionEntity,
+    ]),
     CommonModule,
     WorkingHoursModule,
+    forwardRef(() => BookingModule),
   ],
-  providers: [BarberService],
+  providers: [BarberService, BarberProcessor],
   controllers: [BarberController],
   exports: [BarberService],
 })

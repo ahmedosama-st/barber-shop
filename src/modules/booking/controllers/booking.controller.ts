@@ -17,6 +17,7 @@ import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 import { BarberId } from '@/decorators/barber-id.decorator';
+import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 
 @Controller('bookings')
 export class BookingController {
@@ -41,6 +42,11 @@ export class BookingController {
     return this.timeslotService.generateTimeSlots();
   }
 
+  @Get('/remove_expired_timeslots')
+  async removeExpiredTimeslots() {
+    return this.timeslotService.removeExpiredTimeslots();
+  }
+
   @Get('/user/history')
   async getOrderHistoryForUser(
     @UserId() userId: UUID,
@@ -59,22 +65,21 @@ export class BookingController {
   @Get('/barber')
   async getBarberBookings(
     @BarberId() barberId: UUID,
-    @Query('status') status: BookingStatusEnum = null,
-    @Query('limit', ValidateLimitParameter) limit: number = 10,
-    @Query('offset', ValidateOffsetParameter) offset: number = 0,
+    @Query() { status, limit, offset, from, to }: GetBarberBookingsRequest,
   ) {
-    return this.bookingService.getBarberBookings(
-      barberId,
+    return this.bookingService.getBarberBookings(barberId, {
       status,
+      from,
+      to,
       limit,
       offset,
-    );
+    });
   }
 
   @Get('/user/booking/:bookingId')
   async getBookingDetails(
     @UserId() userId: UUID,
-    @Query('bookingId', ParseUUIDPipe) bookingId: UUID,
+    @Query('bookingId') bookingId: UUID,
   ) {
     return this.bookingService.getBookingDetails(userId, bookingId);
   }

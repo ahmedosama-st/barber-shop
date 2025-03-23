@@ -1,26 +1,52 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOneOptions, In, Repository } from 'typeorm';
+import { EntityManager, FindOneOptions, In, Repository } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
 import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
-import { SLOT_DURATION } from '@common/constants';
-import { concat, every, isEmpty, map, pick, slice, uniqBy } from 'lodash';
-import * as moment from 'moment';
+import {
+  BOOKING_DAYS_PENALTY_THRESHOLD,
+  QUEUES,
+  SLOT_DURATION,
+} from '@common/constants';
+import {
+  concat,
+  every,
+  flatMap,
+  get,
+  isEmpty,
+  map,
+  pick,
+  slice,
+  uniqBy,
+} from 'lodash';
 import { plainToInstance } from 'class-transformer';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
 import { LoggerService } from '@common/logger.service';
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
+import { BookingService } from '@modules/booking/services/booking.service';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import dayjs from 'dayjs';
+import isBetween from 'dayjs/plugin/isBetween';
+import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
+
+dayjs.extend(isBetween);
 
 @Injectable()
 export class BarberService {
@@ -31,8 +57,16 @@ export class BarberService {
     private timeSlotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(ServiceEntity)
     private serviceRepository: Repository<ServiceEntity>,
+    @InjectRepository(BookingEntity)
+    private readonly bookingRepository: Repository<BookingEntity>,
     private readonly workingHoursService: WorkingHoursService,
     private readonly logger: LoggerService,
+    @Inject(forwardRef(() => BookingService))
+    private readonly bookingService: BookingService,
+    @InjectQueue(QUEUES.notifications)
+    private readonly notificationQueue: Queue,
+    @InjectQueue(QUEUES.barbers)
+    private readonly barberQueue: Queue,
   ) {}
 
   async getSchedule(
@@ -50,13 +84,14 @@ export class BarberService {
   async findById(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
+      relations: ['user', 'branch', 'specializations'],
     });
 
     if (!barber) {
       throw new NotFoundException('Barber not found');
     }
 
-    return plainToInstance(BarberDto, barber);
+    return plainToInstance(BarberDto, barber, { groups: ['internal'] });
   }
 
   async findOneBy(options: FindOneOptions) {
@@ -137,8 +172,6 @@ export class BarberService {
             ),
           );
 
-        console.log('=>(barber.service.ts:152) isSameShift', isSameShift);
-
         if (isSameShift) {
           this.logger.log(
             `No changes detected in working hours for barber ${barberId}, skipping update.`,
@@ -204,8 +237,110 @@ export class BarberService {
     );
   }
 
-  updateStatus(barberId: UUID) {
-    return Promise.resolve(undefined);
+  async applyForVacation(barberId: UUID, { from, to }: BarberVacationRequest) {
+    return await this.barberRepository.manager.transaction(
+      async (entityManager: EntityManager) => {
+        const exclusion = await entityManager
+          .getRepository(BarberWorkingHoursExclusionEntity)
+          .findOneBy({
+            from,
+            to,
+          });
+
+        if (exclusion) {
+          this.logger.log(`Vacation is already applied for barber ${barberId}`);
+          return {
+            message: 'This vacation is already applied',
+          };
+        }
+
+        const upcomingBookings = await this.bookingService.getBarberBookings(
+          barberId,
+          {
+            status: BookingStatusEnum.Confirmed,
+            from,
+            to,
+            mapOptions: { groups: ['internal'] },
+          },
+        );
+
+        const bookingIds = Object.entries(upcomingBookings)
+          .filter(([date]) => {
+            const today = dayjs().startOf('day');
+            const bookingDate = dayjs(date);
+            return (
+              bookingDate.isSameOrAfter(today) &&
+              bookingDate.diff(today, 'day') <= BOOKING_DAYS_PENALTY_THRESHOLD
+            );
+          })
+          .flatMap(([_, bookings]) => bookings.map((booking) => booking.id));
+        let bookingsToCancel: UUID[] = [];
+        let customerTokens: string[] = [];
+
+        if (Object.keys(upcomingBookings).length) {
+          bookingsToCancel = flatMap(upcomingBookings, (booking) =>
+            map(booking, 'id'),
+          );
+          customerTokens = flatMap(upcomingBookings, (dayBookings) =>
+            flatMap(dayBookings, (booking) =>
+              get(booking, 'customer.tokens', []),
+            ),
+          );
+        }
+
+        if (bookingsToCancel.length) {
+          this.logger.log(
+            `Barber ${barberId} cancelled bookings ${bookingsToCancel.join(', ')}`,
+          );
+          await entityManager.update(
+            this.bookingRepository.target,
+            { id: In(bookingsToCancel) },
+            {
+              status: BookingStatusEnum.Cancelled,
+              cancellationReason: 'Barber cancelled',
+            },
+          );
+        }
+
+        if (customerTokens.length) {
+          this.logger.log(
+            `Notifying users with tokens ${customerTokens.join(', ')}`,
+          );
+          await this.notificationQueue.add('notifyCustomerAboutCancellation', {
+            tokens: customerTokens,
+            notification: {
+              title: 'Your booking was cancelled',
+              body: 'Your barber has cancelled the booking, please book again',
+            },
+          });
+        }
+
+        await this.barberQueue.add(
+          'setBarberToUnAvailable',
+          { from, to, barberId },
+          { delay: new Date(from).getTime() - Date.now() },
+        );
+
+        await this.barberQueue.add(
+          'setBarberToAvailable',
+          { barberId },
+          { delay: new Date(to).getTime() - Date.now() },
+        );
+
+        await this.barberQueue.add('deductBarberPoints', {
+          barberId,
+          bookingIds,
+        });
+
+        this.logger.log(
+          `Barber ${barberId} is out for vacation from ${from} to ${to}`,
+        );
+
+        return {
+          message: 'Vacation applied successfully',
+        };
+      },
+    );
   }
 
   private async groupTimeSlotsByDuration(
@@ -258,10 +393,8 @@ export class BarberService {
         groupedSlots[date] = uniqBy(
           concat(isEmpty(groupedSlots[date]) ? [] : groupedSlots[date], [
             {
-              startTime: moment
-                .utc(firstSlot.startTime, 'HH:mm:ss')
-                .format('HH:mm'),
-              endTime: moment.utc(lastSlot.endTime, 'HH:mm:ss').format('HH:mm'),
+              startTime: dayjs(firstSlot.startTime, 'HH:mm:ss').format('HH:mm'),
+              endTime: dayjs(lastSlot.endTime, 'HH:mm:ss').format('HH:mm'),
             },
           ]),
           (slot) => `${slot.startTime}-${slot.endTime}`,
@@ -296,8 +429,8 @@ export class BarberService {
       .andWhere(
         '(ts.date > :currentDate OR (ts.date = :currentDate AND ts.startTime > :currentTime))',
         {
-          currentDate: moment().format('YYYY-MM-DD'),
-          currentTime: moment().format('HH:mm:ss'),
+          currentDate: dayjs().format('YYYY-MM-DD'),
+          currentTime: dayjs().format('HH:mm:ss'),
         },
       )
 
