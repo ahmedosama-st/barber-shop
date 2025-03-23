@@ -15,11 +15,11 @@ import { ServiceService } from '@modules/service/services/service.service';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
 import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
-import { utc } from 'moment';
 import { plainToInstance } from 'class-transformer';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class BranchService {
@@ -285,8 +285,8 @@ export class BranchService {
       'isOpen',
     );
 
-    const currentTime = utc().format('HH:mm'); // Get current time in UTC
-    const currentDay = utc().format('dddd').toUpperCase(); // Get current day in UTC
+    const currentTime = dayjs().format('HH:mm'); // Get current time in UTC
+    const currentDay = dayjs().format('dddd').toUpperCase(); // Get current day in UTC
     query.setParameters({ currentTime, currentDay });
 
     // Add `isFavorite` column

@@ -10,6 +10,15 @@ export const jwtConstants = ((configService: ConfigService) => ({
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
 }))(configService);
 
+export const BOOKING_DAYS_PENALTY_THRESHOLD = 2;
+
+export const BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO = 10;
+
+export const QUEUES = {
+  notifications: 'notifications',
+  barbers: 'barbers',
+};
+
 export const FCM_TOKEN_VALIDATOR = {
   pattern: /^[a-zA-Z0-9:_-]+$/,
   options: {

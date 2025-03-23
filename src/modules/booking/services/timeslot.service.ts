@@ -1,15 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
-import * as moment from 'moment';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { FindManyOptions, LessThan, Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { DaysEnum } from '@common/enums/days.enum';
-import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 import { SLOT_DURATION } from '@common/constants';
-import { plainToInstance } from 'class-transformer';
+import dayjs from 'dayjs';
+
+import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+
+// Add the plugins
+dayjs.extend(isSameOrBefore);
+dayjs.extend(isSameOrAfter);
 
 @Injectable()
 export class TimeSlotService {
@@ -47,11 +52,12 @@ export class TimeSlotService {
         if (!dayAvailable) {
           continue;
         }
-        const currentTime = moment(
+
+        const currentTime = dayjs(
           `${date.format('YYYY-MM-DD')} ${dayAvailable.startTime}`,
           'YYYY-MM-DD HH:mm',
         );
-        const endTime = moment(
+        const endTime = dayjs(
           `${date.format('YYYY-MM-DD')} ${dayAvailable.endTime}`,
           'YYYY-MM-DD HH:mm',
         );
@@ -61,8 +67,8 @@ export class TimeSlotService {
             !barber.available ||
             barber.workingHoursExclusions.some((whe) => {
               return (
-                moment(whe.from).isSameOrBefore(currentTime) &&
-                moment(whe.to).isSameOrAfter(currentTime)
+                dayjs(whe.from).isSameOrBefore(currentTime) &&
+                dayjs(whe.to).isSameOrAfter(currentTime)
               );
             });
 
@@ -92,27 +98,21 @@ export class TimeSlotService {
     }
   }
 
-  @Cron('0 04 */14 * *')
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async removeExpiredTimeslots() {
     const expiredSlots = await this.timeslotRepository.find({
       where: {
         date: LessThan(new Date()),
-        startTime: LessThan(moment().format('HH:mm')),
+        startTime: LessThan(dayjs().format('HH:mm')),
       },
     });
 
     await this.timeslotRepository.remove(expiredSlots);
   }
 
-  async findBy(query: FindManyOptions): Promise<TimeSlotDto[]> {
-    const entities = await this.timeslotRepository.find(query);
-
-    return entities.map((entity) => plainToInstance(TimeSlotDto, entity));
-  }
-
-  private getNextNDays(days: number, from?: Date): moment.Moment[] {
+  private getNextNDays(days: number, from?: Date) {
     const dates = [];
-    const today = moment(from);
+    const today = dayjs(from);
     for (let i = 0; i < days; i++) {
       dates.push(today.clone().add(i, 'days'));
     }

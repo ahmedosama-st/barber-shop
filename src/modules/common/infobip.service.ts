@@ -1,15 +1,13 @@
 import { AuthType, Infobip } from '@infobip-api/sdk';
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import {
   BadRequestException,
-  Inject,
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { Cache } from 'cache-manager';
 import { config } from 'dotenv';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { ms } from '@common/helpers/helper-fns';
+import { CacheService } from '@common/cache.service';
 
 config();
 
@@ -21,7 +19,7 @@ export class InfobipService {
     authType: AuthType.ApiKey,
   });
 
-  constructor(@Inject(CACHE_MANAGER) private readonly cacheManager: Cache) {}
+  constructor(private readonly cache: CacheService) {}
 
   async sendOtp(phoneNumber: string, id: string): Promise<any> {
     // const otp = Math.floor(1000 + Math.random() * 9000);
@@ -33,12 +31,7 @@ export class InfobipService {
       return { message: 'OTP Already Exists' };
     }
     try {
-      await this.cacheManager.set(cacheKey, otp, ms('10m'));
-      console.log('=>(infobip.service.ts:37) cacheKey', cacheKey);
-      console.log(
-        '=>(infobip.service.ts:38) cacheOtp',
-        await this.cacheManager.get(cacheKey),
-      );
+      await this.cache.set(cacheKey, otp, ms('10m'));
       // const response = await this.infobip.channels.sms.send({
       //   type: 'text',
       //   messages: [
@@ -71,11 +64,7 @@ export class InfobipService {
     const { countryCode, id } = user;
     const phoneNumber = countryCode + user.phoneNumber;
     const cacheKey = `otp-${phoneNumber}-${id}`;
-    console.log('=>(infobip.service.ts:68) cacheKey', cacheKey);
-
     const cacheOtp = await this.checkIfOtpExists(cacheKey);
-
-    console.log('=>(infobip.service.ts:78) cacheOtp', cacheOtp);
 
     if (!cacheOtp) {
       throw new BadRequestException('OTP Expired');
@@ -84,12 +73,12 @@ export class InfobipService {
       return false;
     }
 
-    // await this.cacheManager.del(cacheKey);
+    await this.cache.delete(cacheKey);
 
     return true;
   }
 
   async checkIfOtpExists(cacheKey: string): Promise<string | unknown> {
-    return await this.cacheManager.get(cacheKey);
+    return await this.cache.get(cacheKey);
   }
 }

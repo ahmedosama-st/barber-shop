@@ -19,35 +19,49 @@ export class FirebaseService {
   }
 
   async sendMessage(payload: admin.messaging.TokenMessage) {
-    try {
-      await admin.messaging().send({
-        token: payload.token,
+    await admin.messaging().send({
+      token: payload.token,
+      notification: {
+        title: payload.notification.title,
+        body: payload.notification.body,
+      },
+      data: payload.data,
+      ...this.getDefaults(),
+    });
+  }
+
+  async sendMessageToMany(payload: admin.messaging.MulticastMessage) {
+    await admin.messaging().sendEachForMulticast({
+      notification: {
+        title: payload.notification.title,
+        body: payload.notification.body,
+      },
+      tokens: payload.tokens,
+      data: payload.data,
+      ...this.getDefaults(),
+    });
+  }
+
+  private getDefaults() {
+    return {
+      android: {
+        priority: 'high' as const,
         notification: {
-          title: payload.notification.title,
-          body: payload.notification.body,
+          sound: 'default',
+          channelId: 'default',
         },
-        data: payload.data,
-        android: {
-          priority: 'high',
-          notification: {
+      },
+      apns: {
+        headers: {
+          'apns-priority': '10',
+        },
+        payload: {
+          aps: {
+            contentAvailable: true,
             sound: 'default',
-            channelId: 'default',
           },
         },
-        apns: {
-          headers: {
-            'apns-priority': '10',
-          },
-          payload: {
-            aps: {
-              contentAvailable: true,
-              sound: 'default',
-            },
-          },
-        },
-      });
-    } catch (error) {
-      throw error;
-    }
+      },
+    };
   }
 }

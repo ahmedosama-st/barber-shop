@@ -111,9 +111,6 @@ export class UserService {
       where: { id: userId },
     });
 
-    console.log('=>(user.service.ts:115) entity', entity);
-    console.log('=>(user.service.ts:116) updateUserRequest', updateUserRequest);
-
     if (!entity) {
       return null;
     }
@@ -122,8 +119,6 @@ export class UserService {
       ...entity,
       ...updateUserRequest,
     });
-
-    console.log('=>(user.service.ts:126) updatedEntity', updatedEntity);
 
     return plainToInstance(UserDto, updatedEntity);
   }
