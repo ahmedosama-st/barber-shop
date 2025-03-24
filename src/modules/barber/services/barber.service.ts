@@ -242,9 +242,13 @@ export class BarberService {
       async (entityManager: EntityManager) => {
         const exclusion = await entityManager
           .getRepository(BarberWorkingHoursExclusionEntity)
-          .findOneBy({
-            from,
-            to,
+          .findOne({
+            where: {
+              barber: { id: barberId },
+              from,
+              to,
+            },
+            lock: { mode: 'pessimistic_write' },
           });
 
         if (exclusion) {
@@ -264,16 +268,17 @@ export class BarberService {
           },
         );
 
-        const bookingIds = Object.entries(upcomingBookings)
-          .filter(([date]) => {
-            const today = dayjs().startOf('day');
-            const bookingDate = dayjs(date);
-            return (
-              bookingDate.isSameOrAfter(today) &&
-              bookingDate.diff(today, 'day') <= BOOKING_DAYS_PENALTY_THRESHOLD
-            );
-          })
-          .flatMap(([_, bookings]) => bookings.map((booking) => booking.id));
+        const today = dayjs().startOf('day');
+        const bookingIds = flatMap(upcomingBookings, (bookings, date) => {
+          const bookingDate = dayjs(date);
+          if (
+            bookingDate.isSameOrAfter(today) &&
+            bookingDate.diff(today, 'day') <= BOOKING_DAYS_PENALTY_THRESHOLD
+          ) {
+            return bookings.map((booking) => booking.id);
+          }
+          return [];
+        });
         let bookingsToCancel: UUID[] = [];
         let customerTokens: string[] = [];
 
@@ -306,31 +311,40 @@ export class BarberService {
           this.logger.log(
             `Notifying users with tokens ${customerTokens.join(', ')}`,
           );
-          await this.notificationQueue.add('notifyCustomerAboutCancellation', {
-            tokens: customerTokens,
-            notification: {
-              title: 'Your booking was cancelled',
-              body: 'Your barber has cancelled the booking, please book again',
-            },
-          });
+          try {
+            await this.notificationQueue.add(
+              'notifyCustomerAboutCancellation',
+              {
+                tokens: customerTokens,
+                notification: {
+                  title: 'Your booking was cancelled',
+                  body: 'Your barber has cancelled the booking, please book again',
+                },
+              },
+            );
+          } catch (error) {
+            this.logger.error('Failed to enqueue customer notification', error);
+            throw new Error('Failed to process vacation request');
+          }
         }
 
-        await this.barberQueue.add(
-          'setBarberToUnAvailable',
-          { from, to, barberId },
-          { delay: new Date(from).getTime() - Date.now() },
-        );
-
-        await this.barberQueue.add(
-          'setBarberToAvailable',
-          { barberId },
-          { delay: new Date(to).getTime() - Date.now() },
-        );
-
-        await this.barberQueue.add('deductBarberPoints', {
-          barberId,
-          bookingIds,
-        });
+        await this.barberQueue.addBulk([
+          {
+            name: 'setBarberToUnAvailable',
+            data: { from, to, barberId },
+            opts: { delay: new Date(from).getTime() - Date.now() },
+          },
+          {
+            name: 'setBarberToAvailable',
+            data: { barberId },
+            opts: { delay: new Date(to).getTime() - Date.now() },
+          },
+          {
+            name: 'deductBarberPoints',
+            data: { barberId, bookingIds },
+            opts: { delay: new Date(from).getTime() - Date.now() },
+          },
+        ]);
 
         this.logger.log(
           `Barber ${barberId} is out for vacation from ${from} to ${to}`,
