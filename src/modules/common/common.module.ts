@@ -4,8 +4,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { InfobipService } from '@common/infobip.service';
 import { MinIoService } from '@common/minio.service';
 import { FirebaseService } from '@common/firebase.service';
-import { Cacheable } from 'cacheable';
-import { createKeyv } from '@keyv/redis';
 import { CacheService } from '@common/cache.service';
 import { NotificationProcessor } from '@common/processors/notification.processor';
 import { BullModule } from '@nestjs/bullmq';
@@ -15,6 +13,8 @@ import { SentryModule } from '@sentry/nestjs/setup';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { getPostgresDbConfig } from '@/database-connection';
+import { createKeyv } from '@keyv/redis';
+import { Cacheable } from 'cacheable';
 
 @Global()
 @Module({
@@ -60,10 +60,27 @@ import { getPostgresDbConfig } from '@/database-connection';
     {
       provide: 'CACHE_INSTANCE',
       useFactory: (configService: ConfigService) => {
-        const secondary = createKeyv(
-          `redis://${configService.get<string>('REDIS_HOST')}:${configService.get<string>('REDIS_PORT')}`,
-        );
-        return new Cacheable({ secondary, ttl: '1m' });
+        const redisHost = configService.get<string>('REDIS_HOST');
+        const redisPort = configService.get<string>('REDIS_PORT');
+
+        if (!redisHost || !redisPort) {
+          throw new Error(
+            'REDIS_HOST or REDIS_PORT is not defined in environment variables.',
+          );
+        }
+
+        // Construct the Redis URL carefully
+        const redisUrl = `redis://${redisHost}:${redisPort}`;
+
+        try {
+          const secondary = createKeyv(redisUrl); // Use validated URL.
+          return new Cacheable({ secondary, ttl: '1m' });
+        } catch (error) {
+          console.error(
+            `Error initializing Redis connection: ${error.message}`,
+          );
+          throw error; // Throw error to prevent app from initializing incorrectly
+        }
       },
       inject: [ConfigService],
     },
