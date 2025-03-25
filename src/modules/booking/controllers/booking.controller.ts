@@ -1,7 +1,18 @@
-import { Body, Controller, Get, HttpStatus, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiOperation,
+  ApiParam,
   ApiQuery,
   ApiResponse,
   ApiTags,
@@ -14,6 +25,8 @@ import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
+import { BarberId } from '@/decorators/barber-id.decorator';
+import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 
 @ApiTags('Bookings')
 @Controller('bookings')
@@ -101,5 +114,118 @@ export class BookingController {
       limit,
       offset,
     );
+  }
+
+  @Get('/barber')
+  @ApiOperation({ summary: 'Get barber bookings' })
+  @ApiQuery({
+    name: 'status',
+    enum: BookingStatusEnum,
+    required: false,
+    description: 'Status of the bookings to filter',
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: 'Number of records to fetch',
+    example: 10,
+  })
+  @ApiQuery({
+    name: 'offset',
+    type: Number,
+    required: false,
+    description: 'Offset for pagination',
+    example: 0,
+  })
+  @ApiQuery({
+    name: 'from',
+    type: String,
+    format: 'date-time',
+    required: false,
+    description: 'Start date for the booking range',
+  })
+  @ApiQuery({
+    name: 'to',
+    type: String,
+    format: 'date-time',
+    required: false,
+    description: 'End date for the booking range',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Barber's bookings retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Validation failed or invalid query parameters',
+  })
+  async getBarberBookings(
+    @BarberId() barberId: UUID,
+    @Query() { status, limit, offset, from, to }: GetBarberBookingsRequest,
+  ) {
+    return this.bookingService.getBarberBookings(barberId, {
+      status,
+      from,
+      to,
+      limit,
+      offset,
+    });
+  }
+
+  @Get('/user/booking/:bookingId')
+  @ApiOperation({ summary: 'Get booking details for a user' })
+  @ApiQuery({
+    name: 'bookingId',
+    type: String,
+    format: 'uuid',
+    required: true,
+    description: 'UUID of the booking',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Booking details retrieved successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid booking ID',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Booking not found',
+  })
+  async getBookingDetails(
+    @UserId() userId: UUID,
+    @Query('bookingId') bookingId: UUID,
+  ) {
+    return this.bookingService.getBookingDetails(userId, bookingId);
+  }
+
+  @Put('/barber/booking/:bookingId/complete')
+  @ApiOperation({ summary: 'Mark a booking as completed' })
+  @ApiParam({
+    name: 'bookingId',
+    type: String,
+    format: 'uuid',
+    required: true,
+    description: 'UUID of the booking',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Booking marked as completed successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid booking ID',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Booking not found or unable to update',
+  })
+  async markBookingAsCompleted(
+    @BarberId() barberId: UUID,
+    @Param('bookingId', ParseUUIDPipe) bookingId: UUID,
+  ) {
+    return this.bookingService.markBookingAsCompleted(barberId, bookingId);
   }
 }

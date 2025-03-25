@@ -421,6 +421,95 @@ paths:
           description: User history not found
       summary: Get user booking history
       tags: *a6
+  /api/bookings/barber:
+    get:
+      operationId: BookingController_getBarberBookings
+      parameters:
+        - name: to
+          required: false
+          in: query
+          description: End date for the booking range
+          schema:
+            format: date-time
+            type: string
+        - name: from
+          required: false
+          in: query
+          description: Start date for the booking range
+          schema:
+            format: date-time
+            type: string
+        - name: offset
+          required: false
+          in: query
+          description: Offset for pagination
+          schema:
+            example: 0
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Number of records to fetch
+          schema:
+            example: 10
+            type: number
+        - name: status
+          required: false
+          in: query
+          description: Status of the bookings to filter
+          schema:
+            enum:
+              - Confirmed
+              - Cancelled
+              - Completed
+            type: string
+      responses:
+        "200":
+          description: Barber's bookings retrieved successfully
+        "400":
+          description: Validation failed or invalid query parameters
+      summary: Get barber bookings
+      tags: *a6
+  /api/bookings/user/booking/{bookingId}:
+    get:
+      operationId: BookingController_getBookingDetails
+      parameters:
+        - name: bookingId
+          required: true
+          in: query
+          description: UUID of the booking
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: Booking details retrieved successfully
+        "400":
+          description: Invalid booking ID
+        "404":
+          description: Booking not found
+      summary: Get booking details for a user
+      tags: *a6
+  /api/bookings/barber/booking/{bookingId}/complete:
+    put:
+      operationId: BookingController_markBookingAsCompleted
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          description: UUID of the booking
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: Booking marked as completed successfully
+        "400":
+          description: Invalid booking ID
+        "404":
+          description: Booking not found or unable to update
+      summary: Mark a booking as completed
+      tags: *a6
   /api/shops:
     post:
       operationId: ShopController_create
