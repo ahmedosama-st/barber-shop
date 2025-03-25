@@ -284,6 +284,15 @@ paths:
       security:
         - bearer: []
       tags: *a4
+  /api/barbers/vacation:
+    get:
+      operationId: BarberController_applyForVacation
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a5
+        - Barbers
   /api/barbers/{barberId}/schedule:
     post:
       description: Fetches the schedule for a specific barber by their ID.
@@ -310,8 +319,7 @@ paths:
       security:
         - bearer: []
       summary: Get the schedule of a barber
-      tags: &a5
-        - Barbers
+      tags: *a5
   /api/barbers/shift:
     get:
       description: Fetches shift details for the currently authenticated barber.
@@ -425,6 +433,20 @@ paths:
     get:
       operationId: BookingController_getBarberBookings
       parameters:
+        - name: limit
+          required: false
+          in: query
+          description: Number of records to fetch
+          schema:
+            example: 10
+            type: number
+        - name: offset
+          required: false
+          in: query
+          description: Offset for pagination
+          schema:
+            example: 0
+            type: number
         - name: to
           required: false
           in: query
@@ -439,20 +461,6 @@ paths:
           schema:
             format: date-time
             type: string
-        - name: offset
-          required: false
-          in: query
-          description: Offset for pagination
-          schema:
-            example: 0
-            type: number
-        - name: limit
-          required: false
-          in: query
-          description: Number of records to fetch
-          schema:
-            example: 10
-            type: number
         - name: status
           required: false
           in: query

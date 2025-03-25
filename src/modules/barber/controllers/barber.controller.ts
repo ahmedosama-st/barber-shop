@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -21,11 +22,20 @@ import { BarberService } from '@modules/barber/services/barber.service';
 import { BarberId } from '@/decorators/barber-id.decorator';
 import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
+import { BarberVacationRequest } from '../requests/barber-vacation.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
 export class BarberController {
   constructor(private readonly barberService: BarberService) {}
+
+  @Get('/vacation')
+  async applyForVacation(
+    @BarberId() barberId: UUID,
+    @Query() barberVacationRequest: BarberVacationRequest,
+  ) {
+    return this.barberService.applyForVacation(barberId, barberVacationRequest);
+  }
 
   @Post('/:barberId/schedule')
   @ApiOperation({

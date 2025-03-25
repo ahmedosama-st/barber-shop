@@ -162,7 +162,9 @@ export class BookingController {
   })
   async getBarberBookings(
     @BarberId() barberId: UUID,
-    @Query() { status, limit, offset, from, to }: GetBarberBookingsRequest,
+    @Query('limit', ValidateLimitParameter) limit: number,
+    @Query('offset', ValidateOffsetParameter) offset: number,
+    @Query() { status, from, to }: GetBarberBookingsRequest,
   ) {
     return this.bookingService.getBarberBookings(barberId, {
       status,
