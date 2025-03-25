@@ -4,13 +4,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { LessThan, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
-import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
-import { DaysEnum } from '@common/enums/days.enum';
-import { SLOT_DURATION } from '@common/constants';
+import { QUEUES } from '@common/constants';
 import dayjs from 'dayjs';
-
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+import { LoggerService } from '@common/logger.service';
+import { Queue } from 'bullmq';
+import { InjectQueue } from '@nestjs/bullmq';
 
 // Add the plugins
 dayjs.extend(isSameOrBefore);
@@ -23,99 +23,42 @@ export class TimeSlotService {
     private readonly timeslotRepository: Repository<TimeSlotEntity>,
     @InjectRepository(BarberEntity)
     private readonly barberRepository: Repository<BarberEntity>,
+    @InjectQueue(QUEUES.barbers) private readonly barberQueue: Queue,
+    private readonly logger: LoggerService,
   ) {}
   @Cron('0 04 */14 * *')
-  async generateTimeSlots(days: number = 30, from?: Date) {
-    const barbers = await this.barberRepository.find({
-      relations: ['workingHours', 'workingHoursExclusions'],
-    }); // Fetch all barbers
-    const timeslots: TimeSlotEntity[] = [];
-    const dayMapping = {
-      0: DaysEnum.SUNDAY,
-      1: DaysEnum.MONDAY,
-      2: DaysEnum.TUESDAY,
-      3: DaysEnum.WEDNESDAY,
-      4: DaysEnum.THURSDAY,
-      5: DaysEnum.FRIDAY,
-      6: DaysEnum.SATURDAY,
-    };
+  async generateTimeSlots(days: number = 30, from: Date = dayjs().toDate()) {
+    const BATCH_SIZE = 1000; // Define batch size for barbers
+    let offset = 0;
+    let barbersBatch: BarberEntity[];
 
-    for (const barber of barbers) {
-      const workingHours = barber.workingHours;
-      const futureDates = this.getNextNDays(days, from);
+    do {
+      // Fetch a batch of barbers
+      barbersBatch = await this.barberRepository.find({
+        where: { available: true },
+        relations: ['workingHours', 'workingHoursExclusions'],
+        take: BATCH_SIZE,
+        skip: offset,
+      });
 
-      for (const date of futureDates) {
-        const dayAvailable = workingHours.find(
-          (wh) => wh.day === dayMapping[date.day()],
-        );
-
-        if (!dayAvailable) {
-          continue;
-        }
-
-        const currentTime = dayjs(
-          `${date.format('YYYY-MM-DD')} ${dayAvailable.startTime}`,
-          'YYYY-MM-DD HH:mm',
-        );
-        const endTime = dayjs(
-          `${date.format('YYYY-MM-DD')} ${dayAvailable.endTime}`,
-          'YYYY-MM-DD HH:mm',
-        );
-
-        while (currentTime.isBefore(endTime)) {
-          const isOut =
-            !barber.available ||
-            barber.workingHoursExclusions.some((whe) => {
-              return (
-                dayjs(whe.from).isSameOrBefore(currentTime) &&
-                dayjs(whe.to).isSameOrAfter(currentTime)
-              );
-            });
-
-          if (isOut) {
-            currentTime.add(SLOT_DURATION, 'minutes');
-            continue;
-          }
-
-          timeslots.push(
-            this.timeslotRepository.create({
-              barber,
-              date: date.toDate(),
-              startTime: currentTime.format('HH:mm'),
-              endTime: currentTime
-                .clone()
-                .add(SLOT_DURATION, 'minutes')
-                .format('HH:mm'),
-              status: SlotAvailabilityEnum.Available,
-            }),
-          );
-
-          currentTime.add(SLOT_DURATION, 'minutes');
-        }
+      // Add the batch to the Barber queue
+      if (barbersBatch.length > 0) {
+        await this.barberQueue.add('createBarberTimeslots', {
+          barbers: barbersBatch,
+          days,
+          from,
+        });
       }
 
-      await this.timeslotRepository.save(timeslots);
-    }
+      offset += BATCH_SIZE; // Increment offset for next batch
+    } while (barbersBatch.length === BATCH_SIZE); // Continue until all barbers are processed
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async removeExpiredTimeslots() {
-    const expiredSlots = await this.timeslotRepository.find({
-      where: {
-        date: LessThan(new Date()),
-        startTime: LessThan(dayjs().format('HH:mm')),
-      },
+    await this.timeslotRepository.delete({
+      date: LessThan(new Date()),
+      startTime: LessThan(dayjs().format('HH:mm')),
     });
-
-    await this.timeslotRepository.remove(expiredSlots);
-  }
-
-  private getNextNDays(days: number, from?: Date) {
-    const dates = [];
-    const today = dayjs(from);
-    for (let i = 0; i < days; i++) {
-      dates.push(today.clone().add(i, 'days'));
-    }
-    return dates;
   }
 }

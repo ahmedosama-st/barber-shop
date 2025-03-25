@@ -237,7 +237,10 @@ export class BarberService {
     );
   }
 
-  async applyForVacation(barberId: UUID, { from, to }: BarberVacationRequest) {
+  async applyForVacation(
+    barberId: UUID,
+    { from, to }: BarberVacationRequest,
+  ): Promise<{ message: string }> {
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
         const exclusion = await entityManager

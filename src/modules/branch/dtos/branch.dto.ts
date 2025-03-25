@@ -6,11 +6,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { Expose, Transform, Type } from 'class-transformer';
 import { Collection } from '@common/helpers/collection';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
 export class BranchDto {
   @ApiProperty({
     description: 'Unique identifier for the branch',
     format: 'uuid',
+    example: '5e9f8f8f-8b8b-4a3c-8c9f-8e9f8f8f8f8f',
   })
   @Expose()
   id: UUID;
@@ -34,15 +36,21 @@ export class BranchDto {
   @Expose()
   phoneNumber: string;
 
-  @ApiProperty({ description: 'Thumbnail URL of the branch' })
+  @ApiProperty({
+    description: 'Thumbnail URL of the branch',
+    example: 'https://example.com/branch-thumbnail.jpg',
+  })
   @Expose()
   thumbnailUrl: string;
 
-  @ApiProperty({ description: 'Street address of the branch' })
+  @ApiProperty({
+    description: 'Street address of the branch',
+    example: '123 Main St',
+  })
   @Expose()
   street: string;
 
-  @ApiProperty({ description: 'City of the branch' })
+  @ApiProperty({ description: 'City of the branch', example: 'Cairo' })
   @Expose()
   city: string;
 
@@ -60,6 +68,10 @@ export class BranchDto {
   @Expose()
   postalCode?: string;
 
+  @ApiProperty({
+    description: 'Shop associated with the branch',
+    type: ShopDto,
+  })
   @Expose()
   @Transform(({ value }) =>
     value ? Collection.from(value).without(['branches']).fold() : value,
@@ -83,16 +95,32 @@ export class BranchDto {
   services: ServiceDto[];
 
   @ApiProperty({
-    description: 'Services provided by the branch',
+    description: 'Barbers available in the branch',
     type: [BarberDto],
   })
   @Expose()
   @Type(() => BarberDto)
+  @Transform(({ value }: { value: BarberEntity[] }) =>
+    value && value.length
+      ? value.map((barber) =>
+          Collection.from(barber).without(['branch']).fold(),
+        )
+      : [],
+  )
   barbers: BarberDto[];
 
+  @ApiProperty({
+    description: 'Indicates whether the branch is currently open',
+    example: true,
+  })
   @Expose()
   isOpen: boolean;
 
+  @ApiProperty({
+    description:
+      'Indicates whether the branch is marked as favorite by the user',
+    example: false,
+  })
   @Expose()
   isFavorite: boolean;
 }

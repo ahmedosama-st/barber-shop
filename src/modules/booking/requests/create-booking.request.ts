@@ -11,29 +11,59 @@ import {
 import { Exclude, Type } from 'class-transformer';
 import { AttachTimeSlotRequest } from '@modules/booking/requests/attach-time-slot.request';
 import { IsValidTimeRange } from '@common/validators/is-valid-time-range.validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBookingRequest {
   @Exclude()
   userId: UUID;
 
+  @ApiProperty({
+    description: 'ID of the barber',
+    type: 'string',
+    format: 'uuid',
+  })
   @IsNotEmpty()
   @IsUUID()
   barberId: UUID;
 
+  @ApiProperty({
+    description: 'ID of the branch',
+    type: 'string',
+    format: 'uuid',
+  })
   @IsNotEmpty()
   @IsUUID()
   branchId: UUID;
 
+  @ApiProperty({
+    description: 'ID of the shop',
+    type: 'string',
+    format: 'uuid',
+  })
   @IsNotEmpty()
   @IsUUID()
   shopId: UUID;
 
+  @ApiProperty({
+    description: 'Time slot details',
+    type: AttachTimeSlotRequest, // Swagger will use the metadata from AttachTimeSlotRequest to document this field.
+  })
   @IsNotEmpty()
   @ValidateNested({ each: true })
   @Type(() => AttachTimeSlotRequest)
   @IsValidTimeRange()
   timeslot: AttachTimeSlotRequest;
 
+  @ApiProperty({
+    description: 'List of service IDs',
+    type: [String],
+    format: 'uuid',
+    isArray: true,
+    example: [
+      '123e4567-e89b-12d3-a456-426614174000',
+      '123e4567-e89b-12d3-a456-426614174001',
+    ],
+  })
   @IsArray()
   @IsNotEmpty()
   @ArrayNotEmpty()
@@ -41,6 +71,11 @@ export class CreateBookingRequest {
   @IsUUID('4', { each: true })
   serviceIds: UUID[];
 
+  @ApiProperty({
+    description: 'Total amount for the booking',
+    type: 'number',
+    example: 100,
+  })
   @IsNotEmpty()
   @IsNumber()
   totalAmount: number;

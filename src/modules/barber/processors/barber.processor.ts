@@ -2,12 +2,14 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
-import { Between, EntityManager, Repository } from 'typeorm';
+import { Between, EntityManager, In, Repository } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import {
   BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO,
   QUEUES,
+  SLOT_DURATION,
+  SLOT_TOLERANCE,
 } from '@common/constants';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import dayjs from 'dayjs';
@@ -16,6 +18,8 @@ import { PointsTransactionsEntity } from '@modules/points/entities/points-transa
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 import { isDateString } from 'class-validator';
 import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
+import { isNumber } from 'lodash';
+import { DaysEnum } from '@/modules/common/enums/days.enum';
 
 type SetAvailabilityJob = {
   barberId: UUID;
@@ -42,11 +46,29 @@ function isDeductPointsJob(job: Job<any>): job is Job<DeductPointsJob> {
   );
 }
 
-@Processor(QUEUES.barbers)
+type CreateBarberTimeslots = {
+  barbers: BarberEntity[];
+  days: number;
+  from: Date;
+};
+
+function isCreateBarberTimeslotsJob(
+  job: Job<any>,
+): job is Job<CreateBarberTimeslots> {
+  return (
+    Array.isArray(job.data.barbers) &&
+    isNumber(job.data.days) &&
+    isDateString(job.data.from)
+  );
+}
+
+@Processor(QUEUES.barbers, { concurrency: 5 })
 export class BarberProcessor extends WorkerHost {
   constructor(
     @InjectRepository(BarberEntity)
     private readonly barberRepository: Repository<BarberEntity>,
+    @InjectRepository(TimeSlotEntity)
+    private readonly timeslotRepository: Repository<TimeSlotEntity>,
   ) {
     super();
   }
@@ -83,6 +105,16 @@ export class BarberProcessor extends WorkerHost {
           );
         }
         return;
+      }
+
+      if (isCreateBarberTimeslotsJob(job)) {
+        if (job.name === 'createBarberTimeslots') {
+          await this.createBarberTimeslots(
+            job.data.barbers,
+            job.data.days,
+            job.data.from,
+          );
+        }
       }
 
       throw new Error(`Unknown job name or invalid job data: ${job.name}`);
@@ -168,5 +200,129 @@ export class BarberProcessor extends WorkerHost {
     }
 
     await manager.getRepository(PointsTransactionsEntity).save(entities);
+  }
+
+  private async createBarberTimeslots(
+    barbers: BarberEntity[],
+    days: number,
+    from: Date,
+  ) {
+    const dayMapping = {
+      0: DaysEnum.SUNDAY,
+      1: DaysEnum.MONDAY,
+      2: DaysEnum.TUESDAY,
+      3: DaysEnum.WEDNESDAY,
+      4: DaysEnum.THURSDAY,
+      5: DaysEnum.FRIDAY,
+      6: DaysEnum.SATURDAY,
+    };
+
+    for (const barber of barbers) {
+      const workingHours = barber.workingHours;
+      const futureDates = this.getNextNDays(days, from);
+      const newTimeSlots: TimeSlotEntity[] = [];
+
+      // Fetch all existing slots for the barber once
+      const existingSlots = await this.timeslotRepository.find({
+        where: {
+          barber: { id: barber.id },
+          date: In(futureDates.map((date) => date.toDate())),
+        },
+        relations: ['barber'],
+      });
+
+      const existingSlotsSet = new Set(
+        existingSlots.map(
+          (slot) =>
+            `${slot.barber.id}-${dayjs(slot.date).format('YYYY-MM-DD')}-${slot.startTime}-${slot.endTime}`,
+        ),
+      );
+
+      for (const date of futureDates) {
+        const dayAvailable = workingHours.find(
+          (wh) => wh.day === dayMapping[date.day()],
+        );
+        if (!dayAvailable) continue;
+
+        const currentDate = dayjs();
+        if (date.isSame(currentDate, 'day')) {
+          const endOfDay = dayjs(
+            `${date.format('YYYY-MM-DD')} ${dayAvailable.endTime}`,
+            'YYYY-MM-DD HH:mm',
+          );
+          if (currentDate.isAfter(endOfDay)) continue;
+        }
+
+        let currentTime = dayjs(
+          `${date.format('YYYY-MM-DD')} ${dayAvailable.startTime}`,
+          'YYYY-MM-DD HH:mm',
+        );
+        const endTime = dayjs(
+          `${date.format('YYYY-MM-DD')} ${dayAvailable.endTime}`,
+          'YYYY-MM-DD HH:mm',
+        );
+
+        while (currentTime.isBefore(endTime)) {
+          const startTimeStr = currentTime.format('HH:mm:ss');
+          const endTimeStr = currentTime
+            .clone()
+            .add(SLOT_DURATION, 'minutes')
+            .format('HH:mm:ss');
+          const slotKey = `${barber.id}-${date.format('YYYY-MM-DD')}-${startTimeStr}-${endTimeStr}`;
+
+          if (existingSlotsSet.has(slotKey)) {
+            currentTime = currentTime.add(
+              SLOT_DURATION + SLOT_TOLERANCE,
+              'minutes',
+            );
+            continue;
+          }
+
+          const isOut = barber.workingHoursExclusions.some(
+            (whe) =>
+              dayjs(whe.from).isSameOrBefore(currentTime) &&
+              dayjs(whe.to).isSameOrAfter(currentTime),
+          );
+
+          if (isOut) {
+            currentTime = currentTime.add(
+              SLOT_DURATION + SLOT_TOLERANCE,
+              'minutes',
+            );
+            continue;
+          }
+
+          newTimeSlots.push(
+            this.timeslotRepository.create({
+              barber,
+              date: date.toDate(),
+              startTime: startTimeStr,
+              endTime: endTimeStr,
+              status: SlotAvailabilityEnum.Available,
+            }),
+          );
+
+          existingSlotsSet.add(slotKey);
+          currentTime = currentTime.add(
+            SLOT_DURATION + SLOT_TOLERANCE,
+            'minutes',
+          );
+        }
+      }
+
+      // Save the new slots in chunks to avoid memory issues
+      if (newTimeSlots.length) {
+        await this.timeslotRepository.save(newTimeSlots, { chunk: 100 });
+      }
+    }
+  }
+
+  private getNextNDays(days: number, from?: Date) {
+    const dates = [];
+    const today = dayjs(from);
+    for (let i = 0; i < days; i++) {
+      dates.push(today.clone().add(i, 'days'));
+    }
+    return dates;
   }
 }

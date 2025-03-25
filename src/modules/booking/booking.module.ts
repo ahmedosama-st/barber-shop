@@ -15,6 +15,9 @@ import { BookingCompletedListener } from '@modules/booking/listeners/booking-com
 import { ReviewService } from '@modules/review/service/review.service';
 import { FirebaseService } from '@common/firebase.service';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { BullModule } from '@nestjs/bullmq';
+import { QUEUES } from '@common/constants';
+import { BarberProcessor } from '@modules/barber/processors/barber.processor';
 
 @Module({
   imports: [
@@ -29,6 +32,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
       TimeSlotEntity,
       BarberEntity,
     ]),
+    BullModule.registerQueue({ name: QUEUES.barbers }),
   ],
   providers: [
     BookingService,
@@ -36,6 +40,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
     BookingCompletedListener,
     ReviewService,
     FirebaseService,
+    BarberProcessor,
   ],
   controllers: [BookingController],
   exports: [BookingService],

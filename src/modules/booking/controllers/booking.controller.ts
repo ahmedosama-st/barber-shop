@@ -1,24 +1,21 @@
+import { Body, Controller, Get, HttpStatus, Post, Query } from '@nestjs/common';
 import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+  ApiBody,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { CreateBookingRequest } from '@modules/booking/requests/create-booking.request';
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
-import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
-import { BarberId } from '@/decorators/barber-id.decorator';
-import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
+import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 
+@ApiTags('Bookings')
 @Controller('bookings')
 export class BookingController {
   constructor(
@@ -27,6 +24,20 @@ export class BookingController {
   ) {}
 
   @Post()
+  @ApiOperation({ summary: 'Create a new booking' })
+  @ApiBody({
+    type: CreateBookingRequest,
+    description: 'Booking creation details',
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Booking created successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'User history not found',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
   createBooking(
     @Body() createBookingRequest: CreateBookingRequest,
     @UserId() userId: UUID,
@@ -48,6 +59,36 @@ export class BookingController {
   }
 
   @Get('/user/history')
+  @ApiOperation({ summary: 'Get user booking history' })
+  @ApiQuery({
+    name: 'status',
+    enum: BookingStatusEnum,
+    required: false,
+    description: 'Status of the bookings to filter',
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: 'Number of records to fetch',
+    example: 10,
+  })
+  @ApiQuery({
+    name: 'offset',
+    type: Number,
+    required: false,
+    description: 'Offset for pagination',
+    example: 0,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "User's booking history retrieved successfully",
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'User history not found',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Unauthorized' })
   async getOrderHistoryForUser(
     @UserId() userId: UUID,
     @Query('status') status: BookingStatusEnum = null,
@@ -60,35 +101,5 @@ export class BookingController {
       limit,
       offset,
     );
-  }
-
-  @Get('/barber')
-  async getBarberBookings(
-    @BarberId() barberId: UUID,
-    @Query() { status, limit, offset, from, to }: GetBarberBookingsRequest,
-  ) {
-    return this.bookingService.getBarberBookings(barberId, {
-      status,
-      from,
-      to,
-      limit,
-      offset,
-    });
-  }
-
-  @Get('/user/booking/:bookingId')
-  async getBookingDetails(
-    @UserId() userId: UUID,
-    @Query('bookingId') bookingId: UUID,
-  ) {
-    return this.bookingService.getBookingDetails(userId, bookingId);
-  }
-
-  @Put('/barber/booking/:bookingId/complete')
-  async markBookingAsCompleted(
-    @BarberId() barberId: UUID,
-    @Param('bookingId', ParseUUIDPipe) bookingId: UUID,
-  ) {
-    return this.bookingService.markBookingAsCompleted(barberId, bookingId);
   }
 }

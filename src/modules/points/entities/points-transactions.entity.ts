@@ -8,11 +8,12 @@ import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.
 export class PointsTransactionsEntity extends AbstractEntity {
   @ManyToOne(() => UserEntity, (user) => user.pointsTransactions, {
     nullable: false,
+    onDelete: 'CASCADE',
   })
   @JoinColumn()
   user: UserEntity;
 
-  @ManyToOne(() => BookingEntity, { nullable: false })
+  @ManyToOne(() => BookingEntity, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn()
   booking: BookingEntity;
 
