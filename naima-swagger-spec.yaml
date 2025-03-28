@@ -518,6 +518,40 @@ paths:
           description: Booking not found or unable to update
       summary: Mark a booking as completed
       tags: *a6
+  /api/bookings/barber:
+    get:
+      operationId: BookingController_getBarberBookings
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/user/booking/{bookingId}:
+    get:
+      operationId: BookingController_getBookingDetails
+      parameters:
+        - name: bookingId
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/bookings/barber/booking/{bookingId}/complete:
+    put:
+      operationId: BookingController_markBookingAsCompleted
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/shops:
     post:
       operationId: ShopController_create
@@ -639,6 +673,17 @@ paths:
         "201":
           description: ""
       tags: *a8
+  /api/points/claims:
+    get:
+      operationId: PointsController_getFinancialClaims
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      security:
+        - bearer: []
+      tags:
+        - Points
 info:
   title: Naima API service API
   description: Naima API service API endpoints

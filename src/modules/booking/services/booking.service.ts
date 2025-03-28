@@ -312,6 +312,7 @@ export class BookingService {
           status: options.status,
         },
       )
+      .orderBy('booking.bookingDate', 'DESC')
       .take(options.limit ? options.limit : 20)
       .skip(options.offset ? options.offset : 0)
       .getMany();

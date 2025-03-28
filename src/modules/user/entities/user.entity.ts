@@ -14,6 +14,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
+import { ClaimsEntity } from '@modules/points/entities/claims.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -70,9 +71,22 @@ export class UserEntity extends AbstractEntity {
   @Column({ nullable: true, default: null })
   pictureUrl: string;
 
-  @OneToOne(() => PointsEntity, (points) => points.user)
+  @OneToOne(() => PointsEntity, (points) => points.user, {
+    onDelete: 'CASCADE',
+  })
   points: PointsEntity;
 
-  @OneToMany(() => PointsEntity, (points) => points.user)
+  @OneToMany(() => PointsEntity, (points) => points.user, {
+    onDelete: 'CASCADE',
+  })
   pointsTransactions: PointsTransactionsEntity[];
+
+  @OneToMany(() => ClaimsEntity, (claims) => claims.user, {
+    onDelete: 'CASCADE',
+  })
+  claims: ClaimsEntity[];
+
+  get tokens() {
+    return this.deviceTokens.map(({ token }) => token);
+  }
 }
