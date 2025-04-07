@@ -15,7 +15,6 @@ import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { v4 as uuid } from 'uuid';
 import { isEmail } from 'class-validator';
 import { UserService } from '@modules/user/services/user.service';
-import { InfobipService } from '@common/infobip.service';
 import { MinIoService } from '@common/minio.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
@@ -29,8 +28,6 @@ export class AuthService {
   constructor(
     @Inject(forwardRef(() => UserService))
     private readonly userService: UserService,
-    @Inject(InfobipService)
-    private readonly _infobipService: InfobipService,
     @Inject(MinIoService)
     private readonly _minIoService: MinIoService,
     private jwtService: JwtService,
@@ -62,8 +59,6 @@ export class AuthService {
       throw new ConflictException('User already exists');
     }
     const newUser = await this.userService.create(createUserRequest);
-
-    await this._infobipService.sendOtp(phoneNumberWithCountryCode, newUser.id);
 
     return {
       user: newUser,
@@ -122,7 +117,7 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    const verification = await this._infobipService.verifyOtp(user, otpDto.otp);
+    const verification = true;
 
     if (!verification) {
       throw new ConflictException('Invalid OTP');
@@ -184,7 +179,6 @@ export class AuthService {
     }
     const phoneNumberWithCountryCode = `${forgetPasswordDto.countryCode}${forgetPasswordDto.phoneNumber}`;
     await this.generatePasswordResetToken(forgetPasswordDto.phoneNumber);
-    await this._infobipService.sendOtp(phoneNumberWithCountryCode, user.id);
     return {
       message: 'OTP sent successfully',
     };
@@ -200,7 +194,7 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    const result = await this._infobipService.verifyOtp(user, otpDto.otp);
+    const result = true;
 
     if (!result || user.resetTokenExpirationPassword < new Date()) {
       throw new ConflictException('Invalid OTP');

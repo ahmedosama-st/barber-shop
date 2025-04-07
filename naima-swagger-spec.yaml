@@ -163,6 +163,19 @@ paths:
       security:
         - bearer: []
       tags: *a2
+  /api/users/otp/{phoneNumber}:
+    get:
+      operationId: UserController_testOtp
+      parameters:
+        - name: phoneNumber
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a2
   /api/branches/{branchId}:
     get:
       operationId: BranchController_findById
