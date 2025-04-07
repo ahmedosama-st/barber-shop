@@ -4,7 +4,7 @@ import { Injectable, PipeTransform } from '@nestjs/common';
 export class ValidateLimitParameter implements PipeTransform {
   private DEFAULT_VALUE = 10;
   private LOWER_LIMIT = 0;
-  private UPPER_LIMIT = 50;
+  private UPPER_LIMIT = 500;
 
   transform(value: any): number {
     if (isNaN(value) || value <= this.LOWER_LIMIT) {

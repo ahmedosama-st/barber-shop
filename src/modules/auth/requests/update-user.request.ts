@@ -20,7 +20,7 @@ export class UpdateUserRequest {
   })
   @IsOptional()
   @IsEnum(Roles)
-  userType: Roles;
+  role: Roles;
 
   @ApiProperty({
     description: 'User status',
