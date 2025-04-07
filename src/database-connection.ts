@@ -13,7 +13,7 @@ export async function getPostgresDbConfig(configService: ConfigService) {
     migrationsRun: true,
     migrationsTableName: 'migrations',
     migrations: [__dirname + '/migration/*{.ts,.js}'],
-    synchronize: false, // set to false in production
+    synchronize: configService.get<string>('NODE_ENV') === 'local', // set to false in production
     autoLoadEntities: true,
     keepConnectionAlive: true,
     logging: true,

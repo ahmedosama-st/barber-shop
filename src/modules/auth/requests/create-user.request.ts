@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
@@ -54,7 +54,7 @@ export class CreateUserRequest {
   @IsString()
   username: string;
 
-  @ApiProperty({ description: 'User device token' })
+  @ApiPropertyOptional({ description: 'User device token' })
   @IsOptional()
   @Matches(FCM_TOKEN_VALIDATOR.pattern, FCM_TOKEN_VALIDATOR.options)
   deviceToken?: string;

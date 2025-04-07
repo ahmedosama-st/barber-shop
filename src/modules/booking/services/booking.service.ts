@@ -138,7 +138,7 @@ export class BookingService {
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.branch', 'branch')
       .leftJoinAndSelect('booking.shop', 'shop')
-      .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
+      .leftJoinAndSelect('booking.timeSlots', 'timeslot')
       .leftJoinAndSelect('booking.services', 'service')
       .select([
         // Select Booking fields
@@ -158,13 +158,15 @@ export class BookingService {
         'shop.name',
 
         // Select TimeSlots fields
-        'timeSlots.id',
-        'timeSlots.startTime',
-        'timeSlots.endTime',
+        'timeslot.id',
+        'timeslot.startTime',
+        'timeslot.endTime',
 
         //Select service fields
+        'service.id',
         'service.name',
         'service.averageDuration',
+        'service.price',
       ])
       .where('booking.user_id = :userId', { userId })
       .andWhere(
@@ -310,6 +312,7 @@ export class BookingService {
           status: options.status,
         },
       )
+      .orderBy('booking.bookingDate', 'DESC')
       .take(options.limit ? options.limit : 20)
       .skip(options.offset ? options.offset : 0)
       .getMany();

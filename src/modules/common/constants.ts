@@ -78,3 +78,5 @@ export const LONGITUDE_VALIDATOR = {
 };
 
 export const SLOT_DURATION = 15;
+
+export const SLOT_TOLERANCE = 5;

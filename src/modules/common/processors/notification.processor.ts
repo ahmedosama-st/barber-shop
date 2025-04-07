@@ -3,7 +3,7 @@ import { QUEUES } from '@common/constants';
 import { Job } from 'bullmq';
 import { FirebaseService } from '@common/firebase.service';
 
-@Processor(QUEUES.notifications, { concurrency: 3 })
+@Processor(QUEUES.notifications, { concurrency: 5 })
 export class NotificationProcessor extends WorkerHost {
   constructor(private readonly firebaseService: FirebaseService) {
     super();

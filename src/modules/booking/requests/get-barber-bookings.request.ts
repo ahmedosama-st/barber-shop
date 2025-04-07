@@ -3,13 +3,9 @@ import {
   isDateString,
   IsDateString,
   IsEnum,
-  IsNumber,
   IsOptional,
-  Validate,
   ValidateIf,
 } from 'class-validator';
-import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
-import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 import { BadRequestException } from '@nestjs/common';
 import dayjs from 'dayjs';
 
@@ -18,14 +14,10 @@ export class GetBarberBookingsRequest {
   @IsOptional()
   status: BookingStatusEnum;
 
-  @IsNumber()
   @IsOptional()
-  @Validate(ValidateLimitParameter)
   limit: number;
 
-  @IsNumber()
   @IsOptional()
-  @Validate(ValidateOffsetParameter)
   offset: number;
 
   @IsOptional()

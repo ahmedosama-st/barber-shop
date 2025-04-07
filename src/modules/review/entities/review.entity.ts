@@ -17,21 +17,27 @@ import { ReviewStatusEnum } from '@modules/review/enums/review-status.enum';
 @Entity({ name: 'reviews' })
 @Unique(['user', 'booking'])
 export class ReviewEntity extends AbstractEntity {
-  @ManyToOne(() => UserEntity, (user) => user.reviews)
+  @ManyToOne(() => UserEntity, (user) => user.reviews, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   @Index({ unique: false })
   user: UserEntity;
 
-  @ManyToOne(() => BarberEntity, (barber) => barber.reviews)
+  @ManyToOne(() => BarberEntity, (barber) => barber.reviews, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'barber_id' })
   @Index()
   barber: BarberEntity;
 
-  @ManyToOne(() => BranchEntity, (branch) => branch.reviews)
+  @ManyToOne(() => BranchEntity, (branch) => branch.reviews, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'branch_id' })
   branch: BranchEntity;
 
-  @OneToOne(() => BookingEntity, (booking) => booking.review)
+  @OneToOne(() => BookingEntity, (booking) => booking.review, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'booking_id' })
   @Index()
   booking: BookingEntity;

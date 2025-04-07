@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Roles } from '@common/enums/roles.enum';
 import { UUID } from '@common/types/uuid.type';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
@@ -6,30 +7,62 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
 
 export class UserDto {
-  @Expose({ groups: ['internal', 'login'] })
-  id: UUID;
+  @ApiProperty({
+    description: 'The email address of the user',
+    example: 'user@example.com',
+  })
   @Expose()
   email: string;
+
+  @ApiProperty({
+    description: 'The phone number of the user',
+    example: '+123456789',
+  })
   @Expose()
   phoneNumber: string;
+
+  @ApiProperty({
+    description: 'The username of the user',
+    example: 'john_doe',
+  })
   @Expose()
   username: string;
-  @Expose({ groups: ['login'] })
-  password: string;
+
+  @ApiProperty({
+    description: 'The country code of the user’s phone number',
+    example: 'US',
+  })
   @Expose()
   countryCode: string;
-  @Expose({ groups: ['internal', 'login'] })
-  isActive: boolean;
-  @Expose({ groups: ['internal', 'login'] })
-  role: Roles;
 
+  @ApiProperty({
+    description: 'Points accumulated by the user',
+    type: Number,
+    example: 100,
+  })
   @Expose()
   @Type(() => PointsDto)
   @Transform(({ value }: { value: PointsEntity }) => (value ? value.points : 0))
   points: PointsDto;
 
-  @Expose({ groups: ['internal'] })
+  @ApiProperty({
+    description: 'The profile picture URL of the user',
+    example: 'https://example.com/profile-picture.jpg',
+  })
+  @Expose()
   pictureUrl: string;
+
+  @Expose({ groups: ['internal', 'login'] })
+  id: UUID;
+
+  @Expose({ groups: ['login'] })
+  password: string;
+
+  @Expose({ groups: ['internal', 'login'] })
+  isActive: boolean;
+
+  @Expose({ groups: ['internal', 'login'] })
+  role: Roles;
 
   @Expose({ groups: ['internal', 'login'] })
   @Type(() => DeviceTokenDto)
@@ -40,6 +73,7 @@ export class UserDto {
 
   @Exclude()
   resetTokenPassword: string;
+
   @Exclude()
   resetTokenExpirationPassword: Date;
 }

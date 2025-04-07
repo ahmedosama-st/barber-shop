@@ -43,7 +43,7 @@ export class BookingMapper {
     // NOTE: This is temp until we have actual payments
     entity.specialRequests = dto.specialRequests;
     entity.cancellationReason = dto.cancellationReason;
-    entity.isConfirmed = dto.isConfirmed;
+    entity.isConfirmed = false;
 
     entity.bookingDate = dto.bookingDate;
     entity.timeSlots =

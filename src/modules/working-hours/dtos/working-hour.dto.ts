@@ -33,14 +33,16 @@ export class WorkingHourDto {
 
   @ApiProperty({
     description: 'Starting date of working shift',
-    format: 'Date',
+    type: Date,
+    example: '2025-01-01',
   })
   @Exclude()
   from: Date;
 
   @ApiProperty({
     description: 'Ending date of working shift',
-    format: 'Date',
+    type: Date,
+    example: '2025-01-15',
   })
   @Exclude()
   to: Date;

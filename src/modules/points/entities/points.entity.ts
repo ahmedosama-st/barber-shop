@@ -13,13 +13,4 @@ export class PointsEntity extends AbstractEntity {
 
   @Column({ type: 'int', default: 0 })
   points: number;
-
-  @Column({ type: 'int', default: 0 })
-  totalEarned: number;
-
-  @Column({ type: 'int', default: 0 })
-  totalRedeemed: number;
-
-  @Column({ type: 'int', default: 0 })
-  totalWithdrawn: number;
 }

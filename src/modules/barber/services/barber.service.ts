@@ -237,7 +237,10 @@ export class BarberService {
     );
   }
 
-  async applyForVacation(barberId: UUID, { from, to }: BarberVacationRequest) {
+  async applyForVacation(
+    barberId: UUID,
+    { from, to }: BarberVacationRequest,
+  ): Promise<{ message: string }> {
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
         const exclusion = await entityManager
@@ -313,7 +316,7 @@ export class BarberService {
           );
           try {
             await this.notificationQueue.add(
-              'notifyCustomerAboutCancellation',
+              'notifyCustomersAboutCancellation',
               {
                 tokens: customerTokens,
                 notification: {
@@ -322,29 +325,28 @@ export class BarberService {
                 },
               },
             );
+            await this.barberQueue.addBulk([
+              {
+                name: 'setBarberToUnAvailable',
+                data: { from, to, barberId },
+                opts: { delay: new Date(from).getTime() - Date.now() },
+              },
+              {
+                name: 'setBarberToAvailable',
+                data: { barberId },
+                opts: { delay: new Date(to).getTime() - Date.now() },
+              },
+              {
+                name: 'deductBarberPoints',
+                data: { barberId, bookingIds },
+                opts: { delay: new Date(from).getTime() - Date.now() },
+              },
+            ]);
           } catch (error) {
             this.logger.error('Failed to enqueue customer notification', error);
-            throw new Error('Failed to process vacation request');
+            throw new BadRequestException('Something went wrong');
           }
         }
-
-        await this.barberQueue.addBulk([
-          {
-            name: 'setBarberToUnAvailable',
-            data: { from, to, barberId },
-            opts: { delay: new Date(from).getTime() - Date.now() },
-          },
-          {
-            name: 'setBarberToAvailable',
-            data: { barberId },
-            opts: { delay: new Date(to).getTime() - Date.now() },
-          },
-          {
-            name: 'deductBarberPoints',
-            data: { barberId, bookingIds },
-            opts: { delay: new Date(from).getTime() - Date.now() },
-          },
-        ]);
 
         this.logger.log(
           `Barber ${barberId} is out for vacation from ${from} to ${to}`,
