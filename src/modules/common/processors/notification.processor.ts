@@ -10,8 +10,8 @@ export class NotificationProcessor extends WorkerHost {
   }
 
   async process(job: Job) {
-    await this.firebaseService.sendMessageToMany({
-      tokens: job.data.tokens,
+    await this.firebaseService.sendMessage({
+      token: job.data.tokens,
       notification: job.data.notification,
     });
   }

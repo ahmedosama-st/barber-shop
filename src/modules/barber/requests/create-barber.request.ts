@@ -11,6 +11,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
@@ -65,12 +66,18 @@ export class CreateBarberRequest {
   @IsPositive()
   yearsOfExperience: number;
 
+  @ValidateIf((self: CreateBarberRequest) => {
+    return self.role !== Roles.Owner;
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => CreateSpecialityRequest)
   specialties: CreateSpecialityRequest[];
 
+  @ValidateIf((self: CreateBarberRequest) => {
+    return self.role !== Roles.Owner;
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })

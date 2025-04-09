@@ -24,7 +24,7 @@ export class ClaimsEntity extends AbstractEntity {
   })
   status: ClaimStatusEnum;
 
-  @ManyToOne(() => UserEntity, (user) => user.claims)
+  @ManyToOne(() => UserEntity, (user) => user.claims, { onDelete: 'CASCADE' })
   @JoinColumn()
   user: UserEntity;
 

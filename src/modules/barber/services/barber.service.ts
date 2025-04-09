@@ -55,6 +55,10 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
+import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
+import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
+import { Roles } from '@common/enums/roles.enum';
+import { PointsEntity } from '@modules/points/entities/points.entity';
 
 dayjs.extend(isBetween);
 
@@ -415,20 +419,23 @@ export class BarberService {
           password: await bcrypt.hash(createBarberRequest.password, 10),
           username: createBarberRequest.name,
           role: createBarberRequest.role,
+          isActive: true,
         }),
       );
+
+      await manager.save(PointsEntity, user.points);
 
       const barberEntity = BarberMapper.toEntity({
         yearsOfExperience: createBarberRequest.yearsOfExperience,
         rating: 0,
+        name: createBarberRequest.name,
         available: true,
         user,
-        workingHours: plainToInstance(
-          WorkingHourDto,
-          createBarberRequest.workingHours,
-        ),
         branch: plainToInstance(BranchDto, branch),
-        specializations: plainToInstance(
+      });
+
+      if (createBarberRequest.role !== Roles.Owner) {
+        barberEntity.specializations = plainToInstance(
           BarberSpecializationDto,
           createBarberRequest.specialties.map(
             (
@@ -439,12 +446,12 @@ export class BarberService {
               priceOverride: specialty.priceOverride,
             }),
           ),
-        ),
-      });
+        ).map(
+          BarberSpecializationMapper.toEntity,
+        ) as BarberSpecializationEntity[];
 
-      if (barberEntity.workingHours && barberEntity.workingHours.length > 0) {
         const validatedWorkingHours = [];
-        for (const workingHour of barberEntity.workingHours) {
+        for (const workingHour of createBarberRequest.workingHours) {
           const persistedWorkingHour =
             await this.workingHoursService.findOrCreate(workingHour);
           validatedWorkingHours.push(persistedWorkingHour);
@@ -461,7 +468,7 @@ export class BarberService {
     return plainToInstance(
       BarberDto,
       await this.barberRepository.find({
-        relations: ['workingHours', 'specializations', 'branch'],
+        relations: ['workingHours', 'specializations', 'branch', 'user'],
       }),
     );
   }
