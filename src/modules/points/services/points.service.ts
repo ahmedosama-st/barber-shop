@@ -167,7 +167,7 @@ export class PointsService {
 
     try {
       await this.notificationQueue.add('notifyUserAboutRedemption', {
-        tokens: claim.user.tokens,
+        tokens: claim.user.currentToken,
         notification: {
           title: 'Your redemption request was approved',
           body: `Your redemption request of ${claim.amount} points was approved.`,
@@ -222,7 +222,7 @@ export class PointsService {
 
         try {
           await this.notificationQueue.add('notifyUserAboutRedemption', {
-            tokens: claim.user.tokens,
+            tokens: claim.user.currentToken,
             notification: {
               title: 'Your redemption request was rejected',
               body: `Your redemption request of ${claim.amount} points was rejected. Reason: ${rejectionReason}`,

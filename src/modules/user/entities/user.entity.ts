@@ -86,7 +86,11 @@ export class UserEntity extends AbstractEntity {
   })
   claims: ClaimsEntity[];
 
-  get tokens() {
-    return this.deviceTokens.map(({ token }) => token);
+  get currentToken() {
+    return (
+      this.deviceTokens?.sort(
+        (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+      )[0]?.token || null
+    );
   }
 }
