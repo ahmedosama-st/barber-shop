@@ -95,7 +95,11 @@ export class PointsService {
       where: { user: { id: userId } },
     });
 
-    const { points } = await this.pointsRepository.findOne({
+    if (entities.length === 0) {
+      throw new NotFoundException('User has no claims');
+    }
+
+    const { points } = await this.pointsRepository.findOneOrFail({
       where: { user: { id: userId } },
       select: ['points', 'id'],
     });
@@ -208,8 +212,6 @@ export class PointsService {
             where: { user: { id: claim.user.id } },
           },
         );
-
-        console.log('=>(points.service.ts:206) userPoints', userPoints);
 
         if (!userPoints) {
           throw new NotFoundException('User points record not found');
