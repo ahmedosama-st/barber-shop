@@ -11,9 +11,11 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { UserEntity } from '@modules/user/entities/user.entity';
+import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 export class BarberMapper {
-  static toEntity(dto: BarberDto): Partial<BarberEntity> {
+  static toEntity(dto: Partial<BarberDto>): Partial<BarberEntity> {
     const entity = new BarberEntity();
 
     entity.id = dto.id ?? (v4() as UUID);
@@ -21,6 +23,9 @@ export class BarberMapper {
     entity.available = dto.available;
     entity.rating = dto.rating;
     entity.experience_years = dto.yearsOfExperience;
+    entity.branch = dto.branch
+      ? (BranchMapper.toEntity(dto.branch) as BranchEntity)
+      : undefined;
     entity.user = dto.user
       ? (UserMapper.toEntity(dto.user) as UserEntity)
       : undefined;

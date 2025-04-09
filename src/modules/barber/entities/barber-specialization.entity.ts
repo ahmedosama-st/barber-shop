@@ -7,6 +7,7 @@ import { ServiceEntity } from '@modules/service/entities/service.entity';
 export class BarberSpecializationEntity extends AbstractEntity {
   @ManyToOne(() => BarberEntity, (barber) => barber.specializations, {
     nullable: false,
+    onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'barber_id' })
   barber: BarberEntity;

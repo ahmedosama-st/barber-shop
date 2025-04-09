@@ -24,7 +24,9 @@ export class BranchMapper {
     entity.buildingNumber = dto.buildingNumber;
     entity.postalCode = dto.postalCode;
     entity.thumbnailUrl = dto.thumbnailUrl;
-    entity.shop = ShopMapper.toEntity(dto.shop as ShopDto) as ShopEntity;
+    entity.shop = dto.shop
+      ? (ShopMapper.toEntity(dto.shop as ShopDto) as ShopEntity)
+      : undefined;
     entity.services =
       (dto.services?.map(ServiceMapper.toEntity) as ServiceEntity[]) ?? [];
     entity.workingHours =

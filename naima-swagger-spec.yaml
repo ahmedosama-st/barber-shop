@@ -355,6 +355,41 @@ paths:
                 type: object
       summary: Update shift details for a barber
       tags: *a5
+  /api/barbers/create:
+    post:
+      operationId: BarberController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBarberRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a5
+  /api/barbers:
+    get:
+      operationId: BarberController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a5
+  /api/barbers/{barberId}:
+    delete:
+      operationId: BarberController_delete
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a5
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -518,40 +553,6 @@ paths:
           description: Booking not found or unable to update
       summary: Mark a booking as completed
       tags: *a6
-  /api/bookings/barber:
-    get:
-      operationId: BookingController_getBarberBookings
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a6
-  /api/bookings/user/booking/{bookingId}:
-    get:
-      operationId: BookingController_getBookingDetails
-      parameters:
-        - name: bookingId
-          required: true
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a6
-  /api/bookings/barber/booking/{bookingId}/complete:
-    put:
-      operationId: BookingController_markBookingAsCompleted
-      parameters:
-        - name: bookingId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a6
   /api/shops:
     post:
       operationId: ShopController_create
@@ -682,8 +683,64 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags:
+      tags: &a9
         - Points
+  /api/points/redeem:
+    post:
+      operationId: PointsController_redeemPoints
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemPointsRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a9
+  /api/points/claims/review:
+    get:
+      operationId: PointsController_listClaimsForReview
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a9
+  /api/points/claims/{id}/approve:
+    patch:
+      operationId: PointsController_approveRedemption
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a9
+  /api/points/claims/{id}/reject:
+    patch:
+      operationId: PointsController_rejectRedemption
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectRedemptionRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a9
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1325,6 +1382,30 @@ components:
           example: 2024-01-01T17:00:00Z
       required:
         - workingHours
+    CreateBarberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -1494,5 +1575,11 @@ components:
         - countryCode
         - rate
     CreateReviewRequest:
+      type: object
+      properties: {}
+    RedeemPointsRequest:
+      type: object
+      properties: {}
+    RejectRedemptionRequest:
       type: object
       properties: {}

@@ -1,3 +1,27 @@
+import * as bcrypt from 'bcrypt';
+import {
+  BOOKING_DAYS_PENALTY_THRESHOLD,
+  QUEUES,
+  SLOT_DURATION,
+} from '@common/constants';
+import { LoggerService } from '@common/logger.service';
+import { UUID } from '@common/types/uuid.type';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
+import { BarberEntity } from '@modules/barber/entities/barber.entity';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
+import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
+import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
+import { BookingService } from '@modules/booking/services/booking.service';
+import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
+import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
+import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
+import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
   forwardRef,
@@ -5,21 +29,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, FindOneOptions, In, Repository } from 'typeorm';
-import { UUID } from '@common/types/uuid.type';
-import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
-import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { ServiceDto } from '@modules/service/dtos/service.dto';
-import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
-import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { Queue } from 'bullmq';
+import { plainToInstance } from 'class-transformer';
+import dayjs from 'dayjs';
+import isBetween from 'dayjs/plugin/isBetween';
 import {
-  BOOKING_DAYS_PENALTY_THRESHOLD,
-  QUEUES,
-  SLOT_DURATION,
-} from '@common/constants';
-import {
+  chain,
   concat,
   every,
   flatMap,
@@ -30,21 +46,15 @@ import {
   slice,
   uniqBy,
 } from 'lodash';
-import { plainToInstance } from 'class-transformer';
-import { BarberDto } from '@modules/barber/dtos/barber.dto';
-import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
-import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
-import { LoggerService } from '@common/logger.service';
-import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
-import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
-import { BookingService } from '@modules/booking/services/booking.service';
-import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
-import { BookingEntity } from '@modules/booking/entities/booking.entity';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import dayjs from 'dayjs';
-import isBetween from 'dayjs/plugin/isBetween';
-import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
+import { EntityManager, FindOneOptions, In, Repository } from 'typeorm';
+import { CreateBarberRequest } from '@modules/barber/requests/create-barber.request';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
+import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
+import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { UserEntity } from '@modules/user/entities/user.entity';
+import { UserMapper } from '@modules/user/mappers/user.mapper';
+import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
 
 dayjs.extend(isBetween);
 
@@ -67,6 +77,8 @@ export class BarberService {
     private readonly notificationQueue: Queue,
     @InjectQueue(QUEUES.barbers)
     private readonly barberQueue: Queue,
+    @InjectRepository(BranchEntity)
+    private readonly branchRepository: Repository<BranchEntity>,
   ) {}
 
   async getSchedule(
@@ -355,6 +367,139 @@ export class BarberService {
         return {
           message: 'Vacation applied successfully',
         };
+      },
+    );
+  }
+
+  async create(createBarberRequest: CreateBarberRequest) {
+    await this.barberRepository.manager.transaction(async (manager) => {
+      // Use the transactional manager within this callback function
+      const branch = await manager.findOne(this.branchRepository.target, {
+        where: { id: createBarberRequest.branchId },
+      });
+
+      if (!branch) {
+        throw new NotFoundException('Branch not found');
+      }
+
+      const services = await manager.find(this.serviceRepository.target, {
+        where: {
+          id: In(
+            chain(createBarberRequest.specialties)
+              .flatMap((s) => s.serviceId)
+              .value(),
+          ),
+        },
+      });
+
+      if (services.length !== createBarberRequest.specialties.length) {
+        throw new NotFoundException('Some services were not found');
+      }
+
+      if (
+        await manager.exists(UserEntity, {
+          where: [
+            { email: createBarberRequest.email },
+            { phoneNumber: createBarberRequest.phoneNumber },
+          ],
+        })
+      ) {
+        throw new BadRequestException('User already exists');
+      }
+      const user = await manager.save(
+        UserEntity,
+        UserMapper.toEntity({
+          email: createBarberRequest.email,
+          phoneNumber: createBarberRequest.phoneNumber,
+          countryCode: createBarberRequest.countryCode,
+          password: await bcrypt.hash(createBarberRequest.password, 10),
+          username: createBarberRequest.name,
+          role: createBarberRequest.role,
+        }),
+      );
+
+      const barberEntity = BarberMapper.toEntity({
+        yearsOfExperience: createBarberRequest.yearsOfExperience,
+        rating: 0,
+        available: true,
+        user,
+        workingHours: plainToInstance(
+          WorkingHourDto,
+          createBarberRequest.workingHours,
+        ),
+        branch: plainToInstance(BranchDto, branch),
+        specializations: plainToInstance(
+          BarberSpecializationDto,
+          createBarberRequest.specialties.map(
+            (
+              specialty: CreateSpecialityRequest,
+            ): Partial<BarberSpecializationDto> => ({
+              yearsOfExperience: specialty.yearsOfExperience,
+              service: services.find((s) => s.id === specialty.serviceId),
+              priceOverride: specialty.priceOverride,
+            }),
+          ),
+        ),
+      });
+
+      if (barberEntity.workingHours && barberEntity.workingHours.length > 0) {
+        const validatedWorkingHours = [];
+        for (const workingHour of barberEntity.workingHours) {
+          const persistedWorkingHour =
+            await this.workingHoursService.findOrCreate(workingHour);
+          validatedWorkingHours.push(persistedWorkingHour);
+        }
+        barberEntity.workingHours = validatedWorkingHours;
+      }
+
+      // Save barberEntity using EntityManager to stay within the transaction
+      await manager.save(this.barberRepository.target, barberEntity);
+    });
+  }
+
+  async findAll() {
+    return plainToInstance(
+      BarberDto,
+      await this.barberRepository.find({
+        relations: ['workingHours', 'specializations', 'branch'],
+      }),
+    );
+  }
+
+  async delete(barberId: UUID): Promise<void> {
+    await this.barberRepository.manager.transaction(
+      async (transactionManager) => {
+        const barber = await transactionManager.findOne(BarberEntity, {
+          where: { id: barberId },
+          relations: [
+            'user',
+            'specializations',
+            'workingHours',
+            'workingHoursExclusions',
+          ],
+        });
+
+        if (!barber) {
+          throw new NotFoundException('Barber not found');
+        }
+
+        if (barber.specializations?.length) {
+          await transactionManager.remove(barber.specializations);
+        }
+
+        if (barber.workingHours?.length) {
+          await transactionManager.remove(barber.workingHours);
+        }
+
+        if (barber.workingHoursExclusions?.length) {
+          await transactionManager.remove(barber.workingHoursExclusions);
+        }
+
+        if (barber.user) {
+          await transactionManager.remove(barber.user);
+        }
+
+        await transactionManager.remove(barber);
       },
     );
   }
