@@ -15,6 +15,7 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { getPostgresDbConfig } from '@/database-connection';
 import { createKeyv } from '@keyv/redis';
 import { Cacheable } from 'cacheable';
+import { SettingsModule } from '@modules/settings/settings.module';
 
 @Global()
 @Module({
@@ -52,6 +53,7 @@ import { Cacheable } from 'cacheable';
       },
       inject: [ConfigService],
     }),
+    SettingsModule,
   ],
   providers: [
     LoggerService,
