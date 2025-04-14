@@ -4,38 +4,95 @@ import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class TwilioService {
-  private client: Twilio;
+  private readonly client: Twilio;
 
   constructor(private readonly configService: ConfigService) {
     const accountSid = this.configService.get<string>('TWILIO_ACCOUNT_SID');
     const authToken = this.configService.get<string>('TWILIO_AUTH_TOKEN');
 
+    if (!accountSid || !authToken) {
+      throw new Error('Twilio credentials are not properly configured.');
+    }
+
     this.client = new Twilio(accountSid, authToken);
   }
 
-  async sendOtp(phoneNumber: string) {
+  // Sends an OTP to the specified phone number.
+  async sendOtp(
+    phoneNumber: string,
+  ): Promise<{ success: boolean; message: string }> {
     const serviceSid = this.configService.get<string>(
       'TWILIO_VERIFICATION_SERVICE_SID',
     );
 
-    let msg = 'pending';
-    await this.client.verify.v2
-      .services(serviceSid)
-      .verifications.create({ to: phoneNumber, channel: 'sms' })
-      .then((verification) => (msg = verification.status));
+    if (!serviceSid) {
+      return {
+        success: false,
+        message: 'Verification service SID is not configured.',
+      };
+    }
 
-    return { msg };
+    try {
+      const verification = await this.client.verify.v2
+        .services(serviceSid)
+        .verifications.create({ to: phoneNumber, channel: 'sms' });
+
+      if (verification.status === 'pending') {
+        return {
+          success: true,
+          message: `OTP has been sent to ${phoneNumber}.`,
+        };
+      } else {
+        return {
+          success: false,
+          message: 'Failed to send OTP. Please try again.',
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: `Error sending OTP: ${error.message || 'Unknown error occurred.'}`,
+      };
+    }
   }
 
-  async verifyOtp(phoneNumber: string, code: string) {
-    const serviceSid = this.configService.get(
+  // Verifies the provided OTP for the given phone number.
+  async verifyOtp(
+    phoneNumber: string,
+    code: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const serviceSid = this.configService.get<string>(
       'TWILIO_VERIFICATION_SERVICE_SID',
     );
-    let msg = '';
-    await this.client.verify.v2
-      .services(serviceSid)
-      .verificationChecks.create({ to: phoneNumber, code: code })
-      .then((verification) => (msg = verification.status));
-    return { msg: msg };
+
+    if (!serviceSid) {
+      return {
+        success: false,
+        message: 'Verification service SID is not configured.',
+      };
+    }
+
+    try {
+      const verificationCheck = await this.client.verify.v2
+        .services(serviceSid)
+        .verificationChecks.create({ to: phoneNumber, code });
+
+      if (verificationCheck.status !== 'approved') {
+        return {
+          success: false,
+          message: 'Invalid or expired OTP. Please try again.',
+        };
+      }
+
+      return {
+        success: true,
+        message: 'OTP verification successful!',
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `Error verifying OTP: ${error.message || 'Unknown error occurred.'}`,
+      };
+    }
   }
 }

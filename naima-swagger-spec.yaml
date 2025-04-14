@@ -176,6 +176,24 @@ paths:
         "200":
           description: ""
       tags: *a2
+  /api/users/otp/{phoneNumber}/verify/{otp}:
+    get:
+      operationId: UserController_verifyOtp
+      parameters:
+        - name: phoneNumber
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: otp
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a2
   /api/settings:
     get:
       operationId: SettingsController_getSettings

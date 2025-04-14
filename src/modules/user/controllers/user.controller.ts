@@ -71,4 +71,11 @@ export class UserController {
   async testOtp(@Param('phoneNumber') phoneNumber: string) {
     return this.twilioService.sendOtp(phoneNumber);
   }
+  @Get('/otp/:phoneNumber/verify/:otp')
+  async verifyOtp(
+    @Param('phoneNumber') phoneNumber: string,
+    @Param('otp') otp: string,
+  ) {
+    return this.twilioService.verifyOtp(phoneNumber, otp);
+  }
 }
