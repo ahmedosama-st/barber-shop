@@ -112,6 +112,7 @@ export class AuthService {
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
+    console.log('=>(auth.service.ts:116) otpDto', otpDto);
     const user = await this.userService.findOneBy(
       {
         where: { phoneNumber: otpDto.phoneNumber },
@@ -121,7 +122,11 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    const verification = true;
+    console.log('=>(auth.service.ts:125) user', user);
+    const verification = await this.twilioService.verifyOtp(
+      `${user.countryCode}${user.phoneNumber}`,
+      otpDto.otp,
+    );
 
     if (!verification) {
       throw new ConflictException('Invalid OTP');
