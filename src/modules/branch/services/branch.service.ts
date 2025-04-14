@@ -14,12 +14,13 @@ import { WorkingHoursService } from '@modules/working-hours/services/working-hou
 import { ServiceService } from '@modules/service/services/service.service';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
-import { EARTH_RADIUS_KM, RADIUS_THRESHOLD_KM } from '@common/constants';
+import { EARTH_RADIUS_KM } from '@common/constants';
 import { plainToInstance } from 'class-transformer';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import dayjs from 'dayjs';
+import { SettingsService } from '@modules/settings/services/settings.service';
 
 @Injectable()
 export class BranchService {
@@ -29,6 +30,7 @@ export class BranchService {
     private readonly shopService: ShopService,
     private readonly workingHoursService: WorkingHoursService,
     private readonly servicesService: ServiceService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async create(shopId: UUID, createBranchRequest: CreateBranchRequest) {
@@ -191,7 +193,7 @@ export class BranchService {
     userId: UUID,
   ) {
     let query = this.buildBaseQuery(userId);
-    query = this.applyFilters(query, filters);
+    query = await this.applyFilters(query, filters);
     query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
     const branches = await query.getRawAndEntities();
@@ -308,7 +310,7 @@ export class BranchService {
     return query;
   }
 
-  private applyFilters(
+  private async applyFilters(
     query: SelectQueryBuilder<BranchEntity>,
     filters: FilterBranchesRequest,
   ) {
@@ -341,7 +343,11 @@ export class BranchService {
         SIN(RADIANS(branch.latitude))
       )
     ) <= :radius`,
-        { radius: RADIUS_THRESHOLD_KM },
+        {
+          radius: await this.settingsService.getSettingsByKey(
+            'radiusThresholdInKM',
+          ),
+        },
       );
     }
 

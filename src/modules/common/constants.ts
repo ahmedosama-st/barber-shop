@@ -10,10 +10,6 @@ export const jwtConstants = ((configService: ConfigService) => ({
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
 }))(configService);
 
-export const BOOKING_DAYS_PENALTY_THRESHOLD = 2;
-
-export const BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO = 10;
-
 export const QUEUES = {
   notifications: 'notifications',
   barbers: 'barbers',
@@ -44,7 +40,6 @@ export const MOBILE_NUMBER_VALIDATOR = {
 };
 
 export const EARTH_RADIUS_KM = 6371;
-export const RADIUS_THRESHOLD_KM = 400;
 
 export const WORKING_HOURS_VALIDATOR = {
   pattern: /^(?:[01]\d|2[0-3]):[0-5]\d$/,
@@ -76,7 +71,3 @@ export const LONGITUDE_VALIDATOR = {
       'Invalid longitude, please make sure you follow the format (+/-XXX.XXXX)',
   },
 };
-
-export const SLOT_DURATION = 15;
-
-export const SLOT_TOLERANCE = 5;

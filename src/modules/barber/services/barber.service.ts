@@ -1,9 +1,5 @@
 import * as bcrypt from 'bcrypt';
-import {
-  BOOKING_DAYS_PENALTY_THRESHOLD,
-  QUEUES,
-  SLOT_DURATION,
-} from '@common/constants';
+import { QUEUES } from '@common/constants';
 import { LoggerService } from '@common/logger.service';
 import { UUID } from '@common/types/uuid.type';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
@@ -59,6 +55,7 @@ import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-speci
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { Roles } from '@common/enums/roles.enum';
 import { PointsEntity } from '@modules/points/entities/points.entity';
+import { SettingsService } from '@modules/settings/services/settings.service';
 
 dayjs.extend(isBetween);
 
@@ -83,6 +80,7 @@ export class BarberService {
     private readonly barberQueue: Queue,
     @InjectRepository(BranchEntity)
     private readonly branchRepository: Repository<BranchEntity>,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async getSchedule(
@@ -288,11 +286,14 @@ export class BarberService {
         );
 
         const today = dayjs().startOf('day');
-        const bookingIds = flatMap(upcomingBookings, (bookings, date) => {
+        const bookingIds = flatMap(upcomingBookings, async (bookings, date) => {
           const bookingDate = dayjs(date);
           if (
             bookingDate.isSameOrAfter(today) &&
-            bookingDate.diff(today, 'day') <= BOOKING_DAYS_PENALTY_THRESHOLD
+            bookingDate.diff(today, 'day') <=
+              (await this.settingsService.getSettingsByKey(
+                'bookingDaysPenaltyThreshold',
+              ))
           ) {
             return bookings.map((booking) => booking.id);
           }
@@ -525,6 +526,8 @@ export class BarberService {
       (sum, service) => sum + service.averageDuration,
       0,
     );
+    const SLOT_DURATION =
+      await this.settingsService.getSettingsByKey('slotDuration');
 
     let slotsNeeded: number;
     const remainder = totalDuration % SLOT_DURATION;

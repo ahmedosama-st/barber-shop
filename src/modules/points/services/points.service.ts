@@ -22,6 +22,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { QUEUES } from '@common/constants';
 import { PointsDto } from '@modules/points/dtos/points.dto';
+import { OrderEnum } from '@common/enums/order.enum';
 
 @Injectable()
 export class PointsService {
@@ -93,6 +94,9 @@ export class PointsService {
   async getUserClaims(userId: UUID) {
     const entities = await this.claimsRepository.find({
       where: { user: { id: userId } },
+      order: {
+        createdAt: OrderEnum.DESC,
+      },
     });
 
     if (entities.length === 0) {

@@ -16,6 +16,8 @@ import { getPostgresDbConfig } from '@/database-connection';
 import { createKeyv } from '@keyv/redis';
 import { Cacheable } from 'cacheable';
 import { SettingsModule } from '@modules/settings/settings.module';
+import { SettingsService } from '@modules/settings/services/settings.service';
+import { SettingsEntity } from '@modules/settings/entities/settings.entity';
 
 @Global()
 @Module({
@@ -40,6 +42,7 @@ import { SettingsModule } from '@modules/settings/settings.module';
       },
       inject: [ConfigService],
     }),
+    TypeOrmModule.forFeature([SettingsEntity]),
     BullModule.registerQueue({ name: QUEUES.notifications }),
     ScheduleModule.forRoot(),
     SentryModule.forRoot(),
@@ -91,6 +94,7 @@ import { SettingsModule } from '@modules/settings/settings.module';
       inject: [ConfigService],
     },
     NotificationProcessor,
+    SettingsService,
   ],
   exports: [
     LoggerService,
@@ -98,6 +102,7 @@ import { SettingsModule } from '@modules/settings/settings.module';
     MinIoService,
     CacheService,
     FirebaseService,
+    SettingsService,
     'CACHE_INSTANCE',
     BullModule,
   ],

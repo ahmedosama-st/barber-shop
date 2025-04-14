@@ -1,13 +1,15 @@
 // settings.controller.ts
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { SettingsDto } from '@modules/settings/dtos/settings.dto';
+import { CacheInterceptor } from '@common/interceptors/cache.interceptor';
 
 @Controller('settings')
 export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
   @Get()
+  @UseInterceptors(CacheInterceptor)
   async getSettings(): Promise<SettingsDto> {
     return this.settingsService.getSettings();
   }

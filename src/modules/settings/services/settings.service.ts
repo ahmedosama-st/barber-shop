@@ -17,13 +17,6 @@ export class SettingsService {
   ) {}
 
   async getSettings(): Promise<SettingsDto> {
-    const cacheKey = 'settings';
-    const cachedSettings = await this.cache.get<SettingsDto>(cacheKey);
-
-    if (cachedSettings) {
-      return plainToInstance(SettingsDto, cachedSettings);
-    }
-
     const settings = await this.settingsRepository.findOne({
       select: ['data'],
       where: {
@@ -35,12 +28,26 @@ export class SettingsService {
       return;
     }
 
-    const settingsDto = plainToInstance(SettingsDto, settings.data);
-
-    await this.cache.set(cacheKey, settingsDto, ms('365d'));
-
-    return settingsDto;
+    return plainToInstance(SettingsDto, settings.data);
   }
+
+  async getSettingsByKey(key: keyof SettingsDto): Promise<any> {
+    const cacheKey = 'settings';
+    const cachedSettings = await this.cache.get<SettingsDto>(cacheKey);
+
+    if (cachedSettings) {
+      return cachedSettings[key];
+    }
+
+    const settings = await this.getSettings();
+
+    if (!settings) {
+      return null;
+    }
+
+    return settings[key];
+  }
+
   async updateSettings(settings: Partial<SettingsDto>): Promise<SettingsDto> {
     const cacheKey = 'settings';
     const currentSettings = await this.settingsRepository.findOne({
@@ -58,7 +65,7 @@ export class SettingsService {
 
       await this.cache.delete(cacheKey);
       const newSettings = await this.getSettings();
-      await this.cache.set(cacheKey, newSettings, ms('365d'));
+      await this.cache.set(cacheKey, newSettings, ms('20m'));
       return newSettings;
     }
 
@@ -71,7 +78,7 @@ export class SettingsService {
 
     await this.cache.delete(cacheKey);
     const updatedSettings = await this.getSettings();
-    await this.cache.set(cacheKey, updatedSettings, ms('365d'));
+    await this.cache.set(cacheKey, updatedSettings, ms('20m'));
     return updatedSettings;
   }
 }
