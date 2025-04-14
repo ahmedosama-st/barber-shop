@@ -1,7 +1,6 @@
 import { Global, Logger, Module } from '@nestjs/common';
 import { LoggerService } from '@common/logger.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { InfobipService } from '@common/infobip.service';
 import { MinIoService } from '@common/minio.service';
 import { FirebaseService } from '@common/firebase.service';
 import { CacheService } from '@common/cache.service';
@@ -15,6 +14,7 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { getPostgresDbConfig } from '@/database-connection';
 import { createKeyv } from '@keyv/redis';
 import { Cacheable } from 'cacheable';
+import { TwilioService } from '@common/twilio.service';
 import { SettingsModule } from '@modules/settings/settings.module';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { SettingsEntity } from '@modules/settings/entities/settings.entity';
@@ -62,7 +62,6 @@ import { SettingsEntity } from '@modules/settings/entities/settings.entity';
     LoggerService,
     ConfigService,
     Logger,
-    InfobipService,
     MinIoService,
     FirebaseService,
     CacheService,
@@ -94,17 +93,18 @@ import { SettingsEntity } from '@modules/settings/entities/settings.entity';
       inject: [ConfigService],
     },
     NotificationProcessor,
+    TwilioService,
     SettingsService,
   ],
   exports: [
     LoggerService,
-    InfobipService,
     MinIoService,
     CacheService,
     FirebaseService,
     SettingsService,
     'CACHE_INSTANCE',
     BullModule,
+    TwilioService,
   ],
 })
 export class CommonModule {}
