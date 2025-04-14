@@ -16,14 +16,10 @@ import {
 } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserDto } from '@modules/user/dto/user.dto';
-import { TwilioService } from '@common/twilio.service';
 
 @Controller('users')
 export class UserController {
-  constructor(
-    private readonly userService: UserService,
-    private readonly twilioService: TwilioService,
-  ) {}
+  constructor(private readonly userService: UserService) {}
 
   @Post('/branches/:branchId')
   @ApiNoContentResponse({
@@ -65,17 +61,5 @@ export class UserController {
   @ApiBearerAuth()
   async me(@UserId() userId: UUID) {
     return this.userService.findById(userId);
-  }
-
-  @Get('/otp/:phoneNumber')
-  async testOtp(@Param('phoneNumber') phoneNumber: string) {
-    return this.twilioService.sendOtp(phoneNumber);
-  }
-  @Get('/otp/:phoneNumber/verify/:otp')
-  async verifyOtp(
-    @Param('phoneNumber') phoneNumber: string,
-    @Param('otp') otp: string,
-  ) {
-    return this.twilioService.verifyOtp(phoneNumber, otp);
   }
 }

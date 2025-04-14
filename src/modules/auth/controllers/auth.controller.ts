@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   Req,
   Res,
@@ -9,7 +10,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Public } from '@/decorators/public.decorator';
 import { AuthService } from '@modules/auth/services/auth.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
@@ -21,11 +22,15 @@ import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
 import { Response } from 'express';
 import { ms } from '@common/helpers/helper-fns';
+import { TwilioService } from '@common/twilio.service';
 
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
-  constructor(private service: AuthService) {}
+  constructor(
+    private service: AuthService,
+    private readonly twilioService: TwilioService,
+  ) {}
 
   @Post('sign-up')
   @UseInterceptors(FileInterceptor('file'))
@@ -60,6 +65,16 @@ export class AuthController {
     return res.json({ token: tokens.token });
   }
 
+  @Get('/verify-otp')
+  @Public()
+  @UseGuards(GuestGuard)
+  async verifyOtp(otpDto: OtpDto) {
+    return this.twilioService.verifyOtp(
+      `${otpDto.countryCode}${otpDto.phoneNumber}`,
+      otpDto.otp,
+    );
+  }
+
   @Post('forget-password')
   @ApiBody({ type: ForgetPasswordDto, description: 'Forgot password details' })
   @Public()
@@ -85,16 +100,6 @@ export class AuthController {
     @Body() resetPasswordDto: ResetPasswordDto,
   ): Promise<string> {
     return await this.service.resetPassword(resetPasswordDto);
-  }
-
-  @Public()
-  @UseGuards(GuestGuard)
-  @Post('verify-otp')
-  @ApiProperty({ type: OtpDto, description: 'OTP verification details' })
-  async verifyOtp(
-    @Body() otpDto: OtpDto,
-  ): Promise<{ message: string; token: string }> {
-    return await this.service.verifyOtp(otpDto);
   }
 
   @Post('refresh')

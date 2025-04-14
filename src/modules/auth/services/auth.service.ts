@@ -22,6 +22,7 @@ import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
 import { Collection } from '@common/helpers/collection';
 import { Roles } from '@common/enums/roles.enum';
 import { BarberService } from '@modules/barber/services/barber.service';
+import { TwilioService } from '@common/twilio.service';
 
 @Injectable()
 export class AuthService {
@@ -33,6 +34,7 @@ export class AuthService {
     private jwtService: JwtService,
     private readonly logger: LoggerService,
     private readonly barberService: BarberService,
+    private readonly twilioService: TwilioService,
   ) {}
 
   async signUp(
@@ -59,6 +61,8 @@ export class AuthService {
       throw new ConflictException('User already exists');
     }
     const newUser = await this.userService.create(createUserRequest);
+
+    await this.twilioService.sendOtp(phoneNumberWithCountryCode);
 
     return {
       user: newUser,
@@ -179,6 +183,7 @@ export class AuthService {
     }
     const phoneNumberWithCountryCode = `${forgetPasswordDto.countryCode}${forgetPasswordDto.phoneNumber}`;
     await this.generatePasswordResetToken(forgetPasswordDto.phoneNumber);
+    await this.twilioService.sendOtp(phoneNumberWithCountryCode);
     return {
       message: 'OTP sent successfully',
     };
@@ -194,7 +199,10 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    const result = true;
+    const result = await this.twilioService.verifyOtp(
+      `${user.countryCode}${user.phoneNumber}`,
+      otpDto.otp,
+    );
 
     if (!result || user.resetTokenExpirationPassword < new Date()) {
       throw new ConflictException('Invalid OTP');
