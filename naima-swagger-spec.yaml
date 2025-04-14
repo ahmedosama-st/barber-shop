@@ -31,6 +31,20 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/auth/verify-otp:
+    post:
+      operationId: AuthController_verifyOtp
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
   /api/auth/forget-password:
     post:
       operationId: AuthController_forgetPassword
@@ -72,20 +86,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ResetPasswordDto"
-      responses:
-        "201":
-          description: ""
-      tags: *a1
-  /api/auth/verify-otp:
-    post:
-      operationId: AuthController_verifyOtp
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/OtpDto"
       responses:
         "201":
           description: ""
@@ -162,37 +162,6 @@ paths:
           description: Unauthorized
       security:
         - bearer: []
-      tags: *a2
-  /api/users/otp/{phoneNumber}:
-    get:
-      operationId: UserController_testOtp
-      parameters:
-        - name: phoneNumber
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a2
-  /api/users/otp/{phoneNumber}/verify/{otp}:
-    get:
-      operationId: UserController_verifyOtp
-      parameters:
-        - name: phoneNumber
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: otp
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
       tags: *a2
   /api/settings:
     get:
@@ -860,20 +829,6 @@ components:
       required:
         - identifier
         - password
-    ForgetPasswordDto:
-      type: object
-      properties:
-        phoneNumber:
-          type: string
-          description: Phone Number without country code
-          example: "552123221"
-        countryCode:
-          type: string
-          description: Country code
-          example: "+966"
-      required:
-        - phoneNumber
-        - countryCode
     OtpDto:
       type: object
       properties:
@@ -891,6 +846,20 @@ components:
           example: "+966"
       required:
         - otp
+        - phoneNumber
+        - countryCode
+    ForgetPasswordDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552123221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
         - phoneNumber
         - countryCode
     ResetPasswordDto:

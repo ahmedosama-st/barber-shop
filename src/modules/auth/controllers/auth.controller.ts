@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Get,
   Post,
   Req,
   Res,
@@ -22,15 +21,11 @@ import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
 import { Response } from 'express';
 import { ms } from '@common/helpers/helper-fns';
-import { TwilioService } from '@common/twilio.service';
 
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private service: AuthService,
-    private readonly twilioService: TwilioService,
-  ) {}
+  constructor(private service: AuthService) {}
 
   @Post('sign-up')
   @UseInterceptors(FileInterceptor('file'))
@@ -65,14 +60,11 @@ export class AuthController {
     return res.json({ token: tokens.token });
   }
 
-  @Get('/verify-otp')
+  @Post('/verify-otp')
   @Public()
   @UseGuards(GuestGuard)
-  async verifyOtp(otpDto: OtpDto) {
-    return this.twilioService.verifyOtp(
-      `${otpDto.countryCode}${otpDto.phoneNumber}`,
-      otpDto.otp,
-    );
+  async verifyOtp(@Body() otpDto: OtpDto) {
+    return this.service.verifyOtp(otpDto);
   }
 
   @Post('forget-password')
