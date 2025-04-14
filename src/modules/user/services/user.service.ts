@@ -176,6 +176,9 @@ export class UserService {
       relations: ['points'],
     });
 
+    console.log('=>(user.service.ts:180) user', user);
+    console.log('=>(user.service.ts:181) userId', userId);
+
     if (!user) {
       throw new NotFoundException('User not found');
     }

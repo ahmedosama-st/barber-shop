@@ -5,12 +5,7 @@ import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { Between, EntityManager, In, Repository } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import {
-  BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO,
-  QUEUES,
-  SLOT_DURATION,
-  SLOT_TOLERANCE,
-} from '@common/constants';
+import { QUEUES } from '@common/constants';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import dayjs from 'dayjs';
 import { PointsEntity } from '@modules/points/entities/points.entity';
@@ -20,6 +15,7 @@ import { isDateString } from 'class-validator';
 import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 import { isNumber } from 'lodash';
 import { DaysEnum } from '@/modules/common/enums/days.enum';
+import { SettingsService } from '@modules/settings/services/settings.service';
 
 type SetAvailabilityJob = {
   barberId: UUID;
@@ -69,6 +65,7 @@ export class BarberProcessor extends WorkerHost {
     private readonly barberRepository: Repository<BarberEntity>,
     @InjectRepository(TimeSlotEntity)
     private readonly timeslotRepository: Repository<TimeSlotEntity>,
+    private readonly settingsService: SettingsService,
   ) {
     super();
   }
@@ -184,7 +181,10 @@ export class BarberProcessor extends WorkerHost {
       {
         points:
           barberPoints.points -
-          bookingIds.length * BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO,
+          bookingIds.length *
+            (await this.settingsService.getSettingsByKey(
+              'bookingCancellationPointsDeduction',
+            )),
       },
     );
 
@@ -192,7 +192,9 @@ export class BarberProcessor extends WorkerHost {
     for (const bookingId of bookingIds) {
       entities.push({
         description: 'Points deducted due to cancelling booking',
-        pointsChange: BOOKING_CANCELLATION_POINTS_DEDUCTION_RATIO,
+        pointsChange: await this.settingsService.getSettingsByKey(
+          'bookingCancellationPointsDeduction',
+        ),
         type: PointsTransactionEnum.Deducted,
         user: { id: userId },
         booking: { id: bookingId },
@@ -207,6 +209,10 @@ export class BarberProcessor extends WorkerHost {
     days: number,
     from: Date,
   ) {
+    const SLOT_DURATION =
+      await this.settingsService.getSettingsByKey('slotDuration');
+    const SLOT_TOLERANCE =
+      await this.settingsService.getSettingsByKey('slotTolerance');
     const dayMapping = {
       0: DaysEnum.SUNDAY,
       1: DaysEnum.MONDAY,

@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { PointsSettingsEntity } from '@modules/points/entities/points-settings.entity';
+import { ClaimsEntity } from '@modules/points/entities/claims.entity';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { PointsSettingsEntity } from '@modules/points/entities/points-settings.e
       PointsEntity,
       PointsTransactionsEntity,
       PointsSettingsEntity,
+      ClaimsEntity,
     ]),
   ],
   providers: [PointsService],

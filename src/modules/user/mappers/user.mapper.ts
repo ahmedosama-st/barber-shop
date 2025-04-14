@@ -34,10 +34,7 @@ export class UserMapper {
 
     point.id = v4() as UUID;
     point.user = { id: userId } as UserEntity;
-    point.totalEarned = 0;
     point.points = 0;
-    point.totalRedeemed = 0;
-    point.totalWithdrawn = 0;
 
     return point;
   }

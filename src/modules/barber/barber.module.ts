@@ -13,6 +13,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { QUEUES } from '@common/constants';
 import { BarberProcessor } from '@modules/barber/processors/barber.processor';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entiti
       ServiceEntity,
       BookingEntity,
       BarberWorkingHoursExclusionEntity,
+      BranchEntity,
     ]),
     CommonModule,
     WorkingHoursModule,

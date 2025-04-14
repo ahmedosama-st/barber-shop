@@ -15,6 +15,9 @@ import { getPostgresDbConfig } from '@/database-connection';
 import { createKeyv } from '@keyv/redis';
 import { Cacheable } from 'cacheable';
 import { TwilioService } from '@common/twilio.service';
+import { SettingsModule } from '@modules/settings/settings.module';
+import { SettingsService } from '@modules/settings/services/settings.service';
+import { SettingsEntity } from '@modules/settings/entities/settings.entity';
 
 @Global()
 @Module({
@@ -39,6 +42,7 @@ import { TwilioService } from '@common/twilio.service';
       },
       inject: [ConfigService],
     }),
+    TypeOrmModule.forFeature([SettingsEntity]),
     BullModule.registerQueue({ name: QUEUES.notifications }),
     ScheduleModule.forRoot(),
     SentryModule.forRoot(),
@@ -52,6 +56,7 @@ import { TwilioService } from '@common/twilio.service';
       },
       inject: [ConfigService],
     }),
+    SettingsModule,
   ],
   providers: [
     LoggerService,
@@ -89,12 +94,14 @@ import { TwilioService } from '@common/twilio.service';
     },
     NotificationProcessor,
     TwilioService,
+    SettingsService,
   ],
   exports: [
     LoggerService,
     MinIoService,
     CacheService,
     FirebaseService,
+    SettingsService,
     'CACHE_INSTANCE',
     BullModule,
     TwilioService,

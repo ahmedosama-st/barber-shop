@@ -176,6 +176,28 @@ paths:
         "200":
           description: ""
       tags: *a2
+  /api/settings:
+    get:
+      operationId: SettingsController_getSettings
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a3
+        - Settings
+    post:
+      operationId: SettingsController_updateSettings
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a3
   /api/branches/{branchId}:
     get:
       operationId: BranchController_findById
@@ -194,7 +216,7 @@ paths:
                 $ref: "#/components/schemas/BranchDto"
       security:
         - bearer: []
-      tags: &a3
+      tags: &a4
         - Branch
   /api/branches:
     get:
@@ -221,7 +243,7 @@ paths:
                   $ref: "#/components/schemas/BranchDto"
       security:
         - bearer: []
-      tags: *a3
+      tags: *a4
   /api/shops/{shopId}/branches:
     post:
       operationId: ShopBranchController_create
@@ -246,7 +268,7 @@ paths:
                 $ref: "#/components/schemas/BranchDto"
       security:
         - bearer: []
-      tags: &a4
+      tags: &a5
         - ShopBranch
   /api/shops/{shopId}/branches/{branchId}:
     put:
@@ -277,7 +299,7 @@ paths:
                 $ref: "#/components/schemas/BranchDto"
       security:
         - bearer: []
-      tags: *a4
+      tags: *a5
     delete:
       operationId: ShopBranchController_delete
       parameters:
@@ -296,7 +318,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a4
+      tags: *a5
   /api/barbers/vacation:
     get:
       operationId: BarberController_applyForVacation
@@ -304,7 +326,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a5
+      tags: &a6
         - Barbers
   /api/barbers/{barberId}/schedule:
     post:
@@ -332,7 +354,7 @@ paths:
       security:
         - bearer: []
       summary: Get the schedule of a barber
-      tags: *a5
+      tags: *a6
   /api/barbers/shift:
     get:
       description: Fetches shift details for the currently authenticated barber.
@@ -348,7 +370,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkingHourDto"
       summary: Get shift details for a barber
-      tags: *a5
+      tags: *a6
     put:
       description: Allows updating the shift details for the currently authenticated barber.
       operationId: BarberController_updateShift
@@ -367,7 +389,42 @@ paths:
               schema:
                 type: object
       summary: Update shift details for a barber
-      tags: *a5
+      tags: *a6
+  /api/barbers/create:
+    post:
+      operationId: BarberController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBarberRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a6
+  /api/barbers:
+    get:
+      operationId: BarberController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+  /api/barbers/{barberId}:
+    delete:
+      operationId: BarberController_delete
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -387,7 +444,7 @@ paths:
         "404":
           description: User history not found
       summary: Create a new booking
-      tags: &a6
+      tags: &a7
         - Bookings
   /api/bookings/generate_timeslots:
     get:
@@ -396,7 +453,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/bookings/remove_expired_timeslots:
     get:
       operationId: BookingController_removeExpiredTimeslots
@@ -404,7 +461,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -441,7 +498,7 @@ paths:
         "404":
           description: User history not found
       summary: Get user booking history
-      tags: *a6
+      tags: *a7
   /api/bookings/barber:
     get:
       operationId: BookingController_getBarberBookings
@@ -490,7 +547,7 @@ paths:
         "400":
           description: Validation failed or invalid query parameters
       summary: Get barber bookings
-      tags: *a6
+      tags: *a7
   /api/bookings/user/booking/{bookingId}:
     get:
       operationId: BookingController_getBookingDetails
@@ -510,7 +567,7 @@ paths:
         "404":
           description: Booking not found
       summary: Get booking details for a user
-      tags: *a6
+      tags: *a7
   /api/bookings/barber/booking/{bookingId}/complete:
     put:
       operationId: BookingController_markBookingAsCompleted
@@ -530,7 +587,7 @@ paths:
         "404":
           description: Booking not found or unable to update
       summary: Mark a booking as completed
-      tags: *a6
+      tags: *a7
   /api/shops:
     post:
       operationId: ShopController_create
@@ -550,7 +607,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a7
+      tags: &a8
         - Shop
   /api/shops/{id}:
     patch:
@@ -576,7 +633,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
     delete:
       operationId: ShopController_delete
       parameters:
@@ -590,7 +647,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -598,7 +655,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a8
+      tags: &a9
         - Review
     post:
       operationId: ReviewController_createReview
@@ -612,7 +669,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/reviews/branch/{branchId}:
     get:
       operationId: ReviewController_getBranchReviews
@@ -625,7 +682,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/reviews/barber/{barberId}:
     get:
       operationId: ReviewController_getBarberReviews
@@ -638,7 +695,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/reviews/{reviewId}/dismiss:
     post:
       operationId: ReviewController_dismissReview
@@ -651,7 +708,74 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
+  /api/points/claims:
+    get:
+      operationId: PointsController_getFinancialClaims
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      security:
+        - bearer: []
+      tags: &a10
+        - Points
+  /api/points/redeem:
+    post:
+      operationId: PointsController_redeemPoints
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemPointsRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a10
+  /api/points/claims/review:
+    get:
+      operationId: PointsController_listClaimsForReview
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/points/claims/{id}/approve:
+    patch:
+      operationId: PointsController_approveRedemption
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/points/claims/{id}/reject:
+    patch:
+      operationId: PointsController_rejectRedemption
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectRedemptionRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a10
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1152,6 +1276,9 @@ components:
         - barbers
         - isOpen
         - isFavorite
+    SettingsDto:
+      type: object
+      properties: {}
     CreateBranchRequest:
       type: object
       properties:
@@ -1293,6 +1420,30 @@ components:
           example: 2024-01-01T17:00:00Z
       required:
         - workingHours
+    CreateBarberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -1462,5 +1613,11 @@ components:
         - countryCode
         - rate
     CreateReviewRequest:
+      type: object
+      properties: {}
+    RedeemPointsRequest:
+      type: object
+      properties: {}
+    RejectRedemptionRequest:
       type: object
       properties: {}

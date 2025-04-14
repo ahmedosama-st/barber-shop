@@ -1,6 +1,14 @@
+import { BarberId } from '@/decorators/barber-id.decorator';
+import { UUID } from '@common/types/uuid.type';
+import { CreateBarberRequest } from '@modules/barber/requests/create-barber.request';
+import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
+import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
+import { BarberService } from '@modules/barber/services/barber.service';
+import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Param,
@@ -16,13 +24,9 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { UUID } from '@common/types/uuid.type';
-import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
-import { BarberService } from '@modules/barber/services/barber.service';
-import { BarberId } from '@/decorators/barber-id.decorator';
-import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
-import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 import { BarberVacationRequest } from '../requests/barber-vacation.request';
+import { Roles as Role } from '@common/enums/roles.enum';
+import { Roles } from '@/decorators/roles.decorator';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -89,5 +93,22 @@ export class BarberController {
     @Body() updateShiftRequest: UpdateShiftRequest,
   ) {
     return this.barberService.updateShift(barberId, updateShiftRequest);
+  }
+
+  @Post('create')
+  @Roles(Role.Admin)
+  async create(@Body() createBarberRequest: CreateBarberRequest) {
+    return this.barberService.create(createBarberRequest);
+  }
+
+  @Get()
+  async findAll() {
+    return this.barberService.findAll();
+  }
+
+  @Delete('/:barberId')
+  @Roles(Role.Admin)
+  async delete(@Param('barberId') barberId: UUID) {
+    return this.barberService.delete(barberId);
   }
 }

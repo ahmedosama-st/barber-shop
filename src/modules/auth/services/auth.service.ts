@@ -132,7 +132,7 @@ export class AuthService {
       email: user.email,
       phoneNumber: user.phoneNumber,
       username: user.username,
-      userType: user.role,
+      role: user.role,
     };
     return {
       message: 'OTP verified successfully',
@@ -242,7 +242,7 @@ export class AuthService {
     const payload = {
       id: user.id,
       email: user.email,
-      userType: user.role,
+      role: user.role,
       phoneNumber: user.phoneNumber,
       username: user.username,
     };
