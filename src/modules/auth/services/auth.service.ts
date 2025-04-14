@@ -112,7 +112,6 @@ export class AuthService {
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
-    console.log('=>(auth.service.ts:116) otpDto', otpDto);
     const user = await this.userService.findOneBy(
       {
         where: { phoneNumber: otpDto.phoneNumber },
