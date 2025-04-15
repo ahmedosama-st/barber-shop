@@ -16,7 +16,7 @@ import {
 } from 'class-validator';
 import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { UUID } from '@common/types/uuid.type';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
@@ -67,7 +67,7 @@ export class CreateBarberRequest {
   yearsOfExperience: number;
 
   @ValidateIf((self: CreateBarberRequest) => {
-    return self.role !== Roles.Owner;
+    return self.role !== RolesEnum.Owner;
   })
   @IsArray()
   @ArrayMinSize(1)
@@ -76,7 +76,7 @@ export class CreateBarberRequest {
   specialties: CreateSpecialityRequest[];
 
   @ValidateIf((self: CreateBarberRequest) => {
-    return self.role !== Roles.Owner;
+    return self.role !== RolesEnum.Owner;
   })
   @IsArray()
   @ArrayMinSize(1)
@@ -89,6 +89,6 @@ export class CreateBarberRequest {
   branchId: UUID;
 
   @IsNotEmpty()
-  @IsEnum(Roles)
-  role: Roles;
+  @IsEnum(RolesEnum)
+  role: RolesEnum;
 }

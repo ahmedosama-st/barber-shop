@@ -53,9 +53,10 @@ import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
 import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
+import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 
 dayjs.extend(isBetween);
 
@@ -81,6 +82,7 @@ export class BarberService {
     @InjectRepository(BranchEntity)
     private readonly branchRepository: Repository<BranchEntity>,
     private readonly settingsService: SettingsService,
+    private readonly timeslotService: TimeSlotService,
   ) {}
 
   async getSchedule(
@@ -435,7 +437,7 @@ export class BarberService {
         branch: plainToInstance(BranchDto, branch),
       });
 
-      if (createBarberRequest.role !== Roles.Owner) {
+      if (createBarberRequest.role !== RolesEnum.Owner) {
         barberEntity.specializations = plainToInstance(
           BarberSpecializationDto,
           createBarberRequest.specialties.map(
@@ -461,7 +463,9 @@ export class BarberService {
       }
 
       // Save barberEntity using EntityManager to stay within the transaction
-      await manager.save(this.barberRepository.target, barberEntity);
+      const barber = await manager.save(BarberEntity, barberEntity);
+
+      await this.timeslotService.generateTimeSlots(barber);
     });
   }
 

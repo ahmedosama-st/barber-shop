@@ -163,6 +163,14 @@ paths:
       security:
         - bearer: []
       tags: *a2
+  /api/users/me/vouchers:
+    get:
+      operationId: UserController_getUserVouchers
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a2
   /api/settings:
     get:
       operationId: SettingsController_getSettings
@@ -635,67 +643,6 @@ paths:
       security:
         - bearer: []
       tags: *a8
-  /api/reviews:
-    get:
-      operationId: ReviewController_getReviews
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: &a9
-        - Review
-    post:
-      operationId: ReviewController_createReview
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateReviewRequest"
-      responses:
-        "201":
-          description: ""
-      tags: *a9
-  /api/reviews/branch/{branchId}:
-    get:
-      operationId: ReviewController_getBranchReviews
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a9
-  /api/reviews/barber/{barberId}:
-    get:
-      operationId: ReviewController_getBarberReviews
-      parameters:
-        - name: barberId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a9
-  /api/reviews/{reviewId}/dismiss:
-    post:
-      operationId: ReviewController_dismissReview
-      parameters:
-        - name: reviewId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "201":
-          description: ""
-      tags: *a9
   /api/points/claims:
     get:
       operationId: PointsController_getFinancialClaims
@@ -705,7 +652,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: &a10
+      tags: &a9
         - Points
   /api/points/redeem:
     post:
@@ -722,7 +669,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a10
+      tags: *a9
   /api/points/claims/review:
     get:
       operationId: PointsController_listClaimsForReview
@@ -730,7 +677,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a9
   /api/points/claims/{id}/approve:
     patch:
       operationId: PointsController_approveRedemption
@@ -743,7 +690,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a9
   /api/points/claims/{id}/reject:
     patch:
       operationId: PointsController_rejectRedemption
@@ -761,6 +708,67 @@ paths:
               $ref: "#/components/schemas/RejectRedemptionRequest"
       responses:
         "200":
+          description: ""
+      tags: *a9
+  /api/reviews:
+    get:
+      operationId: ReviewController_getReviews
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a10
+        - Review
+    post:
+      operationId: ReviewController_createReview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a10
+  /api/reviews/branch/{branchId}:
+    get:
+      operationId: ReviewController_getBranchReviews
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/reviews/barber/{barberId}:
+    get:
+      operationId: ReviewController_getBarberReviews
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/reviews/{reviewId}/dismiss:
+    post:
+      operationId: ReviewController_dismissReview
+      parameters:
+        - name: reviewId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
           description: ""
       tags: *a10
 info:
@@ -1599,12 +1607,12 @@ components:
         - description
         - countryCode
         - rate
-    CreateReviewRequest:
-      type: object
-      properties: {}
     RedeemPointsRequest:
       type: object
       properties: {}
     RejectRedemptionRequest:
+      type: object
+      properties: {}
+    CreateReviewRequest:
       type: object
       properties: {}

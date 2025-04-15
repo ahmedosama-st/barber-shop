@@ -23,6 +23,8 @@ import { Queue } from 'bullmq';
 import { QUEUES } from '@common/constants';
 import { PointsDto } from '@modules/points/dtos/points.dto';
 import { OrderEnum } from '@common/enums/order.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
+import { VoucherService } from '@modules/voucher/services/voucher.service';
 
 @Injectable()
 export class PointsService {
@@ -38,6 +40,7 @@ export class PointsService {
     private readonly logger: LoggerService,
     @InjectQueue(QUEUES.notifications)
     private readonly notificationQueue: Queue,
+    private readonly voucherService: VoucherService,
   ) {}
 
   async updatePointsAfterReview(review: ReviewDto) {
@@ -126,6 +129,7 @@ export class PointsService {
           PointsEntity,
           {
             where: { user: { id: userId } },
+            relations: ['user'],
           },
         );
 
@@ -138,6 +142,12 @@ export class PointsService {
         await transactionalEntityManager.save(PointsEntity, userPoints);
 
         // Step 3: Create claim request
+        if (userPoints.user.role === RolesEnum.Customer) {
+          const voucher = await this.voucherService.create(amount, userId);
+
+          return { message: `Your voucher code is ${voucher.code}` };
+        }
+
         await transactionalEntityManager.save(ClaimsEntity, {
           user: { id: userId },
           amount,
@@ -250,5 +260,34 @@ export class PointsService {
         relations: ['user'],
       }),
     );
+  }
+
+  async createUserBonusPoints(
+    bookingId: UUID,
+    totalAmount: number,
+    userId: UUID,
+    bonusPercentage: number,
+    status: PointsTransactionEnum,
+  ) {
+    const points = await this.pointsRepository.findOne({
+      where: { user: { id: userId } },
+    });
+
+    if (!points) {
+      throw new NotFoundException('User points not found');
+    }
+
+    const pointsChange = totalAmount * bonusPercentage;
+
+    points.points += pointsChange;
+    await this.pointsRepository.save(points);
+
+    await this.pointsTransactionRepository.save({
+      user: { id: userId },
+      booking: { id: bookingId },
+      pointsChange,
+      type: status,
+      description: `Earned ${pointsChange} points for booking ${bookingId}`,
+    });
   }
 }

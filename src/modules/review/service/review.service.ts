@@ -17,7 +17,7 @@ import { BookingService } from '@modules/booking/services/booking.service';
 import { BranchService } from '@modules/branch/services/branch.service';
 import { ReviewMapper } from '@modules/review/mappers/review.mapper';
 import { UserService } from '@modules/user/services/user.service';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { ReviewStatusEnum } from '@modules/review/enums/review-status.enum';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ReviewCreatedEvent } from '@modules/review/events/review-created.event';
@@ -80,7 +80,7 @@ export class ReviewService {
         throw new BadRequestException('You did not attend the booking');
       }
 
-      if (user.role === Roles.Barber) {
+      if (user.role === RolesEnum.Barber) {
         throw new BadRequestException('Barber cannot review themselves');
       }
 

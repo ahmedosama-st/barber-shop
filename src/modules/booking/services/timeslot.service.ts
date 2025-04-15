@@ -27,13 +27,26 @@ export class TimeSlotService {
     private readonly logger: LoggerService,
   ) {}
   @Cron('0 04 */14 * *')
-  async generateTimeSlots(days: number = 30, from: Date = dayjs().toDate()) {
-    const BATCH_SIZE = 1000; // Define batch size for barbers
+  async generateTimeSlots(
+    barber?: Partial<BarberEntity>,
+    days: number = 30,
+    from: Date = dayjs().toDate(),
+  ) {
+    if (barber) {
+      await this.barberQueue.add('createBarberTimeslots', {
+        barbers: [barber],
+        days,
+        from,
+      });
+      return;
+    }
+
+    // Original batch processing logic for all barbers
+    const BATCH_SIZE = 1000;
     let offset = 0;
     let barbersBatch: BarberEntity[];
 
     do {
-      // Fetch a batch of barbers
       barbersBatch = await this.barberRepository.find({
         where: { available: true },
         relations: ['workingHours', 'workingHoursExclusions'],
@@ -41,7 +54,6 @@ export class TimeSlotService {
         skip: offset,
       });
 
-      // Add the batch to the Barber queue
       if (barbersBatch.length > 0) {
         await this.barberQueue.add('createBarberTimeslots', {
           barbers: barbersBatch,
@@ -50,10 +62,9 @@ export class TimeSlotService {
         });
       }
 
-      offset += BATCH_SIZE; // Increment offset for next batch
-    } while (barbersBatch.length === BATCH_SIZE); // Continue until all barbers are processed
+      offset += BATCH_SIZE;
+    } while (barbersBatch.length === BATCH_SIZE);
   }
-
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async removeExpiredTimeslots() {
     await this.timeslotRepository.delete({

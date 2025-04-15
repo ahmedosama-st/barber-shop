@@ -15,7 +15,7 @@ import { PointsService } from '@modules/points/services/points.service';
 import { RedeemPointsRequest } from '../requests/redeem-points.request';
 import { RejectRedemptionRequest } from '@modules/points/requests/reject-redemption.request';
 import { Roles } from '@/decorators/roles.decorator';
-import { Roles as Role } from '@common/enums/roles.enum';
+import { RolesEnum, RolesEnum as Role } from '@common/enums/roles.enum';
 
 @Controller('points')
 export class PointsController {
@@ -26,6 +26,7 @@ export class PointsController {
     status: HttpStatus.OK,
   })
   @ApiBearerAuth()
+  @Roles(RolesEnum.Barber, RolesEnum.Manager)
   getFinancialClaims(@UserId() userId: UUID) {
     return this.pointsService.getUserClaims(userId);
   }
@@ -35,6 +36,7 @@ export class PointsController {
     status: HttpStatus.CREATED,
   })
   @ApiBearerAuth()
+  @Roles(RolesEnum.Barber, RolesEnum.Customer, RolesEnum.Manager)
   redeemPoints(
     @UserId() userId: UUID,
     @Body() redeemPointsRequest: RedeemPointsRequest,

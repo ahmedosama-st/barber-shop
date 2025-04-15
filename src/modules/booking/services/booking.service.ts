@@ -35,6 +35,9 @@ import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { GetBarberBookingsResponse } from '@modules/booking/responses/get-barber-bookings.response';
 import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 import dayjs from 'dayjs';
+import { VoucherEntity } from '@modules/voucher/entities/voucher.entity';
+import { VoucherStatusEnum } from '@modules/voucher/enums/voucher-status.enum';
+import { SettingsService } from '@modules/settings/services/settings.service';
 
 @Injectable()
 export class BookingService {
@@ -47,6 +50,7 @@ export class BookingService {
     private readonly shopService: ShopService,
     private readonly branchService: BranchService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly settingsService: SettingsService,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -55,9 +59,11 @@ export class BookingService {
       shopId,
       branchId,
       timeslot,
-      totalAmount,
       serviceIds,
+      useVouchers,
     } = createBookingRequest;
+
+    let { totalAmount } = createBookingRequest;
 
     return await this.bookingRepository.manager.transaction(
       async (entityManager) => {
@@ -105,8 +111,27 @@ export class BookingService {
 
         this.validateDurationAndCost(services, timeSlots, totalAmount);
 
+        if (useVouchers) {
+          const vouchers = await entityManager.findBy(VoucherEntity, {
+            user: { id: userId },
+            status: VoucherStatusEnum.Pending,
+            expiryDate: MoreThanOrEqual(dayjs().toDate()),
+          });
+          const totalVoucherAmount = vouchers.reduce(
+            (sum, voucher) => sum + parseFloat(voucher.amount.toString()),
+            0,
+          );
+
+          totalAmount -=
+            totalVoucherAmount *
+            (await this.settingsService.getSettingsByKey(
+              'pointsToMoneyConversionRate',
+            ));
+        }
+
         const bookingEntity = BookingMapper.toEntity({
           ...createBookingRequest,
+          totalAmount,
           bookingDate: bookingDate.toDate(),
           user,
           barber,
@@ -121,6 +146,11 @@ export class BookingService {
           TimeSlotEntity,
           { id: In(timeSlots.map((slot: TimeSlotEntity) => slot.id)) },
           { status: SlotAvailabilityEnum.Booked },
+        );
+        await entityManager.update(
+          VoucherEntity,
+          { user: { id: userId } },
+          { status: VoucherStatusEnum.Used },
         );
 
         return { message: 'Booking created successfully' };
@@ -261,6 +291,10 @@ export class BookingService {
 
     if (!booking) {
       throw new NotFoundException('Booking not found');
+    }
+
+    if (dayjs(booking.bookingDate).isAfter(dayjs())) {
+      throw new BadRequestException('Booking date is in the future');
     }
 
     await this.bookingRepository.update(bookingId, {

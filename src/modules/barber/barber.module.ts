@@ -14,6 +14,7 @@ import { QUEUES } from '@common/constants';
 import { BarberProcessor } from '@modules/barber/processors/barber.processor';
 import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
     WorkingHoursModule,
     forwardRef(() => BookingModule),
   ],
-  providers: [BarberService, BarberProcessor],
+  providers: [BarberService, BarberProcessor, TimeSlotService],
   controllers: [BarberController],
   exports: [BarberService],
 })

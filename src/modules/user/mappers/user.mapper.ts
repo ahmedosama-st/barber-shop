@@ -3,7 +3,7 @@ import { UserDto } from '@modules/user/dto/user.dto';
 import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
 import { PointsEntity } from '@modules/points/entities/points.entity';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 export class UserMapper {
   static toEntity(dto: Partial<UserDto>): Partial<UserEntity> {
@@ -17,11 +17,11 @@ export class UserMapper {
     entity.password = dto.password;
     entity.username = dto.username;
     entity.email = dto.email;
-    entity.role = dto.role ?? Roles.Customer;
+    entity.role = dto.role ?? RolesEnum.Customer;
     entity.resetTokenPassword = dto.resetTokenPassword;
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
 
-    if (dto.role !== Roles.Admin) {
+    if (dto.role !== RolesEnum.Admin) {
       entity.points = this.getDefaultPoints(userId);
       entity.deviceTokens = [];
     }

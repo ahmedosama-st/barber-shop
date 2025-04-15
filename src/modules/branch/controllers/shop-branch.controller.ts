@@ -15,7 +15,7 @@ import { UUID } from '@common/types/uuid.type';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
-import { Roles as Role } from '@common/enums/roles.enum';
+import { RolesEnum as Role } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 
 @Controller('shops/:shopId/branches')

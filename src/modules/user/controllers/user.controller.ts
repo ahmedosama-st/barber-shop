@@ -16,6 +16,8 @@ import {
 } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserDto } from '@modules/user/dto/user.dto';
+import { Roles } from '@/decorators/roles.decorator';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Controller('users')
 export class UserController {
@@ -61,5 +63,11 @@ export class UserController {
   @ApiBearerAuth()
   async me(@UserId() userId: UUID) {
     return this.userService.findById(userId);
+  }
+
+  @Get('me/vouchers')
+  @Roles(RolesEnum.Customer)
+  async getUserVouchers(@UserId() userId: UUID) {
+    return this.userService.getUserVouchers(userId);
   }
 }

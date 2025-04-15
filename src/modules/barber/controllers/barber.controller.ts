@@ -25,7 +25,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { BarberVacationRequest } from '../requests/barber-vacation.request';
-import { Roles as Role } from '@common/enums/roles.enum';
+import { RolesEnum as Role } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 
 @ApiTags('Barbers')

@@ -63,7 +63,7 @@ export class BookingDto {
   })
   @Expose()
   @Transform(({ obj }) =>
-    obj.services.length
+    obj.services && obj.services.length
       ? formatDuration(
           obj.services.reduce((acc, s) => s.averageDuration + acc, 0),
         )
@@ -160,7 +160,7 @@ export class BookingDto {
   })
   @Expose()
   @Transform(({ value }) =>
-    value.length
+    value && value.length
       ? value.map((ts) => Collection.from(ts).without(['date']).fold())
       : null,
   )

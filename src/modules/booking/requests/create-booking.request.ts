@@ -3,8 +3,10 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
@@ -79,4 +81,8 @@ export class CreateBookingRequest {
   @IsNotEmpty()
   @IsNumber()
   totalAmount: number;
+
+  @IsBoolean()
+  @IsOptional()
+  useVouchers?: boolean;
 }
