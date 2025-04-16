@@ -15,7 +15,6 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { ClaimsEntity } from '@modules/points/entities/claims.entity';
-import { VoucherEntity } from '@modules/voucher/entities/voucher.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -86,11 +85,6 @@ export class UserEntity extends AbstractEntity {
     onDelete: 'CASCADE',
   })
   claims: ClaimsEntity[];
-
-  @OneToMany(() => VoucherEntity, (voucher) => voucher.user, {
-    onDelete: 'CASCADE',
-  })
-  vouchers: VoucherEntity[];
 
   get currentToken() {
     return (

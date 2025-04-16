@@ -23,7 +23,6 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
 import { RolesEnum } from '@common/enums/roles.enum';
-import { VoucherService } from '@modules/voucher/services/voucher.service';
 
 @Injectable()
 export class UserService {
@@ -36,7 +35,6 @@ export class UserService {
     protected readonly pointsRepository: Repository<PointsEntity>,
     @InjectRepository(UserDeviceTokenEntity)
     protected readonly tokensRepository: Repository<UserDeviceTokenEntity>,
-    private readonly voucherService: VoucherService,
   ) {}
 
   async findOneBy(
@@ -203,10 +201,6 @@ export class UserService {
     user.deviceTokens.push(token);
 
     await this.tokensRepository.save(token);
-  }
-
-  getUserVouchers(userId: UUID) {
-    return this.voucherService.findByUserId(userId);
   }
 
   private async getUser(userId: UUID) {

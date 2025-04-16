@@ -36,7 +36,7 @@ export class PointsController {
     status: HttpStatus.CREATED,
   })
   @ApiBearerAuth()
-  @Roles(RolesEnum.Barber, RolesEnum.Customer, RolesEnum.Manager)
+  @Roles(RolesEnum.Barber, RolesEnum.Manager)
   redeemPoints(
     @UserId() userId: UUID,
     @Body() redeemPointsRequest: RedeemPointsRequest,

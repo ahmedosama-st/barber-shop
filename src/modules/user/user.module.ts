@@ -7,21 +7,14 @@ import { CommonModule } from '@common/common.module';
 import { BranchModule } from '@modules/branch/branch.module';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
-import { VoucherService } from '@modules/voucher/services/voucher.service';
-import { VoucherEntity } from '@modules/voucher/entities/voucher.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      UserEntity,
-      PointsEntity,
-      UserDeviceTokenEntity,
-      VoucherEntity,
-    ]),
+    TypeOrmModule.forFeature([UserEntity, PointsEntity, UserDeviceTokenEntity]),
     CommonModule,
     BranchModule,
   ],
-  providers: [UserService, VoucherService],
+  providers: [UserService],
   controllers: [UserController],
   exports: [UserService],
 })

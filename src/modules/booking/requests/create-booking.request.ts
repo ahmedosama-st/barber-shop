@@ -84,5 +84,5 @@ export class CreateBookingRequest {
 
   @IsBoolean()
   @IsOptional()
-  useVouchers?: boolean;
+  usePoints?: boolean;
 }

@@ -23,8 +23,6 @@ import { Queue } from 'bullmq';
 import { QUEUES } from '@common/constants';
 import { PointsDto } from '@modules/points/dtos/points.dto';
 import { OrderEnum } from '@common/enums/order.enum';
-import { RolesEnum } from '@common/enums/roles.enum';
-import { VoucherService } from '@modules/voucher/services/voucher.service';
 
 @Injectable()
 export class PointsService {
@@ -40,7 +38,6 @@ export class PointsService {
     private readonly logger: LoggerService,
     @InjectQueue(QUEUES.notifications)
     private readonly notificationQueue: Queue,
-    private readonly voucherService: VoucherService,
   ) {}
 
   async updatePointsAfterReview(review: ReviewDto) {
@@ -140,13 +137,6 @@ export class PointsService {
         // Step 2: Deduct points
         userPoints.points -= amount;
         await transactionalEntityManager.save(PointsEntity, userPoints);
-
-        // Step 3: Create claim request
-        if (userPoints.user.role === RolesEnum.Customer) {
-          const voucher = await this.voucherService.create(amount, userId);
-
-          return { message: `Your voucher code is ${voucher.code}` };
-        }
 
         await transactionalEntityManager.save(ClaimsEntity, {
           user: { id: userId },
