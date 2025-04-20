@@ -6,7 +6,6 @@ import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
-import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
@@ -57,6 +56,7 @@ import { RolesEnum } from '@common/enums/roles.enum';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
+import { UpdateBarberRequest } from '../requests/update-barber.request';
 
 dayjs.extend(isBetween);
 
@@ -149,7 +149,7 @@ export class BarberService {
     });
   }
 
-  async updateShift(barberId: UUID, updateShiftRequest: UpdateShiftRequest) {
+  async updateShift(barberId: UUID, updateBarberRequest: UpdateBarberRequest) {
     this.logger.log(`Updating shift for barber ${barberId}`);
 
     await this.barberRepository.manager.transaction(
@@ -172,7 +172,7 @@ export class BarberService {
         );
         const requestedWorkingHours = plainToInstance(
           WorkingHourDto,
-          updateShiftRequest.workingHours,
+          updateBarberRequest.workingHours,
           { excludeExtraneousValues: true },
         );
 
@@ -516,6 +516,38 @@ export class BarberService {
     );
   }
 
+  async update(barberId: UUID, updateBarberRequest: UpdateBarberRequest) {
+    if (
+      updateBarberRequest.workingHours &&
+      updateBarberRequest.workingHours.length
+    ) {
+      await this.updateShift(barberId, updateBarberRequest);
+    }
+
+    if (updateBarberRequest.name) {
+      await this.barberRepository.manager.transaction(async (em) => {
+        const barber = await em.findOne(BarberEntity, {
+          where: { id: barberId },
+          relations: ['user'],
+        });
+        return em.update(
+          UserEntity,
+          { id: barber.user.id },
+          {
+            username: updateBarberRequest.name,
+          },
+        );
+      });
+    }
+
+    if (
+      updateBarberRequest.specialties &&
+      updateBarberRequest.specialties.length
+    ) {
+      await this.updateSpecialties(barberId, updateBarberRequest);
+    }
+  }
+
   private async groupTimeSlotsByDuration(
     timeslots: TimeSlotEntity[],
     services: ServiceDto[],
@@ -616,5 +648,76 @@ export class BarberService {
       .orderBy('ts.date', 'ASC')
       .addOrderBy('ts.startTime', 'ASC')
       .getMany();
+  }
+
+  private async updateSpecialties(
+    barberId: UUID,
+    updateBarberRequest: UpdateBarberRequest,
+  ) {
+    await this.barberRepository.manager.transaction(
+      async (transactionalEntityManager: EntityManager) => {
+        // Find the barber
+        const barber = await transactionalEntityManager.findOne(BarberEntity, {
+          where: { id: barberId },
+          relations: ['specializations'],
+        });
+
+        if (!barber) {
+          throw new NotFoundException('Barber not found');
+        }
+
+        // Get existing specialties
+        const existingSpecialties = barber.specializations || [];
+
+        // Get requested specialties from the request
+        const requestedSpecialties = updateBarberRequest.specialties || [];
+
+        // Find specialties to remove (ones that exist but are not in the request)
+        const specialtiesToRemove = existingSpecialties.filter(
+          (existing) =>
+            !requestedSpecialties.some(
+              (requested) => requested.serviceId === existing.service.id,
+            ),
+        );
+
+        // Remove specialties that are no longer needed
+        if (specialtiesToRemove.length > 0) {
+          await transactionalEntityManager.remove(specialtiesToRemove);
+        }
+
+        // Update existing specialties or create new ones
+        return await Promise.all(
+          requestedSpecialties.map(async (specialty) => {
+            const existingSpecialty = existingSpecialties.find(
+              (existing) => existing.service.id === specialty.serviceId,
+            );
+
+            if (existingSpecialty) {
+              // Update only years of experience and price override
+              existingSpecialty.yearsOfExperience = specialty.yearsOfExperience;
+              existingSpecialty.priceOverride = specialty.priceOverride;
+              return transactionalEntityManager.save(
+                BarberSpecializationEntity,
+                existingSpecialty,
+              );
+            } else {
+              // Create new specialty
+              const newSpecialty = new BarberSpecializationEntity();
+              newSpecialty.barber = barber;
+              newSpecialty.service =
+                await transactionalEntityManager.findOneOrFail(ServiceEntity, {
+                  where: { id: specialty.serviceId },
+                });
+              newSpecialty.yearsOfExperience = specialty.yearsOfExperience;
+              newSpecialty.priceOverride = specialty.priceOverride;
+              return transactionalEntityManager.save(
+                BarberSpecializationEntity,
+                newSpecialty,
+              );
+            }
+          }),
+        );
+      },
+    );
   }
 }

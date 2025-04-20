@@ -15,7 +15,7 @@ import { PointsService } from '@modules/points/services/points.service';
 import { RedeemPointsRequest } from '../requests/redeem-points.request';
 import { RejectRedemptionRequest } from '@modules/points/requests/reject-redemption.request';
 import { Roles } from '@/decorators/roles.decorator';
-import { RolesEnum, RolesEnum as Role } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Controller('points')
 export class PointsController {
@@ -45,19 +45,19 @@ export class PointsController {
   }
 
   @Get('claims/review')
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async listClaimsForReview() {
     return this.pointsService.listClaimsForReview();
   }
 
   @Patch('claims/:id/approve')
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async approveRedemption(@Param('id', ParseUUIDPipe) id: UUID) {
     return this.pointsService.approveRedemption(id);
   }
 
   @Patch('claims/:id/reject')
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async rejectRedemption(
     @Param('id', ParseUUIDPipe) id: UUID,
     @Body() rejectRedemptionRequest: RejectRedemptionRequest,

@@ -15,8 +15,8 @@ import { UUID } from '@common/types/uuid.type';
 import { UpdateBranchRequest } from '@modules/branch/requests/update-branch.request';
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
-import { RolesEnum as Role } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Controller('shops/:shopId/branches')
 export class ShopBranchController {
@@ -24,7 +24,7 @@ export class ShopBranchController {
   @Post()
   @ApiResponse({ status: HttpStatus.CREATED, type: BranchDto })
   @ApiBearerAuth()
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async create(
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Body() createBranchRequest: CreateBranchRequest,
@@ -35,7 +35,7 @@ export class ShopBranchController {
   @Put(':branchId')
   @ApiBearerAuth()
   @ApiResponse({ status: HttpStatus.OK, type: BranchDto })
-  @Roles(Role.Owner, Role.Manager)
+  @Roles(RolesEnum.Owner, RolesEnum.Manager)
   async update(
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
@@ -47,7 +47,7 @@ export class ShopBranchController {
   @Delete(':branchId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
-  @Roles(Role.Admin, Role.Owner)
+  @Roles(RolesEnum.Admin, RolesEnum.Owner)
   async delete(
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Param('branchId', ParseUUIDPipe) branchId: UUID,

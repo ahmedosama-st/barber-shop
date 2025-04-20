@@ -2,7 +2,6 @@ import { BarberId } from '@/decorators/barber-id.decorator';
 import { UUID } from '@common/types/uuid.type';
 import { CreateBarberRequest } from '@modules/barber/requests/create-barber.request';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
-import { UpdateShiftRequest } from '@modules/barber/requests/update-shift.request';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
 import {
@@ -13,20 +12,20 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
-  Put,
   Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { BarberVacationRequest } from '../requests/barber-vacation.request';
-import { RolesEnum as Role } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
+import { UpdateBarberRequest } from '@modules/barber/requests/update-barber.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -74,29 +73,8 @@ export class BarberController {
     return this.barberService.getShift(barberId);
   }
 
-  @Put('shift')
-  @ApiOperation({
-    summary: 'Update shift details for a barber',
-    description:
-      'Allows updating the shift details for the currently authenticated barber.',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Shift updated successfully',
-    type: Object,
-  })
-  @ApiBody({
-    type: UpdateShiftRequest,
-  })
-  async updateShift(
-    @BarberId() barberId: UUID,
-    @Body() updateShiftRequest: UpdateShiftRequest,
-  ) {
-    return this.barberService.updateShift(barberId, updateShiftRequest);
-  }
-
   @Post('create')
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async create(@Body() createBarberRequest: CreateBarberRequest) {
     return this.barberService.create(createBarberRequest);
   }
@@ -107,8 +85,17 @@ export class BarberController {
   }
 
   @Delete('/:barberId')
-  @Roles(Role.Admin)
+  @Roles(RolesEnum.Admin)
   async delete(@Param('barberId') barberId: UUID) {
     return this.barberService.delete(barberId);
+  }
+
+  @Patch('/:barberId')
+  @Roles(RolesEnum.Barber, RolesEnum.Manager)
+  async update(
+    @Param('barberId') barberId: UUID,
+    @Body() updateBarberRequest: UpdateBarberRequest,
+  ) {
+    return this.barberService.update(barberId, updateBarberRequest);
   }
 }

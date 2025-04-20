@@ -267,7 +267,6 @@ export class AuthService {
       });
 
       payload['barberId'] = barber.id;
-      payload['barberName'] = barber.name;
     }
 
     return {

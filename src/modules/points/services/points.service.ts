@@ -83,7 +83,7 @@ export class PointsService {
       user: { id: review.barber.user.id },
       pointsChange: earningRule.pointsEarned,
       type: PointsTransactionEnum.Earned,
-      description: `Barber ${review.barber.name} Earned ${earningRule.pointsEarned} points for review ${review.id}`,
+      description: `Barber ${review.barber.user.username} Earned ${earningRule.pointsEarned} points for review ${review.id}`,
     });
 
     this.logger.log(
@@ -98,10 +98,6 @@ export class PointsService {
         createdAt: OrderEnum.DESC,
       },
     });
-
-    if (entities.length === 0) {
-      throw new NotFoundException('User has no claims');
-    }
 
     const { points } = await this.pointsRepository.findOneOrFail({
       where: { user: { id: userId } },
