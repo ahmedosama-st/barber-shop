@@ -19,7 +19,6 @@ export class BarberMapper {
     const entity = new BarberEntity();
 
     entity.id = dto.id ?? (v4() as UUID);
-    entity.name = dto.name;
     entity.available = dto.available;
     entity.rating = dto.rating;
     entity.experience_years = dto.yearsOfExperience;

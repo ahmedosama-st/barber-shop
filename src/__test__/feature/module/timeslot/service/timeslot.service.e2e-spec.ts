@@ -7,7 +7,7 @@ import { DataSource, Repository } from 'typeorm';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { getPostgresTestDbConfig } from '@/database-connection';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { DaysEnum } from '@common/enums/days.enum';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
@@ -67,7 +67,7 @@ describe('TimeSlotService (Integration Test)', () => {
       phoneNumber: '5000000000',
       countryCode: '+966',
       isActive: true,
-      role: Roles.Barber,
+      role: RolesEnum.Barber,
     });
 
     const barber = barberRepository.create({

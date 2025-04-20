@@ -20,7 +20,7 @@ import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
 import { Collection } from '@common/helpers/collection';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { TwilioService } from '@common/twilio.service';
 
@@ -112,7 +112,6 @@ export class AuthService {
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
-    console.log('=>(auth.service.ts:116) otpDto', otpDto);
     const user = await this.userService.findOneBy(
       {
         where: { phoneNumber: otpDto.phoneNumber },
@@ -122,7 +121,6 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('User not found');
     }
-    console.log('=>(auth.service.ts:125) user', user);
     const verification = await this.twilioService.verifyOtp(
       `${user.countryCode}${user.phoneNumber}`,
       otpDto.otp,
@@ -259,7 +257,9 @@ export class AuthService {
       phoneNumber: user.phoneNumber,
       username: user.username,
     };
-    if ([Roles.Barber, Roles.Manager, Roles.Owner].includes(user.role)) {
+    if (
+      [RolesEnum.Barber, RolesEnum.Manager, RolesEnum.Owner].includes(user.role)
+    ) {
       const barber = await this.barberService.findOneBy({
         where: {
           user: { id: user.id },
@@ -267,7 +267,6 @@ export class AuthService {
       });
 
       payload['barberId'] = barber.id;
-      payload['barberName'] = barber.name;
     }
 
     return {

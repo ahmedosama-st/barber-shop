@@ -83,7 +83,7 @@ export class PointsService {
       user: { id: review.barber.user.id },
       pointsChange: earningRule.pointsEarned,
       type: PointsTransactionEnum.Earned,
-      description: `Barber ${review.barber.name} Earned ${earningRule.pointsEarned} points for review ${review.id}`,
+      description: `Barber ${review.barber.user.username} Earned ${earningRule.pointsEarned} points for review ${review.id}`,
     });
 
     this.logger.log(
@@ -98,10 +98,6 @@ export class PointsService {
         createdAt: OrderEnum.DESC,
       },
     });
-
-    if (entities.length === 0) {
-      throw new NotFoundException('User has no claims');
-    }
 
     const { points } = await this.pointsRepository.findOneOrFail({
       where: { user: { id: userId } },
@@ -126,6 +122,7 @@ export class PointsService {
           PointsEntity,
           {
             where: { user: { id: userId } },
+            relations: ['user'],
           },
         );
 
@@ -137,7 +134,6 @@ export class PointsService {
         userPoints.points -= amount;
         await transactionalEntityManager.save(PointsEntity, userPoints);
 
-        // Step 3: Create claim request
         await transactionalEntityManager.save(ClaimsEntity, {
           user: { id: userId },
           amount,
@@ -250,5 +246,34 @@ export class PointsService {
         relations: ['user'],
       }),
     );
+  }
+
+  async createUserBonusPoints(
+    bookingId: UUID,
+    totalAmount: number,
+    userId: UUID,
+    bonusPercentage: number,
+    status: PointsTransactionEnum,
+  ) {
+    const points = await this.pointsRepository.findOne({
+      where: { user: { id: userId } },
+    });
+
+    if (!points) {
+      throw new NotFoundException('User points not found');
+    }
+
+    const pointsChange = totalAmount * bonusPercentage;
+
+    points.points += pointsChange;
+    await this.pointsRepository.save(points);
+
+    await this.pointsTransactionRepository.save({
+      user: { id: userId },
+      booking: { id: bookingId },
+      pointsChange,
+      type: status,
+      description: `Earned ${pointsChange} points for booking ${bookingId}`,
+    });
   }
 }

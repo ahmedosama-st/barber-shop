@@ -7,7 +7,9 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 @Entity('time_slots')
 @Unique(['date', 'startTime', 'endTime', 'barber'])
 export class TimeSlotEntity extends AbstractEntity {
-  @ManyToOne(() => BarberEntity, (barber) => barber.timeslots)
+  @ManyToOne(() => BarberEntity, (barber) => barber.timeslots, {
+    onDelete: 'CASCADE',
+  })
   barber: BarberEntity;
 
   @Column({ type: 'date' })

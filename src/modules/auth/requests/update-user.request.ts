@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsOptional, MinLength } from 'class-validator';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
 
 export class UpdateUserRequest {
@@ -15,12 +15,12 @@ export class UpdateUserRequest {
   @ApiProperty({
     description: 'User type',
     enumName: 'Roles',
-    enum: Roles,
-    example: Roles.Customer,
+    enum: RolesEnum,
+    example: RolesEnum.Customer,
   })
   @IsOptional()
-  @IsEnum(Roles)
-  role: Roles;
+  @IsEnum(RolesEnum)
+  role: RolesEnum;
 
   @ApiProperty({
     description: 'User status',

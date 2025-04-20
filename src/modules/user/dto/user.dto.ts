@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { UUID } from '@common/types/uuid.type';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { PointsDto } from '@modules/points/dtos/points.dto';
@@ -62,7 +62,7 @@ export class UserDto {
   isActive: boolean;
 
   @Expose({ groups: ['internal', 'login'] })
-  role: Roles;
+  role: RolesEnum;
 
   @Expose({ groups: ['internal', 'login'] })
   @Type(() => DeviceTokenDto)
@@ -70,6 +70,10 @@ export class UserDto {
     value ? value.map(({ token }) => token) : undefined,
   )
   deviceTokens: DeviceTokenDto[];
+
+  @Expose()
+  @Transform(({ value }) => (value ? value.currentToken : undefined))
+  currentToken: string;
 
   @Exclude()
   resetTokenPassword: string;
