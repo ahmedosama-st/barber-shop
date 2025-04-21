@@ -13,7 +13,7 @@ export class AbstractEntity {
   @PrimaryGeneratedColumn('uuid')
   id: UUID;
 
-  @CreateDateColumn({ name: 'created_at', select: false })
+  @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
   @UpdateDateColumn({ name: 'updated_at', select: false, default: null })
