@@ -6,7 +6,7 @@ import {
   OneToMany,
   OneToOne,
 } from 'typeorm';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
@@ -38,10 +38,10 @@ export class UserEntity extends AbstractEntity {
 
   @Column({
     type: 'enum',
-    enum: Roles,
-    default: Roles.Customer,
+    enum: RolesEnum,
+    default: RolesEnum.Customer,
   })
-  role: Roles;
+  role: RolesEnum;
 
   @Column({ nullable: true })
   resetTokenPassword: string;

@@ -1,17 +1,30 @@
 import {
+  ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsDateString,
-  IsNotEmpty,
   IsOptional,
+  IsString,
   ValidateNested,
 } from 'class-validator';
+import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
 import { Type } from 'class-transformer';
-import { IsAfter } from '@common/validators/is-after.validator';
-import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
+import { IsAfter } from '@common/validators/is-after.validator';
 
-export class UpdateShiftRequest {
+export class UpdateBarberRequest {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @IsOptional()
+  @Type(() => CreateSpecialityRequest)
+  specialties?: CreateSpecialityRequest[];
+
   @ApiProperty({
     description: 'Array of working hours, each having a unique day',
     type: [CreateWorkingHourRequest],
@@ -19,9 +32,9 @@ export class UpdateShiftRequest {
   @IsArray()
   @Type(() => CreateWorkingHourRequest)
   @ValidateNested({ each: true })
-  @IsNotEmpty()
+  @IsOptional()
   @ArrayUnique((workingHour: CreateWorkingHourRequest) => workingHour.day)
-  workingHours: CreateWorkingHourRequest[];
+  workingHours?: CreateWorkingHourRequest[];
 
   @ApiPropertyOptional({
     description: 'The start date of the shift (ISO 8601 format)',

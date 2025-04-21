@@ -35,6 +35,8 @@ import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { GetBarberBookingsResponse } from '@modules/booking/responses/get-barber-bookings.response';
 import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 import dayjs from 'dayjs';
+import { SettingsService } from '@modules/settings/services/settings.service';
+import { PointsEntity } from '@modules/points/entities/points.entity';
 
 @Injectable()
 export class BookingService {
@@ -47,6 +49,7 @@ export class BookingService {
     private readonly shopService: ShopService,
     private readonly branchService: BranchService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly settingsService: SettingsService,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -55,9 +58,11 @@ export class BookingService {
       shopId,
       branchId,
       timeslot,
-      totalAmount,
       serviceIds,
+      usePoints,
     } = createBookingRequest;
+
+    let { totalAmount } = createBookingRequest;
 
     return await this.bookingRepository.manager.transaction(
       async (entityManager) => {
@@ -105,8 +110,26 @@ export class BookingService {
 
         this.validateDurationAndCost(services, timeSlots, totalAmount);
 
+        if (usePoints) {
+          const pointsToUse =
+            Math.floor((user.points as unknown as number) / 100) * 100;
+
+          totalAmount -=
+            pointsToUse *
+            (await this.settingsService.getSettingsByKey(
+              'pointsToMoneyConversionRate',
+            ));
+
+          await entityManager.update(
+            PointsEntity,
+            { user: { id: userId } },
+            { points: (user.points as unknown as number) - pointsToUse },
+          );
+        }
+
         const bookingEntity = BookingMapper.toEntity({
           ...createBookingRequest,
+          totalAmount,
           bookingDate: bookingDate.toDate(),
           user,
           barber,
@@ -262,6 +285,10 @@ export class BookingService {
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
+
+    // if (dayjs(booking.bookingDate).isAfter(dayjs())) {
+    //   throw new BadRequestException('Booking date is in the future');
+    // }
 
     await this.bookingRepository.update(bookingId, {
       status: BookingStatusEnum.Completed,

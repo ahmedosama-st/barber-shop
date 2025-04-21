@@ -358,25 +358,6 @@ paths:
                   $ref: "#/components/schemas/WorkingHourDto"
       summary: Get shift details for a barber
       tags: *a6
-    put:
-      description: Allows updating the shift details for the currently authenticated barber.
-      operationId: BarberController_updateShift
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateShiftRequest"
-      responses:
-        "200":
-          description: Shift updated successfully
-          content:
-            application/json:
-              schema:
-                type: object
-      summary: Update shift details for a barber
-      tags: *a6
   /api/barbers/create:
     post:
       operationId: BarberController_create
@@ -408,6 +389,24 @@ paths:
           in: path
           schema:
             type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a6
+    patch:
+      operationId: BarberController_update
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarberRequest"
       responses:
         "200":
           description: ""
@@ -635,67 +634,6 @@ paths:
       security:
         - bearer: []
       tags: *a8
-  /api/reviews:
-    get:
-      operationId: ReviewController_getReviews
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: &a9
-        - Review
-    post:
-      operationId: ReviewController_createReview
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateReviewRequest"
-      responses:
-        "201":
-          description: ""
-      tags: *a9
-  /api/reviews/branch/{branchId}:
-    get:
-      operationId: ReviewController_getBranchReviews
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a9
-  /api/reviews/barber/{barberId}:
-    get:
-      operationId: ReviewController_getBarberReviews
-      parameters:
-        - name: barberId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a9
-  /api/reviews/{reviewId}/dismiss:
-    post:
-      operationId: ReviewController_dismissReview
-      parameters:
-        - name: reviewId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "201":
-          description: ""
-      tags: *a9
   /api/points/claims:
     get:
       operationId: PointsController_getFinancialClaims
@@ -705,7 +643,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: &a10
+      tags: &a9
         - Points
   /api/points/redeem:
     post:
@@ -722,7 +660,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a10
+      tags: *a9
   /api/points/claims/review:
     get:
       operationId: PointsController_listClaimsForReview
@@ -730,7 +668,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a9
   /api/points/claims/{id}/approve:
     patch:
       operationId: PointsController_approveRedemption
@@ -743,7 +681,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a9
   /api/points/claims/{id}/reject:
     patch:
       operationId: PointsController_rejectRedemption
@@ -761,6 +699,67 @@ paths:
               $ref: "#/components/schemas/RejectRedemptionRequest"
       responses:
         "200":
+          description: ""
+      tags: *a9
+  /api/reviews:
+    get:
+      operationId: ReviewController_getReviews
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a10
+        - Review
+    post:
+      operationId: ReviewController_createReview
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a10
+  /api/reviews/branch/{branchId}:
+    get:
+      operationId: ReviewController_getBranchReviews
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/reviews/barber/{barberId}:
+    get:
+      operationId: ReviewController_getBarberReviews
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/reviews/{reviewId}/dismiss:
+    post:
+      operationId: ReviewController_dismissReview
+      parameters:
+        - name: reviewId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
           description: ""
       tags: *a10
 info:
@@ -1386,27 +1385,6 @@ components:
     GetBarberScheduleRequest:
       type: object
       properties: {}
-    CreateWorkingHourRequest:
-      type: object
-      properties: {}
-    UpdateShiftRequest:
-      type: object
-      properties:
-        workingHours:
-          description: Array of working hours, each having a unique day
-          type: array
-          items:
-            $ref: "#/components/schemas/CreateWorkingHourRequest"
-        from:
-          type: string
-          description: The start date of the shift (ISO 8601 format)
-          example: 2024-01-01T08:00:00Z
-        to:
-          type: string
-          description: The end date of the shift (ISO 8601 format). Must be after `from`.
-          example: 2024-01-01T17:00:00Z
-      required:
-        - workingHours
     CreateBarberRequest:
       type: object
       properties:
@@ -1431,6 +1409,27 @@ components:
         - password
         - phoneNumber
         - countryCode
+    CreateWorkingHourRequest:
+      type: object
+      properties: {}
+    UpdateBarberRequest:
+      type: object
+      properties:
+        workingHours:
+          description: Array of working hours, each having a unique day
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateWorkingHourRequest"
+        from:
+          type: string
+          description: The start date of the shift (ISO 8601 format)
+          example: 2024-01-01T08:00:00Z
+        to:
+          type: string
+          description: The end date of the shift (ISO 8601 format). Must be after `from`.
+          example: 2024-01-01T17:00:00Z
+      required:
+        - workingHours
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -1599,12 +1598,12 @@ components:
         - description
         - countryCode
         - rate
-    CreateReviewRequest:
-      type: object
-      properties: {}
     RedeemPointsRequest:
       type: object
       properties: {}
     RejectRedemptionRequest:
+      type: object
+      properties: {}
+    CreateReviewRequest:
       type: object
       properties: {}

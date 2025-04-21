@@ -284,7 +284,7 @@ export class BarberProcessor extends WorkerHost {
             continue;
           }
 
-          const isOut = barber.workingHoursExclusions.some(
+          const isOut = barber.workingHoursExclusions?.some(
             (whe) =>
               dayjs(whe.from).isSameOrBefore(currentTime) &&
               dayjs(whe.to).isSameOrAfter(currentTime),

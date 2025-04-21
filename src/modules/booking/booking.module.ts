@@ -18,6 +18,12 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { BullModule } from '@nestjs/bullmq';
 import { QUEUES } from '@common/constants';
 import { BarberProcessor } from '@modules/barber/processors/barber.processor';
+import { PointsModule } from '@modules/points/points.module';
+import { PointsService } from '@modules/points/services/points.service';
+import { PointsEntity } from '@modules/points/entities/points.entity';
+import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
+import { PointsSettingsEntity } from '@modules/points/entities/points-settings.entity';
+import { ClaimsEntity } from '@modules/points/entities/claims.entity';
 
 @Module({
   imports: [
@@ -31,13 +37,19 @@ import { BarberProcessor } from '@modules/barber/processors/barber.processor';
       ReviewEntity,
       TimeSlotEntity,
       BarberEntity,
+      PointsEntity,
+      PointsTransactionsEntity,
+      PointsSettingsEntity,
+      ClaimsEntity,
     ]),
     BullModule.registerQueue({ name: QUEUES.barbers }),
+    PointsModule,
   ],
   providers: [
     BookingService,
     TimeSlotService,
     BookingCompletedListener,
+    PointsService,
     ReviewService,
     FirebaseService,
     BarberProcessor,

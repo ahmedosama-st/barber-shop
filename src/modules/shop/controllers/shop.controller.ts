@@ -14,6 +14,8 @@ import { UUID } from '@common/types/uuid.type';
 import { CreateShopRequest } from '@modules/shop/requests/create-shop.request';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import { Roles } from '@/decorators/roles.decorator';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Controller('shops')
 export class ShopController {
@@ -29,6 +31,7 @@ export class ShopController {
   @Patch(':id')
   @ApiResponse({ status: HttpStatus.OK, type: ShopDto })
   @ApiBearerAuth()
+  @Roles(RolesEnum.Admin, RolesEnum.Manager, RolesEnum.Owner)
   async update(
     @Param('id', ParseUUIDPipe) id: UUID,
     @Body() updateShopRequest: UpdateShopRequest,
@@ -39,6 +42,7 @@ export class ShopController {
   @Delete(':id')
   @ApiResponse({ status: HttpStatus.NO_CONTENT })
   @ApiBearerAuth()
+  @Roles(RolesEnum.Admin, RolesEnum.Manager, RolesEnum.Owner)
   async delete(@Param('id', ParseUUIDPipe) id: UUID): Promise<void> {
     return this.service.deleteShop(id);
   }

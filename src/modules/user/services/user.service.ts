@@ -22,7 +22,7 @@ import { ClassTransformOptions, plainToInstance } from 'class-transformer';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
-import { Roles } from '@common/enums/roles.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Injectable()
 export class UserService {
@@ -52,7 +52,7 @@ export class UserService {
 
   async create(
     createUserRequest: CreateUserRequest,
-    role?: Roles,
+    role?: RolesEnum,
   ): Promise<UserDto> {
     const hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
 
@@ -60,7 +60,7 @@ export class UserService {
       ...createUserRequest,
       password: hashedPassword,
       isActive: false,
-      role: role || Roles.Customer,
+      role: role || RolesEnum.Customer,
     });
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
@@ -175,9 +175,6 @@ export class UserService {
       where: { id: userId },
       relations: ['points'],
     });
-
-    console.log('=>(user.service.ts:180) user', user);
-    console.log('=>(user.service.ts:181) userId', userId);
 
     if (!user) {
       throw new NotFoundException('User not found');
