@@ -126,8 +126,8 @@ export class AuthService {
       otpDto.otp,
     );
 
-    if (!verification) {
-      throw new ConflictException('Invalid OTP');
+    if (!verification.success) {
+      throw new ConflictException(verification.message);
     }
 
     await this.userService.update(user.id, {
