@@ -282,9 +282,12 @@ export class AuthService {
   }
 
   async invalidateRefreshToken(refreshToken: string): Promise<void> {
-    const user = await this.userService.findOneBy({
-      where: { refreshToken },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { refreshToken },
+      },
+      { groups: ['internal'] },
+    );
 
     if (!user) {
       throw new BadRequestException('User not found');
