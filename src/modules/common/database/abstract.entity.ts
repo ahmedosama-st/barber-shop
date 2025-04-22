@@ -13,13 +13,13 @@ export class AbstractEntity {
   @PrimaryGeneratedColumn('uuid')
   id: UUID;
 
-  @CreateDateColumn({ name: 'created_at', select: false })
+  @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', select: false, default: null })
+  @UpdateDateColumn({ name: 'updated_at', default: null })
   updatedAt: Date;
 
-  @DeleteDateColumn({ name: 'deleted_at', default: null, select: false })
+  @DeleteDateColumn({ name: 'deleted_at', default: null })
   deletedAt?: Date;
 
   @BeforeUpdate()
