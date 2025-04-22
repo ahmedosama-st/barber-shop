@@ -29,10 +29,6 @@ export class BookingProcessor extends WorkerHost {
       const { bookingId, barberId } = job.data;
 
       await this.bookingService.markBookingAsCompleted(barberId, bookingId);
-
-      console.log(
-        `Booking with ID ${bookingId} marked as completed for barber ${barberId}`,
-      );
     }
   }
 }

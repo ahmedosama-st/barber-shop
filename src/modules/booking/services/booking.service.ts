@@ -40,6 +40,9 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { InjectQueue } from '@nestjs/bullmq';
 import { QUEUES } from '@common/constants';
 import { Queue } from 'bullmq';
+import { LoggerService } from '@common/logger.service';
+import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
+import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 
 @Injectable()
 export class BookingService {
@@ -54,6 +57,7 @@ export class BookingService {
     private readonly eventEmitter: EventEmitter2,
     private readonly settingsService: SettingsService,
     @InjectQueue(QUEUES.bookings) private readonly bookingQueue: Queue,
+    private readonly logger: LoggerService,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -392,7 +396,62 @@ export class BookingService {
       .value() as unknown as GetBarberBookingsResponse;
   }
 
-  cancelBooking(userId: UUID, bookingId: UUID, reason: string) {}
+  cancelBooking(userId: UUID, bookingId: UUID, reason: string) {
+    return this.bookingRepository.manager.transaction(async (entityManager) => {
+      const booking = await entityManager.findOne(BookingEntity, {
+        where: {
+          id: bookingId,
+          user: { id: userId },
+          status: BookingStatusEnum.Confirmed,
+        },
+        relations: ['timeSlots'],
+      });
+
+      if (!booking) {
+        throw new NotFoundException('Booking not found');
+      }
+
+      await entityManager.update(
+        BookingEntity,
+        { id: bookingId },
+        {
+          status: BookingStatusEnum.Cancelled,
+          cancellationReason: reason,
+        },
+      );
+
+      await entityManager.update(
+        TimeSlotEntity,
+        { id: In(booking.timeSlots.map((slot) => slot.id)) },
+        { status: SlotAvailabilityEnum.Available },
+      );
+
+      const pointsToAdd =
+        booking.totalAmount /
+        (await this.settingsService.getSettingsByKey(
+          'pointsToMoneyConversionRate',
+        ));
+      await entityManager.update(
+        PointsEntity,
+        { user: { id: userId } },
+        { points: () => `points + ${pointsToAdd}` },
+      );
+
+      await entityManager.save(PointsTransactionsEntity, {
+        user: { id: userId },
+        pointsChange: pointsToAdd,
+        type: PointsTransactionEnum.Earned,
+        booking: { id: bookingId },
+        description: `Booking with id ${bookingId} cancelled. Points credited.`,
+      });
+
+      this.logger.log(
+        `The booking with id ${bookingId} has been cancelled. The user ${userId} has been credited with ${pointsToAdd} points`,
+      );
+
+      return { message: 'Booking cancelled successfully' };
+    });
+  }
 
   private async findExistingBooking(
     entityManager: any,

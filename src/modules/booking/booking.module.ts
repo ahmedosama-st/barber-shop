@@ -42,6 +42,7 @@ import { ClaimsEntity } from '@modules/points/entities/claims.entity';
       PointsSettingsEntity,
       ClaimsEntity,
     ]),
+    BullModule.registerQueue({ name: QUEUES.bookings }),
     BullModule.registerQueue({ name: QUEUES.barbers }),
     PointsModule,
   ],

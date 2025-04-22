@@ -440,6 +440,25 @@ paths:
       summary: Create a new booking
       tags: &a7
         - Bookings
+  /api/bookings/{bookingId}/cancel:
+    patch:
+      operationId: BookingController_cancelBooking
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBookingRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a7
   /api/bookings/generate_timeslots:
     get:
       operationId: BookingController_generateTimeslots
@@ -561,26 +580,6 @@ paths:
         "404":
           description: Booking not found
       summary: Get booking details for a user
-      tags: *a7
-  /api/bookings/barber/booking/{bookingId}/complete:
-    put:
-      operationId: BookingController_markBookingAsCompleted
-      parameters:
-        - name: bookingId
-          required: true
-          in: path
-          description: UUID of the booking
-          schema:
-            format: uuid
-            type: string
-      responses:
-        "200":
-          description: Booking marked as completed successfully
-        "400":
-          description: Invalid booking ID
-        "404":
-          description: Booking not found or unable to update
-      summary: Mark a booking as completed
       tags: *a7
   /api/shops:
     post:
@@ -1499,6 +1498,14 @@ components:
         - timeslot
         - serviceIds
         - totalAmount
+    CancelBookingRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: The reason for cancellation
+      required:
+        - reason
     CreateShopRequest:
       type: object
       properties:
