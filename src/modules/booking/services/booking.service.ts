@@ -37,6 +37,9 @@ import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-b
 import dayjs from 'dayjs';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { PointsEntity } from '@modules/points/entities/points.entity';
+import { InjectQueue } from '@nestjs/bullmq';
+import { QUEUES } from '@common/constants';
+import { Queue } from 'bullmq';
 
 @Injectable()
 export class BookingService {
@@ -50,6 +53,7 @@ export class BookingService {
     private readonly branchService: BranchService,
     private readonly eventEmitter: EventEmitter2,
     private readonly settingsService: SettingsService,
+    @InjectQueue(QUEUES.bookings) private readonly bookingQueue: Queue,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -144,6 +148,18 @@ export class BookingService {
           TimeSlotEntity,
           { id: In(timeSlots.map((slot: TimeSlotEntity) => slot.id)) },
           { status: SlotAvailabilityEnum.Booked },
+        );
+        await this.bookingQueue.add(
+          'markBookingAsCompleted',
+          {
+            bookingId: bookingEntity.id,
+            barberId: barber.id,
+          },
+          {
+            delay: dayjs(
+              `${timeslot.date} ${timeSlots[timeSlots.length - 1].endTime}`,
+            ).diff(dayjs(), 'milliseconds'),
+          },
         );
 
         return { message: 'Booking created successfully' };
@@ -286,9 +302,9 @@ export class BookingService {
       throw new NotFoundException('Booking not found');
     }
 
-    // if (dayjs(booking.bookingDate).isAfter(dayjs())) {
-    //   throw new BadRequestException('Booking date is in the future');
-    // }
+    if (dayjs(booking.bookingDate).isAfter(dayjs())) {
+      throw new BadRequestException('Booking date is in the future');
+    }
 
     await this.bookingRepository.update(bookingId, {
       status: BookingStatusEnum.Completed,
@@ -375,6 +391,8 @@ export class BookingService {
       )
       .value() as unknown as GetBarberBookingsResponse;
   }
+
+  cancelBooking(userId: UUID, bookingId: UUID, reason: string) {}
 
   private async findExistingBooking(
     entityManager: any,

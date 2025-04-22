@@ -13,6 +13,7 @@ export const jwtConstants = ((configService: ConfigService) => ({
 export const QUEUES = {
   notifications: 'notifications',
   barbers: 'barbers',
+  bookings: 'bookings',
 };
 
 export const FCM_TOKEN_VALIDATOR = {

@@ -5,14 +5,13 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
-  Put,
   Query,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiOperation,
-  ApiParam,
   ApiQuery,
   ApiResponse,
   ApiTags,
@@ -27,6 +26,7 @@ import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { BarberId } from '@/decorators/barber-id.decorator';
 import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
+import { CancelBookingRequest } from '@modules/booking/requests/cancel-booking.request';
 
 @ApiTags('Bookings')
 @Controller('bookings')
@@ -59,6 +59,19 @@ export class BookingController {
       ...createBookingRequest,
       userId,
     });
+  }
+
+  @Patch('/:bookingId/cancel')
+  async cancelBooking(
+    @UserId() userId: UUID,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: UUID,
+    @Body() cancelBookingRequest: CancelBookingRequest,
+  ) {
+    return this.bookingService.cancelBooking(
+      userId,
+      bookingId,
+      cancelBookingRequest.reason,
+    );
   }
 
   @Get('/generate_timeslots')
@@ -201,33 +214,5 @@ export class BookingController {
     @Query('bookingId') bookingId: UUID,
   ) {
     return this.bookingService.getBookingDetails(userId, bookingId);
-  }
-
-  @Put('/barber/booking/:bookingId/complete')
-  @ApiOperation({ summary: 'Mark a booking as completed' })
-  @ApiParam({
-    name: 'bookingId',
-    type: String,
-    format: 'uuid',
-    required: true,
-    description: 'UUID of the booking',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Booking marked as completed successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid booking ID',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Booking not found or unable to update',
-  })
-  async markBookingAsCompleted(
-    @BarberId() barberId: UUID,
-    @Param('bookingId', ParseUUIDPipe) bookingId: UUID,
-  ) {
-    return this.bookingService.markBookingAsCompleted(barberId, bookingId);
   }
 }
