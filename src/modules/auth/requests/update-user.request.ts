@@ -22,6 +22,9 @@ export class UpdateUserRequest {
   @IsEnum(RolesEnum)
   role: RolesEnum;
 
+  @IsOptional()
+  refreshToken: string;
+
   @ApiProperty({
     description: 'User status',
     example: true,

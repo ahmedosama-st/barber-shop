@@ -90,9 +90,17 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/auth/logout:
+    post:
+      operationId: AuthController_logout
+      parameters: []
+      responses:
+        "201":
+          description: ""
+      tags: *a1
   /api/auth/refresh:
     post:
-      operationId: AuthController_refresh
+      operationId: AuthController_refreshToken
       parameters: []
       responses:
         "201":

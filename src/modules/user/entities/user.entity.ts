@@ -46,6 +46,9 @@ export class UserEntity extends AbstractEntity {
   @Column({ nullable: true })
   resetTokenPassword: string;
 
+  @Column({ nullable: true })
+  refreshToken: string;
+
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
 
