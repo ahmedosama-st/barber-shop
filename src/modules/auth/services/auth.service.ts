@@ -134,9 +134,13 @@ export class AuthService {
       isActive: true,
     });
 
+    const tokens = await this.generateTokens(user);
+
+    await this.storeRefreshToken(user.id, tokens.refreshToken);
+
     return {
       message: 'OTP verified successfully',
-      ...(await this.generateTokens(user)),
+      ...tokens,
     };
   }
 
