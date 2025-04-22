@@ -134,19 +134,9 @@ export class AuthService {
       isActive: true,
     });
 
-    const payLoad = {
-      id: user.id,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      username: user.username,
-      role: user.role,
-    };
     return {
       message: 'OTP verified successfully',
-      token: this.jwtService.sign(payLoad, {
-        secret: jwtConstants.secretAccess,
-        expiresIn: jwtConstants.expiresInAccess,
-      }),
+      ...(await this.generateTokens(user)),
     };
   }
 
