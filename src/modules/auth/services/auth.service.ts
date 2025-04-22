@@ -31,8 +31,7 @@ export class AuthService {
   constructor(
     @Inject(forwardRef(() => UserService))
     private readonly userService: UserService,
-    @Inject(MinIoService)
-    private readonly _minIoService: MinIoService,
+    private readonly minioService: MinIoService,
     private jwtService: JwtService,
     private readonly logger: LoggerService,
     private readonly barberService: BarberService,
@@ -44,10 +43,6 @@ export class AuthService {
     file: Express.Multer.File,
   ): Promise<{ user: UserDto; message: string }> {
     const phoneNumberWithCountryCode = `${createUserRequest.countryCode}${createUserRequest.phoneNumber}`;
-
-    if (file) {
-      // this._minIoService.uploadFile(signupDto.bucketName, file);
-    }
 
     const userExists = await this.userService.findOneBy({
       where: [
@@ -62,7 +57,11 @@ export class AuthService {
       );
       throw new ConflictException('User already exists');
     }
-    const newUser = await this.userService.create(createUserRequest);
+    const pictureUrl = await this.minioService.uploadFile(file);
+    const newUser = await this.userService.create(
+      createUserRequest,
+      pictureUrl,
+    );
 
     await this.twilioService.sendOtp(phoneNumberWithCountryCode);
 

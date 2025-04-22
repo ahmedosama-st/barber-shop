@@ -20,6 +20,7 @@ export class UserMapper {
     entity.role = dto.role ?? RolesEnum.Customer;
     entity.resetTokenPassword = dto.resetTokenPassword;
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
+    entity.pictureUrl = dto.pictureUrl;
 
     if (dto.role !== RolesEnum.Admin) {
       entity.points = this.getDefaultPoints(userId);

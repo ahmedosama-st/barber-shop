@@ -1,50 +1,58 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, Logger } from '@nestjs/common';
 import * as Minio from 'minio';
+import { ConfigService } from '@nestjs/config';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class MinIoService {
-  private minioClient: Minio.Client;
+  private readonly logger = new Logger(MinIoService.name);
+  private readonly minioClient: Minio.Client;
 
   constructor(private readonly configService: ConfigService) {
-    // this.minioClient = new Minio.Client({
-    //   endPoint: this.configService.get<string>('MINIO_ENDPOINT'),
-    //   port: parseInt(this.configService.get<string>('MINIO_PORT')),
-    //   useSSL: false,
-    //   accessKey: this.configService.get<string>('MINIO_ACCESS_KEY'),
-    //   secretKey: this.configService.get<string>('MINIO_SECRET_KEY'),
-    // });
+    this.minioClient = new Minio.Client({
+      endPoint: this.configService.get<string>('MINIO_ENDPOINT'),
+      port: parseInt(this.configService.get<string>('MINIO_PORT'), 10),
+      useSSL: false,
+      accessKey: this.configService.get<string>('MINIO_ACCESS_KEY'),
+      secretKey: this.configService.get<string>('MINIO_SECRET_KEY'),
+    });
+
+    this.ensureBucketExists();
   }
 
-  async uploadFile(
-    bucketName: string,
-    file: Express.Multer.File,
-    subFolder?: string,
-  ): Promise<string> {
-    await this.ensureBucketExists(bucketName);
+  async uploadFile(file: Express.Multer.File): Promise<string> {
+    console.log('=>(minio.service.ts:25) file', file);
+    const bucketName = this.configService.get<string>('MINIO_BUCKET_NAME');
+    const objectName = `${uuidv4()}-${file.originalname}`;
 
-    const fileName = subFolder
-      ? `${subFolder}/${file.originalname}`
-      : file.originalname;
-
-    await this.minioClient.putObject(
-      bucketName,
-      fileName,
-      file.buffer,
-      file.buffer.length, // This is where you specify the size, if known
-      { 'Content-Type': file.mimetype }, // Correct placement of metadata
-    );
-    return `http://${this.configService.get<string>('MINIO_ENDPOINT')}:${this.configService.get<string>('MINIO_PORT')}/${bucketName}/${fileName}`;
-  }
-
-  async ensureBucketExists(bucketName: string) {
     try {
-      const exists = await this.minioClient.bucketExists(bucketName);
-      if (!exists) {
-        throw new ConflictException('Bucket does not exist');
-      }
-    } catch {
-      throw new ConflictException('Bucket does not exist');
+      await this.minioClient.putObject(
+        bucketName,
+        objectName,
+        file.buffer,
+        file.size,
+        { 'Content-Type': file.mimetype },
+      );
+
+      const url = await this.minioClient.presignedGetObject(
+        bucketName,
+        objectName,
+      );
+      this.logger.log(`File uploaded successfully: ${url}`);
+      return url;
+    } catch (error) {
+      this.logger.error(`Error uploading file: ${error.message}`);
+      throw error;
+    }
+  }
+
+  private async ensureBucketExists() {
+    const bucketName = this.configService.get<string>('MINIO_BUCKET_NAME');
+    const exists = await this.minioClient.bucketExists(bucketName);
+
+    if (!exists) {
+      this.logger.log(`Creating bucket: ${bucketName}`);
+      await this.minioClient.makeBucket(bucketName);
     }
   }
 }
