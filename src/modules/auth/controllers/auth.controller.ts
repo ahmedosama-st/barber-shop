@@ -2,8 +2,7 @@ import {
   Body,
   Controller,
   Post,
-  Req,
-  Res,
+  UnauthorizedException,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -19,8 +18,6 @@ import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { OtpDto } from '@modules/auth/dto/otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
-import { Response } from 'express';
-import { ms } from '@common/helpers/helper-fns';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -45,19 +42,12 @@ export class AuthController {
   @Post('sign-in')
   @ApiBody({ type: UserLoginRequest, description: 'User sign-in details' })
   @Public()
-  async signIn(
-    @Body() signInDto: UserLoginRequest,
-    @Res() res: Response,
-  ): Promise<Response> {
-    const tokens = await this.service.signIn(signInDto);
+  async signIn(@Body() signInDto: UserLoginRequest) {
+    const { user, tokens } = await this.service.signIn(signInDto);
 
-    res.cookie('refreshToken', tokens.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: ms('14d'),
-    });
+    await this.service.storeRefreshToken(user.id, tokens.refreshToken);
 
-    return res.json({ token: tokens.token });
+    return tokens;
   }
 
   @Post('/verify-otp')
@@ -94,16 +84,31 @@ export class AuthController {
     return await this.service.resetPassword(resetPasswordDto);
   }
 
+  @Post('logout')
+  async logout(@Body() body: { refreshToken: string }) {
+    const { refreshToken } = body;
+
+    // Invalidate the refresh token
+    await this.service.invalidateRefreshToken(refreshToken);
+  }
+
   @Post('refresh')
-  async refresh(@Req() req, @Res() res) {
-    const { token, refreshToken } = await this.service.generateTokens(req.user);
+  async refreshToken(@Body() body: { refreshToken: string }) {
+    const { refreshToken } = body;
 
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: ms('14d'),
-    });
+    // Validate the refresh token
+    const user = await this.service.validateRefreshToken(refreshToken);
 
-    return res.json({ token });
+    if (!user) throw new UnauthorizedException('Invalid refresh token');
+
+    // Generate new tokens
+    const { token, refreshToken: newRefreshToken } =
+      await this.service.generateTokens(user);
+
+    // Update the refresh token in the database
+    await this.service.updateRefreshToken(user.id, newRefreshToken);
+
+    // Return the new tokens
+    return { token, refreshToken: newRefreshToken };
   }
 }

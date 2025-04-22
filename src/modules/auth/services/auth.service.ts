@@ -4,6 +4,7 @@ import {
   forwardRef,
   Inject,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -23,6 +24,7 @@ import { Collection } from '@common/helpers/collection';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { TwilioService } from '@common/twilio.service';
+import { UUID } from '@common/types/uuid.type';
 
 @Injectable()
 export class AuthService {
@@ -70,9 +72,7 @@ export class AuthService {
     };
   }
 
-  async signIn(
-    userLoginRequest: UserLoginRequest,
-  ): Promise<{ token: string; refreshToken: string }> {
+  async signIn(userLoginRequest: UserLoginRequest) {
     const { password, identifier } = userLoginRequest;
     const user = await this.findUserByIdentifier(identifier);
 
@@ -108,7 +108,7 @@ export class AuthService {
       throw new ConflictException('Invalid phone number or password');
     }
 
-    return this.generateTokens(user);
+    return { user, tokens: await this.generateTokens(user) };
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {
@@ -279,6 +279,62 @@ export class AuthService {
         expiresIn: jwtConstants.expiresInRefresh,
       }),
     };
+  }
+
+  async invalidateRefreshToken(refreshToken: string): Promise<void> {
+    const user = await this.userService.findOneBy({
+      where: { refreshToken },
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    await this.userService.update(user.id, {
+      refreshToken: null,
+    });
+  }
+
+  async storeRefreshToken(id: UUID, refreshToken: string) {
+    const user = await this.userService.findOneBy(
+      {
+        where: { id },
+      },
+      { groups: ['internal'] },
+    );
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
+    await this.userService.update(id, {
+      refreshToken,
+    });
+  }
+
+  async validateRefreshToken(refreshToken: string): Promise<UserDto> {
+    // Find the user with the matching refresh token
+    const user = await this.userService.findOneBy(
+      {
+        where: { refreshToken },
+      },
+      { groups: ['internal'] },
+    );
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return user; // Return the user ID if the token is valid
+  }
+  async updateRefreshToken(
+    userId: UUID,
+    newRefreshToken: string,
+  ): Promise<void> {
+    // Update the user's refresh token in the database
+    await this.userService.update(userId, {
+      refreshToken: newRefreshToken,
+    });
   }
 
   private async findUserByIdentifier(identifier: string) {
