@@ -53,7 +53,7 @@ export class AuthService {
 
     if (userExists) {
       this.logger.warn(
-        `User already exists ${JSON.stringify(Collection.from(createUserRequest).without(['password']).fold())}`,
+        `User with phone number ${createUserRequest.countryCode}${createUserRequest.phoneNumber} or email ${createUserRequest.email} already exists`,
       );
       throw new ConflictException('User already exists');
     }

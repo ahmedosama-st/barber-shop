@@ -33,9 +33,13 @@ export class TwilioService {
     }
 
     try {
+      const params = { to: phoneNumber, channel: 'sms', customCode: undefined };
+      if (this.configService.get('NODE_ENV') !== 'production') {
+        params.customCode = '1234';
+      }
       const verification = await this.client.verify.v2
         .services(serviceSid)
-        .verifications.create({ to: phoneNumber, channel: 'sms' });
+        .verifications.create(params);
 
       if (verification.status === 'pending') {
         return {

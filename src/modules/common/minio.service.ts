@@ -21,7 +21,6 @@ export class MinIoService {
   }
 
   async uploadFile(file: Express.Multer.File): Promise<string> {
-    console.log('=>(minio.service.ts:25) file', file);
     const bucketName = this.configService.get<string>('MINIO_BUCKET_NAME');
     const objectName = `${uuidv4()}-${file.originalname}`;
 
