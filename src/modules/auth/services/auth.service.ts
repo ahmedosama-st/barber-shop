@@ -310,6 +310,15 @@ export class AuthService {
   }
 
   async validateRefreshToken(refreshToken: string): Promise<UserDto> {
+    // Verify the refresh token
+    try {
+      this.jwtService.verify(refreshToken, {
+        secret: jwtConstants.secretRefresh,
+      });
+    } catch (error) {
+      throw new UnauthorizedException('Refresh token expired');
+    }
+
     // Find the user with the matching refresh token
     const user = await this.userService.findOneBy(
       {
