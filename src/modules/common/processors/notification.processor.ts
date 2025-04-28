@@ -10,6 +10,13 @@ export class NotificationProcessor extends WorkerHost {
   }
 
   async process(job: Job) {
+    if (job.name === 'notifyCustomersAboutCancellation') {
+      await this.firebaseService.sendMessageToMany({
+        tokens: job.data.tokens,
+        notification: job.data.notification,
+      });
+    }
+
     await this.firebaseService.sendMessage({
       token: job.data.tokens,
       notification: job.data.notification,

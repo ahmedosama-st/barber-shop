@@ -58,6 +58,8 @@ export class BookingService {
     private readonly settingsService: SettingsService,
     @InjectQueue(QUEUES.bookings) private readonly bookingQueue: Queue,
     private readonly logger: LoggerService,
+    @InjectQueue(QUEUES.notifications)
+    private readonly notificationQueue: Queue,
   ) {}
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
@@ -451,6 +453,38 @@ export class BookingService {
 
       return { message: 'Booking cancelled successfully' };
     });
+  }
+
+  async createReminder(userId: UUID, bookingId: UUID) {
+    const [booking, user] = await Promise.all([
+      this.findById(bookingId),
+      this.userService.findById(userId),
+    ]);
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (booking.status !== BookingStatusEnum.Confirmed) {
+      throw new BadRequestException('Booking is not confirmed');
+    }
+
+    const reminderDate = dayjs(booking.bookingDate)
+      .subtract(1, 'hour')
+      .toDate();
+
+    await this.notificationQueue.add(
+      'sendBookingReminder',
+      {
+        bookingId,
+        token: user.currentToken,
+      },
+      { delay: reminderDate.getTime() - Date.now() },
+    );
   }
 
   private async findExistingBooking(
