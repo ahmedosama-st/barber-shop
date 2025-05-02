@@ -440,6 +440,19 @@ paths:
       summary: Create a new booking
       tags: &a7
         - Bookings
+  /api/bookings/{bookingId}/remind:
+    post:
+      operationId: BookingController_createReminder
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags: *a7
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking

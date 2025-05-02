@@ -8,7 +8,6 @@ import {
   ManyToMany,
   ManyToOne,
   OneToOne,
-  Unique,
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
@@ -18,9 +17,9 @@ import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { UUID } from '@common/types/uuid.type';
 
 @Entity('bookings')
-@Unique(['bookingDate', 'barber', 'branch', 'user'])
 export class BookingEntity extends AbstractEntity {
   @ManyToOne(() => UserEntity, (user) => user.bookings)
   @JoinColumn({ name: 'user_id' })
@@ -81,4 +80,13 @@ export class BookingEntity extends AbstractEntity {
 
   @OneToOne(() => ReviewEntity, (review) => review.booking)
   review: ReviewEntity;
+
+  @Column({ type: 'timestamp', nullable: true })
+  cancelledAt: Date;
+
+  @Column({ type: 'uuid', nullable: true })
+  cancelledBy: UUID;
+
+  @Column({ type: 'timestamp', nullable: true })
+  completedAt: Date;
 }

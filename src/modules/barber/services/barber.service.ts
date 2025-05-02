@@ -325,6 +325,8 @@ export class BarberService {
             {
               status: BookingStatusEnum.Cancelled,
               cancellationReason: 'Barber cancelled',
+              cancelledBy: barberId,
+              cancelledAt: dayjs().toDate(),
             },
           );
         }
