@@ -631,6 +631,10 @@ export class BarberService {
   }
 
   private async getTimeSlots(barberId: UUID) {
+    const now = dayjs();
+    const currentDate = now.format('YYYY-MM-DD');
+    const currentTime = now.format('HH:mm:ss');
+
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
     });
@@ -639,33 +643,42 @@ export class BarberService {
       throw new NotFoundException('Barber not found');
     }
 
-    return this.timeSlotRepository
-      .createQueryBuilder('ts')
-      .leftJoin('ts.barber', 'barber')
-      .leftJoin(
-        'barber.workingHoursExclusions',
-        'exclusions',
-        'ts.date BETWEEN exclusions.from AND exclusions.to AND (' +
-          '(exclusions.startTime IS NULL AND exclusions.endTime IS NULL) OR ' +
-          '(ts.startTime >= exclusions.startTime AND ts.endTime <= exclusions.endTime)' +
-          ')',
-      )
-      .where('ts.barber_id = :barberId', { barberId })
-      .andWhere(
-        '(ts.date > :currentDate OR (ts.date = :currentDate AND ts.startTime > :currentTime))',
-        {
-          currentDate: dayjs().format('YYYY-MM-DD'),
-          currentTime: dayjs().format('HH:mm:ss'),
-        },
-      )
-
-      .andWhere('ts.status = :status', {
-        status: SlotAvailabilityEnum.Available,
-      })
-      .andWhere('exclusions.id IS NULL')
-      .orderBy('ts.date', 'ASC')
-      .addOrderBy('ts.startTime', 'ASC')
-      .getMany();
+    return (
+      this.timeSlotRepository
+        .createQueryBuilder('ts')
+        .leftJoin('ts.barber', 'barber')
+        .leftJoin('barber.workingHoursExclusions', 'exclusions')
+        // Filter by barber
+        .where('ts.barber_id = :barberId', { barberId })
+        // Only future or current-day slots starting after now
+        .andWhere(
+          '(ts.date > :currentDate OR (ts.date = :currentDate AND ts.startTime > :currentTime))',
+          { currentDate, currentTime },
+        )
+        // Slot must be available
+        .andWhere('ts.status = :status', {
+          status: SlotAvailabilityEnum.Available,
+        })
+        // Exclude any slot that intersects with an exclusion
+        .andWhere(
+          '(exclusions.id IS NULL OR NOT ' +
+            '(' +
+            // Date range overlap
+            '((ts.date BETWEEN exclusions.from AND exclusions.to) OR ' +
+            '(exclusions.from BETWEEN ts.date AND ts.date)) AND ' +
+            // Time range overlap
+            '((exclusions.startTime IS NULL AND exclusions.endTime IS NULL) OR ' +
+            '((ts.startTime < exclusions.endTime) AND (ts.endTime > exclusions.startTime))' +
+            ')' +
+            ')' +
+            ')',
+          {},
+        )
+        // Sort by date and time
+        .orderBy('ts.date', 'ASC')
+        .addOrderBy('ts.startTime', 'ASC')
+        .getMany()
+    );
   }
 
   private async updateSpecialties(
