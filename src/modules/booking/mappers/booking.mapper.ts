@@ -37,10 +37,8 @@ export class BookingMapper {
       ? (ShopMapper.toEntity(dto.shop as ShopDto) as ShopEntity)
       : undefined;
     entity.totalAmount = dto.totalAmount;
-    // NOTE: This is temp until we have actual payments
     entity.status = dto.status ?? BookingStatusEnum.Confirmed;
     entity.paymentDate = dto.paymentDate ?? new Date();
-    // NOTE: This is temp until we have actual payments
     entity.specialRequests = dto.specialRequests;
     entity.cancellationReason = dto.cancellationReason;
     entity.isConfirmed = false;

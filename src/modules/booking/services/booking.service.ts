@@ -108,6 +108,17 @@ export class BookingService {
           this.userService.findById(userId, { groups: ['internal'] }),
         ]);
 
+        if (
+          !barber.available ||
+          barber.workingHoursExclusions
+            .some((exclusion) =>
+              bookingDate.isBetween(exclusion.from, exclusion.to),
+            )
+            .valueOf()
+        ) {
+          throw new BadRequestException('Barber is not available');
+        }
+
         if (barber.user.id === userId) {
           throw new BadRequestException('Barbers cannot book');
         }
@@ -467,7 +478,7 @@ export class BookingService {
             id: booking.user.id,
             phoneNumber: booking.user.phoneNumber,
             email: booking.user.email,
-            tokens: booking.user.deviceTokens,
+            token: booking.user.currentToken,
           },
           price: booking.totalAmount,
         })),

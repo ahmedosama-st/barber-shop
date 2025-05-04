@@ -72,7 +72,7 @@ export class UserDto {
   deviceTokens: DeviceTokenDto[];
 
   @Expose()
-  @Transform(({ value }) => (value ? value.currentToken : undefined))
+  @Transform(({ obj }) => obj.currentToken)
   currentToken: string;
 
   @Exclude()

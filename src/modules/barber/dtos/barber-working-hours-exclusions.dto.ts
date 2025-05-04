@@ -31,7 +31,9 @@ export class BarberWorkingHoursExclusionsDto {
     example: '09:00',
   })
   @Expose()
-  @Transform(({ value }) => dayjs(value).format('HH:mm'))
+  @Transform(({ value }) =>
+    dayjs(value).isValid() ? dayjs(value).format('HH:mm') : null,
+  )
   startTime: string;
 
   @ApiProperty({
@@ -41,7 +43,9 @@ export class BarberWorkingHoursExclusionsDto {
     example: '17:00',
   })
   @Expose()
-  @Transform(({ value }) => dayjs(value).format('HH:mm'))
+  @Transform(({ value }) =>
+    dayjs(value).isValid() ? dayjs(value).format('HH:mm') : null,
+  )
   endTime: string;
 
   @Expose()

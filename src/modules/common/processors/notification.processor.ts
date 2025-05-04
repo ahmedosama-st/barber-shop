@@ -16,10 +16,5 @@ export class NotificationProcessor extends WorkerHost {
         notification: job.data.notification,
       });
     }
-
-    await this.firebaseService.sendMessage({
-      token: job.data.tokens,
-      notification: job.data.notification,
-    });
   }
 }

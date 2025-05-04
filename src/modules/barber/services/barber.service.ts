@@ -39,6 +39,7 @@ import {
   map,
   pick,
   slice,
+  uniq,
   uniqBy,
 } from 'lodash';
 import { EntityManager, FindOneOptions, In, Repository } from 'typeorm';
@@ -100,7 +101,13 @@ export class BarberService {
   async findById(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
-      relations: ['user', 'branch', 'specializations'],
+      relations: [
+        'user',
+        'branch',
+        'specializations',
+        'workingHours',
+        'workingHoursExclusions',
+      ],
     });
 
     if (!barber) {
@@ -267,7 +274,6 @@ export class BarberService {
               from,
               to,
             },
-            lock: { mode: 'pessimistic_write' },
           });
 
         if (exclusion) {
@@ -288,19 +294,21 @@ export class BarberService {
         );
 
         const today = dayjs().startOf('day');
-        const bookingIds = flatMap(upcomingBookings, async (bookings, date) => {
-          const bookingDate = dayjs(date);
-          if (
-            bookingDate.isSameOrAfter(today) &&
-            bookingDate.diff(today, 'day') <=
-              (await this.settingsService.getSettingsByKey(
-                'bookingDaysPenaltyThreshold',
-              ))
-          ) {
-            return bookings.map((booking) => booking.id);
-          }
-          return [];
-        });
+        // First, get the threshold value once
+        const penaltyThreshold = await this.settingsService.getSettingsByKey(
+          'bookingDaysPenaltyThreshold',
+        );
+
+        // Then use Promise.all with map to handle async operations
+        const bookingIds = Object.entries(upcomingBookings).flatMap(
+          ([date, bookings]) => {
+            const bookingDate = dayjs(date);
+            return bookingDate.isSameOrAfter(today) &&
+              bookingDate.diff(today, 'day') <= penaltyThreshold
+              ? bookings.map((b) => b.id)
+              : [];
+          },
+        );
         let bookingsToCancel: UUID[] = [];
         let customerTokens: string[] = [];
 
@@ -309,8 +317,10 @@ export class BarberService {
             map(booking, 'id'),
           );
           customerTokens = flatMap(upcomingBookings, (dayBookings) =>
-            flatMap(dayBookings, (booking) =>
-              get(booking, 'customer.tokens', []),
+            uniq(
+              flatMap(dayBookings, (booking) =>
+                get(booking, 'customer.token', []),
+              ),
             ),
           );
         }
@@ -331,6 +341,12 @@ export class BarberService {
           );
         }
 
+        await entityManager.save(BarberWorkingHoursExclusionEntity, {
+          barber: { id: barberId },
+          from,
+          to,
+        });
+
         if (customerTokens.length) {
           this.logger.log(
             `Notifying users with tokens ${customerTokens.join(', ')}`,
@@ -346,28 +362,28 @@ export class BarberService {
                 },
               },
             );
-            await this.barberQueue.addBulk([
-              {
-                name: 'setBarberToUnAvailable',
-                data: { from, to, barberId },
-                opts: { delay: new Date(from).getTime() - Date.now() },
-              },
-              {
-                name: 'setBarberToAvailable',
-                data: { barberId },
-                opts: { delay: new Date(to).getTime() - Date.now() },
-              },
-              {
-                name: 'deductBarberPoints',
-                data: { barberId, bookingIds },
-                opts: { delay: new Date(from).getTime() - Date.now() },
-              },
-            ]);
           } catch (error) {
             this.logger.error('Failed to enqueue customer notification', error);
             throw new BadRequestException('Something went wrong');
           }
         }
+
+        await this.barberQueue.addBulk([
+          {
+            name: 'setBarberToUnAvailable',
+            data: { from, to, barberId },
+            opts: { delay: new Date(from).getTime() - Date.now() },
+          },
+          {
+            name: 'setBarberToAvailable',
+            data: { barberId },
+            opts: { delay: new Date(to).getTime() - Date.now() },
+          },
+          {
+            name: 'deductBarberPoints',
+            data: { barberId, bookingIds },
+          },
+        ]);
 
         this.logger.log(
           `Barber ${barberId} is out for vacation from ${from} to ${to}`,
