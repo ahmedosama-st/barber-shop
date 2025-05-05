@@ -23,7 +23,11 @@ export class BarberEntity extends AbstractEntity {
   @OneToMany(() => TimeSlotEntity, (timeSlot) => timeSlot.barber)
   timeslots: TimeSlotEntity[];
 
-  @OneToOne(() => UserEntity, { onDelete: 'CASCADE', nullable: false })
+  @OneToOne(() => UserEntity, {
+    onDelete: 'CASCADE',
+    nullable: false,
+    eager: true,
+  })
   @JoinColumn()
   user: UserEntity;
 
@@ -71,4 +75,8 @@ export class BarberEntity extends AbstractEntity {
 
   @OneToMany(() => ReviewEntity, (review) => review.barber)
   reviews: ReviewEntity[];
+
+  get name() {
+    return this.user?.username;
+  }
 }

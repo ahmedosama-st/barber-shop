@@ -87,8 +87,9 @@ export class BranchService {
     query.leftJoinAndSelect('branch.workingHours', 'workingHours');
     query.leftJoinAndSelect('branch.services', 'services');
     query.leftJoinAndSelect('branch.barbers', 'barbers');
+    query.leftJoinAndSelect('barbers.user', 'barberUser');
     query.groupBy(
-      'shop.id, branch.id, workingHours.id, services.id, barbers.id',
+      'shop.id, branch.id, workingHours.id, services.id, barbers.id, barberUser.id',
     );
 
     const { entities, raw } = await query.getRawAndEntities();
@@ -102,6 +103,8 @@ export class BranchService {
 
     branch.isOpen = raw[0].isOpen;
     branch.isFavorite = raw[0].isFavorite;
+
+    console.log('=>(branch.service.ts:107) branch', branch);
 
     return plainToInstance(BranchDto, branch);
   }
@@ -194,9 +197,17 @@ export class BranchService {
   ) {
     let query = this.buildBaseQuery(userId);
     query = await this.applyFilters(query, filters);
+    query.leftJoinAndSelect(
+      'branch.barbers',
+      'barbers',
+      'barbers.rating >= 4.5',
+    );
+    query.leftJoinAndSelect('barbers.user', 'barberUser');
     query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
     const branches = await query.getRawAndEntities();
+
+    console.log('=>(branch.service.ts:205) branches', branches);
 
     return branches.entities.map((branch, idx) => {
       branch.isFavorite = branches.raw[idx].isFavorite;

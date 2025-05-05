@@ -116,7 +116,9 @@ export class BookingDto {
   @Expose()
   @Type(() => BarberDto)
   @Transform(({ value }) =>
-    value ? Collection.from(value).take(['name', 'rating']).fold() : value,
+    value
+      ? Collection.from(value).take(['name', 'id', 'rating']).fold()
+      : value,
   )
   barber: Omit<BarberDto, 'bookings' | 'branch'>;
 

@@ -414,13 +414,18 @@ export class BookingService {
   }
 
   async findById(bookingId: UUID): Promise<BookingDto> {
-    const booking = await this.bookingRepository.findOneBy({ id: bookingId });
+    const booking = await this.bookingRepository.findOne({
+      where: {
+        id: bookingId,
+      },
+      relations: ['user', 'barber', 'branch'],
+    });
 
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
 
-    return plainToInstance(BookingDto, booking);
+    return plainToInstance(BookingDto, booking, { groups: ['internal'] });
   }
 
   async getBarberBookings(
@@ -593,6 +598,10 @@ export class BookingService {
 
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+
+    if (booking.user.id !== userId) {
+      throw new BadRequestException('Booking does not belong to you');
     }
 
     if (booking.status !== BookingStatusEnum.Confirmed) {

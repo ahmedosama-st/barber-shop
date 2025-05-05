@@ -721,6 +721,21 @@ paths:
         "200":
           description: ""
       tags: *a9
+  /api/payments/successful:
+    post:
+      operationId: PaymentController_handleSuccess
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandleSuccessfulPaymentRequest"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Payment
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -1630,6 +1645,9 @@ components:
       type: object
       properties: {}
     RejectRedemptionRequest:
+      type: object
+      properties: {}
+    HandleSuccessfulPaymentRequest:
       type: object
       properties: {}
     CreateReviewRequest:

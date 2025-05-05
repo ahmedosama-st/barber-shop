@@ -103,7 +103,7 @@ export class BranchDto {
   @Transform(({ value }: { value: BarberEntity[] }) =>
     value && value.length
       ? value.map((barber) =>
-          Collection.from(barber).without(['branch']).fold(),
+          Collection.from(barber).take(['id', 'rating', 'name']).fold(),
         )
       : [],
   )
