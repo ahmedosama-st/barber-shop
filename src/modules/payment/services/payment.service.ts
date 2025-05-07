@@ -7,12 +7,18 @@ import { BookingService } from '@modules/booking/services/booking.service';
 import { AuditMapper } from '@modules/payment/mappers/audit.mapper';
 import { plainToInstance } from 'class-transformer';
 import { AuditDto } from '@modules/payment/dtos/audit.dto';
+import { HandleFailedPaymentRequest } from '@modules/payment/requests/handle-failed-payment.request';
+import { FailedPaymentMapper } from '@modules/payment/mappers/failed-payment.mapper';
+import { UUID } from '@common/types/uuid.type';
+import { FailedPaymentEntity } from '@modules/payment/entities/failed-payment.entity';
 
 @Injectable()
 export class PaymentService {
   constructor(
     @InjectRepository(AuditEntity)
     private readonly auditRepository: Repository<AuditEntity>,
+    @InjectRepository(FailedPaymentEntity)
+    private readonly failedPaymentRepository: Repository<FailedPaymentEntity>,
     private readonly bookingService: BookingService,
   ) {}
 
@@ -80,5 +86,29 @@ export class PaymentService {
     return plainToInstance(AuditDto, audits, {
       excludeExtraneousValues: true,
     });
+  }
+
+  async handleFailure(
+    userId: UUID,
+    failedPaymentRequest: HandleFailedPaymentRequest,
+  ) {
+    const paymentExists = await this.failedPaymentRepository.exists({
+      where: {
+        user: { id: userId },
+        errorCode: failedPaymentRequest.errorCode,
+        invoiceId: failedPaymentRequest.invoiceId,
+      },
+    });
+
+    if (paymentExists) {
+      return;
+    }
+
+    const payment = FailedPaymentMapper.toEntity({
+      ...failedPaymentRequest,
+      userId,
+    });
+
+    await this.failedPaymentRepository.save(payment);
   }
 }

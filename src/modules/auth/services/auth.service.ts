@@ -31,8 +31,7 @@ export class AuthService {
   constructor(
     @Inject(forwardRef(() => UserService))
     private readonly userService: UserService,
-    @Inject(MinIoService)
-    private readonly _minIoService: MinIoService,
+    private readonly minioService: MinIoService,
     private jwtService: JwtService,
     private readonly logger: LoggerService,
     private readonly barberService: BarberService,
@@ -45,10 +44,6 @@ export class AuthService {
   ): Promise<{ user: UserDto; message: string }> {
     const phoneNumberWithCountryCode = `${createUserRequest.countryCode}${createUserRequest.phoneNumber}`;
 
-    if (file) {
-      // this._minIoService.uploadFile(signupDto.bucketName, file);
-    }
-
     const userExists = await this.userService.findOneBy({
       where: [
         { phoneNumber: createUserRequest.phoneNumber },
@@ -58,11 +53,15 @@ export class AuthService {
 
     if (userExists) {
       this.logger.warn(
-        `User already exists ${JSON.stringify(Collection.from(createUserRequest).without(['password']).fold())}`,
+        `User with phone number ${createUserRequest.countryCode}${createUserRequest.phoneNumber} or email ${createUserRequest.email} already exists`,
       );
       throw new ConflictException('User already exists');
     }
-    const newUser = await this.userService.create(createUserRequest);
+    const pictureUrl = await this.minioService.uploadFile(file);
+    const newUser = await this.userService.create(
+      createUserRequest,
+      pictureUrl,
+    );
 
     await this.twilioService.sendOtp(phoneNumberWithCountryCode);
 

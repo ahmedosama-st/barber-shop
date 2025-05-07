@@ -3,6 +3,9 @@ import { HandleSuccessfulPaymentRequest } from '@modules/payment/requests/handle
 import { PaymentService } from '@modules/payment/services/payment.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
+import { HandleFailedPaymentRequest } from '@modules/payment/requests/handle-failed-payment.request';
+import { UserId } from '@/decorators/user-id.decorator';
+import { UUID } from '@common/types/uuid.type';
 
 @Controller('payments')
 export class PaymentController {
@@ -13,6 +16,14 @@ export class PaymentController {
     @Body() handleSuccessfulPaymentRequest: HandleSuccessfulPaymentRequest,
   ) {
     return this.paymentService.handleSuccess(handleSuccessfulPaymentRequest);
+  }
+
+  @Post('/failure')
+  handleFailure(
+    @UserId() userId: UUID,
+    @Body() failedPaymentRequest: HandleFailedPaymentRequest,
+  ) {
+    return this.paymentService.handleFailure(userId, failedPaymentRequest);
   }
 
   @Get('audits')
