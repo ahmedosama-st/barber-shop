@@ -61,6 +61,14 @@ export class BookingController {
     });
   }
 
+  @Post('/:bookingId/remind')
+  createReminder(
+    @UserId() userId: UUID,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: UUID,
+  ) {
+    return this.bookingService.createReminder(userId, bookingId);
+  }
+
   @Patch('/:bookingId/cancel')
   async cancelBooking(
     @UserId() userId: UUID,

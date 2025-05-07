@@ -14,12 +14,14 @@ import { BarberModule } from '@modules/barber/barber.module';
 import { ReviewModule } from '@modules/review/review.module';
 import { PointsModule } from '@modules/points/points.module';
 import { SentryGlobalFilter } from '@sentry/nestjs/setup';
+import { PaymentModule } from '@modules/payment/payment.module';
 
 @Module({
   imports: [
     AuthModule,
     UserModule,
     ShopModule,
+    PaymentModule,
     CommonModule,
     ServiceModule,
     BranchModule,

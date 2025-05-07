@@ -440,6 +440,19 @@ paths:
       summary: Create a new booking
       tags: &a7
         - Bookings
+  /api/bookings/{bookingId}/remind:
+    post:
+      operationId: BookingController_createReminder
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags: *a7
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -708,6 +721,29 @@ paths:
         "200":
           description: ""
       tags: *a9
+  /api/payments/successful:
+    post:
+      operationId: PaymentController_handleSuccess
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandleSuccessfulPaymentRequest"
+      responses:
+        "201":
+          description: ""
+      tags: &a10
+        - Payment
+  /api/payments/audits:
+    get:
+      operationId: PaymentController_getAudits
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a10
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -715,7 +751,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a10
+      tags: &a11
         - Review
     post:
       operationId: ReviewController_createReview
@@ -729,7 +765,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a10
+      tags: *a11
   /api/reviews/branch/{branchId}:
     get:
       operationId: ReviewController_getBranchReviews
@@ -742,7 +778,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
   /api/reviews/barber/{barberId}:
     get:
       operationId: ReviewController_getBarberReviews
@@ -755,7 +791,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
   /api/reviews/{reviewId}/dismiss:
     post:
       operationId: ReviewController_dismissReview
@@ -768,7 +804,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a10
+      tags: *a11
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1617,6 +1653,9 @@ components:
       type: object
       properties: {}
     RejectRedemptionRequest:
+      type: object
+      properties: {}
+    HandleSuccessfulPaymentRequest:
       type: object
       properties: {}
     CreateReviewRequest:

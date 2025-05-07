@@ -95,7 +95,7 @@ export class TwilioService {
     } catch (error) {
       return {
         success: false,
-        message: `Error verifying OTP: ${error.message || 'Unknown error occurred.'}`,
+        message: `Error verifying OTP`,
       };
     }
   }

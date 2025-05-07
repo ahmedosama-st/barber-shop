@@ -31,8 +31,8 @@ import { SettingsEntity } from '@modules/settings/entities/settings.entity';
           },
           defaultJobOptions: {
             attempts: 3,
-            removeOnComplete: 1000,
-            removeOnFail: 3000,
+            removeOnComplete: true,
+            removeOnFail: true,
             backoff: {
               type: 'fixed',
               delay: 2000,

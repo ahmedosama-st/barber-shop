@@ -125,27 +125,21 @@ export class AuthService {
       otpDto.otp,
     );
 
-    if (!verification) {
-      throw new ConflictException('Invalid OTP');
+    if (!verification.success) {
+      throw new ConflictException(verification.message);
     }
 
     await this.userService.update(user.id, {
       isActive: true,
     });
 
-    const payLoad = {
-      id: user.id,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      username: user.username,
-      role: user.role,
-    };
+    const tokens = await this.generateTokens(user);
+
+    await this.storeRefreshToken(user.id, tokens.refreshToken);
+
     return {
       message: 'OTP verified successfully',
-      token: this.jwtService.sign(payLoad, {
-        secret: jwtConstants.secretAccess,
-        expiresIn: jwtConstants.expiresInAccess,
-      }),
+      ...tokens,
     };
   }
 
@@ -281,9 +275,12 @@ export class AuthService {
   }
 
   async invalidateRefreshToken(refreshToken: string): Promise<void> {
-    const user = await this.userService.findOneBy({
-      where: { refreshToken },
-    });
+    const user = await this.userService.findOneBy(
+      {
+        where: { refreshToken },
+      },
+      { groups: ['internal'] },
+    );
 
     if (!user) {
       throw new BadRequestException('User not found');
@@ -312,6 +309,15 @@ export class AuthService {
   }
 
   async validateRefreshToken(refreshToken: string): Promise<UserDto> {
+    // Verify the refresh token
+    try {
+      this.jwtService.verify(refreshToken, {
+        secret: jwtConstants.secretRefresh,
+      });
+    } catch (error) {
+      throw new UnauthorizedException('Refresh token expired');
+    }
+
     // Find the user with the matching refresh token
     const user = await this.userService.findOneBy(
       {

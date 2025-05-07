@@ -26,10 +26,10 @@ export class TimeSlotService {
     @InjectQueue(QUEUES.barbers) private readonly barberQueue: Queue,
     private readonly logger: LoggerService,
   ) {}
-  @Cron('0 04 */14 * *')
+  @Cron(CronExpression.EVERY_DAY_AT_5AM)
   async generateTimeSlots(
     barber?: Partial<BarberEntity>,
-    days: number = 30,
+    days: number = 7,
     from: Date = dayjs().toDate(),
   ) {
     if (barber) {
