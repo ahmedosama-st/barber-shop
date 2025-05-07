@@ -1,9 +1,17 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, JoinColumn, OneToOne, Unique } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  Unique,
+} from 'typeorm';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { PaymentMethodEnum } from '@modules/payment/enums/payment-method.enum';
 
 @Entity('audits')
 @Unique(['booking', 'invoiceId'])
@@ -14,19 +22,19 @@ export class AuditEntity extends AbstractEntity {
   @JoinColumn()
   booking: BookingEntity;
 
-  @OneToOne(() => UserEntity, {
+  @ManyToOne(() => UserEntity, {
     cascade: true,
   })
   @JoinColumn()
   customer: UserEntity;
 
-  @OneToOne(() => BarberEntity, {
+  @ManyToOne(() => BarberEntity, {
     cascade: true,
   })
   @JoinColumn()
   barber: BarberEntity;
 
-  @OneToOne(() => BranchEntity, {
+  @ManyToOne(() => BranchEntity, {
     cascade: true,
   })
   @JoinColumn()
@@ -37,4 +45,10 @@ export class AuditEntity extends AbstractEntity {
 
   @Column({ name: 'amount', type: 'integer' })
   amount: number;
+
+  @Column({ name: 'payment_method_id', type: 'enum', enum: PaymentMethodEnum })
+  paymentMethodId: PaymentMethodEnum;
+
+  @Column({ name: 'last_four', type: 'varchar' })
+  lastFour: string;
 }

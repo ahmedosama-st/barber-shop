@@ -25,6 +25,8 @@ export class AuditMapper {
       ? ({ id: dto.barberId } as BarberEntity)
       : undefined;
     entity.invoiceId = dto.invoiceId;
+    entity.lastFour = dto.lastFour;
+    entity.paymentMethodId = dto.paymentMethodId;
 
     return entity;
   }

@@ -104,8 +104,6 @@ export class BranchService {
     branch.isOpen = raw[0].isOpen;
     branch.isFavorite = raw[0].isFavorite;
 
-    console.log('=>(branch.service.ts:107) branch', branch);
-
     return plainToInstance(BranchDto, branch);
   }
 
@@ -206,8 +204,6 @@ export class BranchService {
     query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
     const branches = await query.getRawAndEntities();
-
-    console.log('=>(branch.service.ts:205) branches', branches);
 
     return branches.entities.map((branch, idx) => {
       branch.isFavorite = branches.raw[idx].isFavorite;

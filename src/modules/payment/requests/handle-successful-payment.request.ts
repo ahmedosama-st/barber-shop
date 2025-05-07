@@ -1,5 +1,13 @@
 import { UUID } from '@common/types/uuid.type';
-import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
+import { PaymentMethodEnum } from '@modules/payment/enums/payment-method.enum';
 
 export class HandleSuccessfulPaymentRequest {
   @IsNotEmpty()
@@ -9,4 +17,14 @@ export class HandleSuccessfulPaymentRequest {
   @IsNotEmpty()
   @IsString()
   invoiceId: string;
+
+  @IsNotEmpty()
+  @IsNumber()
+  @IsEnum(PaymentMethodEnum)
+  paymentMethodId: PaymentMethodEnum;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(4, 4)
+  lastFour: string;
 }

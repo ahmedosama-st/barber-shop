@@ -141,7 +141,6 @@ export class BookingService {
             endTime: LessThanOrEqual(timeslot.endTime),
             status: SlotAvailabilityEnum.Available,
           },
-          relations: ['barber'],
           lock: { mode: 'pessimistic_write' },
         });
 

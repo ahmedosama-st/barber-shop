@@ -5,6 +5,8 @@ import { AuditEntity } from '@modules/payment/entities/audit.entity';
 import { Repository } from 'typeorm';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { AuditMapper } from '@modules/payment/mappers/audit.mapper';
+import { plainToInstance } from 'class-transformer';
+import { AuditDto } from '@modules/payment/dtos/audit.dto';
 
 @Injectable()
 export class PaymentService {
@@ -22,10 +24,14 @@ export class PaymentService {
     );
 
     const audit = await this.auditRepository.exists({
-      where: {
-        booking: { id: booking.id },
-        invoiceId: handleSuccessfulPaymentRequest.invoiceId,
-      },
+      where: [
+        { booking: { id: booking.id } },
+        { invoiceId: handleSuccessfulPaymentRequest.invoiceId },
+        {
+          booking: { id: booking.id },
+          invoiceId: handleSuccessfulPaymentRequest.invoiceId,
+        },
+      ],
     });
 
     if (audit) {
@@ -42,6 +48,37 @@ export class PaymentService {
       amount: booking.totalAmount,
     });
 
+    console.log('=>(payment.service.ts:48) auditEntity', auditEntity);
+
     await this.auditRepository.save(auditEntity);
+  }
+
+  async getAudits() {
+    const audits = await this.auditRepository.find({
+      relations: {
+        booking: true,
+        barber: true,
+        branch: true,
+        customer: true,
+      },
+      select: {
+        booking: {
+          id: true,
+        },
+        customer: {
+          id: true,
+        },
+        branch: {
+          id: true,
+        },
+        barber: {
+          id: true,
+        },
+      },
+    });
+
+    return plainToInstance(AuditDto, audits, {
+      excludeExtraneousValues: true,
+    });
   }
 }
