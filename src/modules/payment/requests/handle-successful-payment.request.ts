@@ -3,6 +3,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
   IsUUID,
   Length,
@@ -24,7 +25,7 @@ export class HandleSuccessfulPaymentRequest {
   paymentMethodId: PaymentMethodEnum;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   @Length(4, 4)
   lastFour: string;
 }

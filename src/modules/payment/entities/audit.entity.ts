@@ -49,6 +49,6 @@ export class AuditEntity extends AbstractEntity {
   @Column({ name: 'payment_method_id', type: 'enum', enum: PaymentMethodEnum })
   paymentMethodId: PaymentMethodEnum;
 
-  @Column({ name: 'last_four', type: 'varchar' })
+  @Column({ name: 'last_four', type: 'varchar', nullable: true })
   lastFour: string;
 }

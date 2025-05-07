@@ -736,6 +736,20 @@ paths:
           description: ""
       tags: &a10
         - Payment
+  /api/payments/failure:
+    post:
+      operationId: PaymentController_handleFailure
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandleFailedPaymentRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a10
   /api/payments/audits:
     get:
       operationId: PaymentController_getAudits
@@ -1656,6 +1670,9 @@ components:
       type: object
       properties: {}
     HandleSuccessfulPaymentRequest:
+      type: object
+      properties: {}
+    HandleFailedPaymentRequest:
       type: object
       properties: {}
     CreateReviewRequest:
