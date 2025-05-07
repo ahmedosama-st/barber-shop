@@ -254,6 +254,9 @@ export class BookingService {
 
         return {
           message: 'Booking created successfully',
+          data: {
+            bookingId: bookingEntity.id,
+          },
         };
       },
     );
