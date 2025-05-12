@@ -10,7 +10,7 @@ export class StatisticsService {
     private readonly entityManager: EntityManager,
   ) {}
 
-  async getCounts() {
+  async getCounts(from: string, to: string) {
     const results = await this.entityManager.query(
       `
       SELECT 
@@ -20,9 +20,10 @@ export class StatisticsService {
         (SELECT COUNT("id") FROM "users" WHERE role = $1) as "userCount",
         (SELECT COUNT("id") FROM shops) as "shopCount",
         (SELECT COUNT("id") FROM "users" WHERE role = $2) as "managerCount",
-        (SELECT COUNT("id") FROM "users" WHERE role = $3) as "ownerCount"
+        (SELECT COUNT("id") FROM "users" WHERE role = $3) as "ownerCount",
+        (SELECT SUM("amount") FROM "audits" WHERE "created_at" BETWEEN $4 AND $5)
     `,
-      [RolesEnum.Customer, RolesEnum.Manager, RolesEnum.Owner],
+      [RolesEnum.Customer, RolesEnum.Manager, RolesEnum.Owner, from, to],
     );
 
     const counts = results[0];
@@ -35,6 +36,7 @@ export class StatisticsService {
       shopCount: Number(counts.shopCount),
       managerCount: Number(counts.managerCount),
       ownerCount: Number(counts.ownerCount),
+      totalMoney: Number(counts.sum),
     };
   }
 }

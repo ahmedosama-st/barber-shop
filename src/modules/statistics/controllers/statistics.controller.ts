@@ -1,7 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { StatisticsService } from '@modules/statistics/services/statistics.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
+import { GetStatisticsQuery } from '@modules/statistics/requests/get-statistics.query';
 
 @Controller('statistics')
 export class StatisticsController {
@@ -9,7 +10,10 @@ export class StatisticsController {
 
   @Get('counts')
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
-  getBarberCounts() {
-    return this.statisticsService.getCounts();
+  getBarberCounts(@Query() getStatisticsQuery: GetStatisticsQuery) {
+    return this.statisticsService.getCounts(
+      getStatisticsQuery.from,
+      getStatisticsQuery.to,
+    );
   }
 }
