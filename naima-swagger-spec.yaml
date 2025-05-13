@@ -805,15 +805,15 @@ paths:
         "201":
           description: ""
       tags: *a11
-  /api/statistics/counts:
+  /api/analytics/summary:
     get:
-      operationId: StatisticsController_getBarberCounts
+      operationId: AnalyticsController_getSummary
       parameters: []
       responses:
         "200":
           description: ""
       tags:
-        - Statistics
+        - Analytics
 info:
   title: Naima API service API
   description: Naima API service API endpoints

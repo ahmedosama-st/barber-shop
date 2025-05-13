@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { StatisticsController } from './controllers/statistics.controller';
-import { StatisticsService } from './services/statistics.service';
+import { AnalyticsController } from './controllers/analytics.controller';
+import { AnalyticsService } from './services/analytics.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
@@ -18,7 +18,7 @@ import { ShopEntity } from '@modules/shop/entities/shop.entity';
       ShopEntity,
     ]),
   ],
-  controllers: [StatisticsController],
-  providers: [StatisticsService],
+  controllers: [AnalyticsController],
+  providers: [AnalyticsService],
 })
-export class StatisticsModule {}
+export class AnalyticsModule {}

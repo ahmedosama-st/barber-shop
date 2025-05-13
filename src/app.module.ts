@@ -15,7 +15,7 @@ import { ReviewModule } from '@modules/review/review.module';
 import { PointsModule } from '@modules/points/points.module';
 import { SentryGlobalFilter } from '@sentry/nestjs/setup';
 import { PaymentModule } from '@modules/payment/payment.module';
-import { StatisticsModule } from '@modules/statistics/statistics.module';
+import { AnalyticsModule } from '@modules/analytics/analytics.module';
 
 @Module({
   imports: [
@@ -31,7 +31,7 @@ import { StatisticsModule } from '@modules/statistics/statistics.module';
     BarberModule,
     ReviewModule,
     PointsModule,
-    StatisticsModule,
+    AnalyticsModule,
   ],
   controllers: [],
   providers: [
