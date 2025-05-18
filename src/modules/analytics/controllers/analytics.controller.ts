@@ -1,8 +1,9 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { AnalyticsService } from '@modules/analytics/services/analytics.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
-import { GetAnalyticsSummaryRequest } from '@modules/analytics/requests/get-analytics-summary.request';
+import { DateRangeQuery } from '@common/requests/date-range.query';
+import { UUID } from '@common/types/uuid.type';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -10,10 +11,33 @@ export class AnalyticsController {
 
   @Get('summary')
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
-  getSummary(@Query() getAnalyticsSummaryRequest: GetAnalyticsSummaryRequest) {
+  getSummary(@Query() getAnalyticsSummaryRequest: DateRangeQuery) {
     return this.statisticsService.summary(
       getAnalyticsSummaryRequest.from,
       getAnalyticsSummaryRequest.to,
+    );
+  }
+
+  @Get('barber/:barberId')
+  @Roles(RolesEnum.Barber)
+  getBarberAnalytics(
+    @Param('barberId') barberId: UUID,
+    @Query() getBarberAnalyticsRequest: DateRangeQuery,
+  ) {
+    return this.statisticsService.barberAnalytics(
+      barberId,
+      getBarberAnalyticsRequest,
+    );
+  }
+
+  @Get('barber')
+  @Roles(RolesEnum.Barber)
+  getAllBarbersAnalytics(
+    @Query() getBarberAnalyticsRequest: DateRangeQuery,
+  ) {
+    return this.statisticsService.barberAnalytics(
+      undefined,
+      getBarberAnalyticsRequest,
     );
   }
 }

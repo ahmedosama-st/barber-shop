@@ -1,6 +1,6 @@
 import { IsDateString, IsNotEmpty } from 'class-validator';
 
-export class GetAnalyticsSummaryRequest {
+export class DateRangeQuery {
   @IsDateString()
   @IsNotEmpty()
   from: string;

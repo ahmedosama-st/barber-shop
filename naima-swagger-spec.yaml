@@ -812,8 +812,29 @@ paths:
       responses:
         "200":
           description: ""
-      tags:
+      tags: &a12
         - Analytics
+  /api/analytics/barber/{barberId}:
+    get:
+      operationId: AnalyticsController_getBarberAnalytics
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a12
+  /api/analytics/barber:
+    get:
+      operationId: AnalyticsController_getAllBarbersAnalytics
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a12
 info:
   title: Naima API service API
   description: Naima API service API endpoints
