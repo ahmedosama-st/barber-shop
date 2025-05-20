@@ -22,6 +22,7 @@ export class ShopController {
   constructor(private service: ShopService) {}
 
   @Post()
+  @Roles(RolesEnum.Admin)
   @ApiResponse({ status: HttpStatus.CREATED, type: ShopDto })
   @ApiBearerAuth()
   async create(@Body() createShopRequest: CreateShopRequest): Promise<ShopDto> {
@@ -29,6 +30,7 @@ export class ShopController {
   }
 
   @Patch(':id')
+  @Roles(RolesEnum.Admin)
   @ApiResponse({ status: HttpStatus.OK, type: ShopDto })
   @ApiBearerAuth()
   @Roles(RolesEnum.Admin, RolesEnum.Manager, RolesEnum.Owner)
@@ -40,6 +42,7 @@ export class ShopController {
   }
 
   @Delete(':id')
+  @Roles(RolesEnum.Admin)
   @ApiResponse({ status: HttpStatus.NO_CONTENT })
   @ApiBearerAuth()
   @Roles(RolesEnum.Admin, RolesEnum.Manager, RolesEnum.Owner)
