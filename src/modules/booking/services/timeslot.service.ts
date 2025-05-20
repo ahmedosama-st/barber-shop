@@ -63,7 +63,7 @@ export class TimeSlotService {
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async removeExpiredTimeslots() {
     await this.timeslotRepository.softDelete({
-      date: LessThan(dayjs().toDate()),
+      date: LessThan(dayjs().subtract(1, 'day').toDate()),
     });
 
     await this.timeslotRepository.update(
