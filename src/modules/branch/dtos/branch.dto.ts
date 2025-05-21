@@ -21,6 +21,9 @@ export class BranchDto {
   @Expose()
   latitude: string;
 
+  @Expose()
+  qrcode: string;
+
   @ApiProperty({ description: 'Longitude of the branch', example: '31.2357' })
   @Expose()
   longitude: string;

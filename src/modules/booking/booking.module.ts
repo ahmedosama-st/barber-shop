@@ -24,6 +24,7 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { PointsSettingsEntity } from '@modules/points/entities/points-settings.entity';
 import { ClaimsEntity } from '@modules/points/entities/claims.entity';
+import { BookingProcessor } from '@modules/booking/processors/booking.processor';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { ClaimsEntity } from '@modules/points/entities/claims.entity';
     ReviewService,
     FirebaseService,
     BarberProcessor,
+    BookingProcessor,
   ],
   controllers: [BookingController],
   exports: [BookingService],
