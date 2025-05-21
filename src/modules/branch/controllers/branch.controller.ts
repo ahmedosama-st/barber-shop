@@ -14,6 +14,7 @@ import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.v
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
 import { FilterBranchesRequest } from '@modules/branch/requests/filter-branches.request';
 import { UserId } from '@/decorators/user-id.decorator';
+import { Public } from '@/decorators/public.decorator';
 
 @Controller('branches')
 export class BranchController {
@@ -22,9 +23,10 @@ export class BranchController {
   @Get(':branchId')
   @ApiResponse({ status: HttpStatus.OK, type: BranchDto })
   @ApiBearerAuth()
+  @Public()
   async findById(
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
-    @UserId() userId: UUID,
+    @UserId() userId?: UUID,
   ): Promise<BranchDto> {
     return this.branchService.findById(branchId, userId);
   }

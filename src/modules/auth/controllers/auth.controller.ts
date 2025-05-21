@@ -82,6 +82,7 @@ export class AuthController {
   @Post('reset-password')
   @ApiBody({ type: ResetPasswordDto, description: 'Reset password details' })
   @UseGuards(GuestGuard)
+  @Public()
   async resetPassword(
     @Body() resetPasswordDto: ResetPasswordDto,
   ): Promise<string> {

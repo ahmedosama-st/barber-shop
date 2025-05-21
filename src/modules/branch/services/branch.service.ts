@@ -304,8 +304,9 @@ export class BranchService {
     query.setParameters({ currentTime, currentDay });
 
     // Add `isFavorite` column
-    query.addSelect(
-      `CASE 
+    if (userId) {
+      query.addSelect(
+        `CASE 
       WHEN EXISTS (
         SELECT 1 FROM user_favorite_branches favorite 
         WHERE 
@@ -314,10 +315,13 @@ export class BranchService {
       ) THEN TRUE
       ELSE FALSE
     END`,
-      'isFavorite',
-    );
+        'isFavorite',
+      );
 
-    query.setParameter('userId', userId);
+      query.setParameter('userId', userId);
+    } else {
+      query.addSelect('FALSE', 'isFavorite');
+    }
 
     return query;
   }
