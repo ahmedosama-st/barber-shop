@@ -8,6 +8,25 @@ import * as dotenv from 'dotenv';
 import { stringify } from 'yaml';
 import { rateLimit } from 'express-rate-limit';
 import { ms } from '@common/helpers/helper-fns';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import tz from 'dayjs/plugin/timezone';
+import isBetween from 'dayjs/plugin/isBetween';
+import { KSA_TIMEZONE } from '@common/constants';
+import duration from 'dayjs/plugin/duration';
+import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
+dayjs.extend(duration);
+dayjs.extend(isBetween);
+dayjs.extend(isSameOrBefore);
+dayjs.extend(customParseFormat);
+dayjs.extend(isSameOrAfter);
+dayjs.extend(utc);
+dayjs.extend(tz);
+
+dayjs.tz.setDefault(KSA_TIMEZONE);
 
 const { NODE_ENV } = process.env;
 

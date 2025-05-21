@@ -21,6 +21,7 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import dayjs from 'dayjs';
 import { SettingsService } from '@modules/settings/services/settings.service';
+import { QrcodeService } from '@common/qrcode.service';
 
 @Injectable()
 export class BranchService {
@@ -31,6 +32,7 @@ export class BranchService {
     private readonly workingHoursService: WorkingHoursService,
     private readonly servicesService: ServiceService,
     private readonly settingsService: SettingsService,
+    private readonly qrcodeService: QrcodeService,
   ) {}
 
   async create(shopId: UUID, createBranchRequest: CreateBranchRequest) {
@@ -74,6 +76,9 @@ export class BranchService {
           branchEntity.services = validatedServices;
         }
 
+        branchEntity.qrcode = await this.qrcodeService.generateBranchQrcode(
+          branchEntity.id,
+        );
         const branch = await entityManager.save(BranchEntity, branchEntity);
         return plainToInstance(BranchDto, branch);
       },
@@ -299,8 +304,9 @@ export class BranchService {
     query.setParameters({ currentTime, currentDay });
 
     // Add `isFavorite` column
-    query.addSelect(
-      `CASE 
+    if (userId) {
+      query.addSelect(
+        `CASE 
       WHEN EXISTS (
         SELECT 1 FROM user_favorite_branches favorite 
         WHERE 
@@ -309,10 +315,13 @@ export class BranchService {
       ) THEN TRUE
       ELSE FALSE
     END`,
-      'isFavorite',
-    );
+        'isFavorite',
+      );
 
-    query.setParameter('userId', userId);
+      query.setParameter('userId', userId);
+    } else {
+      query.addSelect('FALSE', 'isFavorite');
+    }
 
     return query;
   }

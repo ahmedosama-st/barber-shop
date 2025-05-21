@@ -10,9 +10,7 @@ import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { Collection } from '@common/helpers/collection';
 import { UUID } from '@common/types/uuid.type';
 import dayjs from 'dayjs';
-import duration from 'dayjs/plugin/duration';
 import { formatDuration } from '@common/helpers/helper-fns'; // ES 2015
-dayjs.extend(duration);
 
 export class BookingDto {
   @ApiProperty({

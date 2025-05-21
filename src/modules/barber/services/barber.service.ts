@@ -28,7 +28,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import { plainToInstance } from 'class-transformer';
 import dayjs from 'dayjs';
-import isBetween from 'dayjs/plugin/isBetween';
 import {
   chain,
   concat,
@@ -58,8 +57,6 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { UpdateBarberRequest } from '../requests/update-barber.request';
-
-dayjs.extend(isBetween);
 
 @Injectable()
 export class BarberService {
@@ -659,6 +656,7 @@ export class BarberService {
         .andWhere('ts.status = :status', {
           status: SlotAvailabilityEnum.Available,
         })
+        .andWhere('ts.deletedAt IS NULL')
         // Exclude any slot that intersects with an exclusion
         .andWhere(
           '(exclusions.id IS NULL OR NOT ' +

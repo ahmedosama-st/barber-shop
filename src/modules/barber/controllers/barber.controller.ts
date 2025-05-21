@@ -26,6 +26,7 @@ import { BarberVacationRequest } from '../requests/barber-vacation.request';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 import { UpdateBarberRequest } from '@modules/barber/requests/update-barber.request';
+import { Public } from '@/decorators/public.decorator';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -41,6 +42,7 @@ export class BarberController {
   }
 
   @Post('/:barberId/schedule')
+  @Public()
   @ApiOperation({
     summary: 'Get the schedule of a barber',
     description: 'Fetches the schedule for a specific barber by their ID.',

@@ -10,6 +10,8 @@ export const jwtConstants = ((configService: ConfigService) => ({
   expiresInRefresh: configService.get<number>('JWT_REFRESH_EXPIRES_IN'),
 }))(configService);
 
+export const KSA_TIMEZONE = 'Asia/Riyadh';
+
 export const QUEUES = {
   notifications: 'notifications',
   barbers: 'barbers',

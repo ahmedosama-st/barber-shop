@@ -2,19 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { LessThan, Repository } from 'typeorm';
+import { IsNull, LessThan, Not, Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { QUEUES } from '@common/constants';
 import dayjs from 'dayjs';
-import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
-import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import { LoggerService } from '@common/logger.service';
 import { Queue } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
-
-// Add the plugins
-dayjs.extend(isSameOrBefore);
-dayjs.extend(isSameOrAfter);
+import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 
 @Injectable()
 export class TimeSlotService {
@@ -67,9 +62,15 @@ export class TimeSlotService {
   }
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async removeExpiredTimeslots() {
-    await this.timeslotRepository.delete({
-      date: LessThan(new Date()),
-      startTime: LessThan(dayjs().format('HH:mm')),
+    await this.timeslotRepository.softDelete({
+      date: LessThan(dayjs().subtract(1, 'day').toDate()),
     });
+
+    await this.timeslotRepository.update(
+      {
+        deletedAt: Not(IsNull()),
+      },
+      { status: SlotAvailabilityEnum.Closed },
+    );
   }
 }
