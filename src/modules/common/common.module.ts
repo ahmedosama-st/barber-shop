@@ -18,6 +18,7 @@ import { TwilioService } from '@common/twilio.service';
 import { SettingsModule } from '@modules/settings/settings.module';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { SettingsEntity } from '@modules/settings/entities/settings.entity';
+import { QrcodeService } from '@common/qrcode.service';
 
 @Global()
 @Module({
@@ -95,9 +96,11 @@ import { SettingsEntity } from '@modules/settings/entities/settings.entity';
     NotificationProcessor,
     TwilioService,
     SettingsService,
+    QrcodeService,
   ],
   exports: [
     LoggerService,
+    QrcodeService,
     MinIoService,
     CacheService,
     FirebaseService,

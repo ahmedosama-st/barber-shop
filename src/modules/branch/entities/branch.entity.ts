@@ -91,4 +91,7 @@ export class BranchEntity extends AbstractEntity {
 
   @Column({ default: 0, type: 'decimal', precision: 5, scale: 2 })
   rating: number = 0;
+
+  @Column({ type: 'text', nullable: true })
+  qrcode: string;
 }
