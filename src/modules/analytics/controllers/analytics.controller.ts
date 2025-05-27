@@ -1,9 +1,10 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { AnalyticsService } from '@modules/analytics/services/analytics.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
+import { InvoiceBreakdownRequestDto, InvoiceBreakdownResponseDto } from '@modules/analytics/dtos/invoice-breakdown.dto';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -15,6 +16,18 @@ export class AnalyticsController {
     return this.statisticsService.summary(
       getAnalyticsSummaryRequest.from,
       getAnalyticsSummaryRequest.to,
+    );
+  }
+
+  @Get('branches/:branchId/finance')
+  @Roles(RolesEnum.Admin)
+  getBranchFinance(
+    @Param('branchId') branchId: UUID,
+    @Query() getBranchFinanceRequest: DateRangeQuery,
+  ) {
+    return this.statisticsService.branchFinance(
+      branchId,
+      getBranchFinanceRequest,
     );
   }
 
@@ -32,12 +45,20 @@ export class AnalyticsController {
 
   @Get('barber')
   @Roles(RolesEnum.Barber)
-  getAllBarbersAnalytics(
-    @Query() getBarberAnalyticsRequest: DateRangeQuery,
-  ) {
+  getAllBarbersAnalytics(@Query() getBarberAnalyticsRequest: DateRangeQuery) {
     return this.statisticsService.barberAnalytics(
       undefined,
       getBarberAnalyticsRequest,
+    );
+  }
+
+  @Post('invoice-breakdown')
+  @Roles(RolesEnum.Admin, RolesEnum.Owner)
+  calculateInvoiceBreakdown(
+    @Body() invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
+  ): InvoiceBreakdownResponseDto {
+    return this.statisticsService.calculateInvoiceBreakdown(
+      invoiceBreakdownRequest,
     );
   }
 }

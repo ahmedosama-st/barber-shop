@@ -9,6 +9,10 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
+import {
+  InvoiceBreakdownRequestDto,
+  InvoiceBreakdownResponseDto,
+} from '@modules/analytics/dtos/invoice-breakdown.dto';
 
 @Injectable()
 export class AnalyticsService {
@@ -71,6 +75,64 @@ export class AnalyticsService {
   barberAnalytics(barberId: UUID, getBarberAnalyticsRequest: DateRangeQuery) {
     const { from, to } = getBarberAnalyticsRequest;
     return this.getBarberPerformance(barberId, from, to);
+  }
+
+  branchFinance(branchId: UUID, getBranchFinanceRequest: DateRangeQuery) {
+    const { from, to } = getBranchFinanceRequest;
+
+    return this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .innerJoin('booking.branch', 'branch')
+      .where('branch.id = :branchId', { branchId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+      .select([
+        'SUM(booking.total_amount) AS totalRevenue',
+        'COUNT(booking.id) AS totalBookings',
+        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS completedBookings',
+        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS cancelledBookings',
+      ])
+      .setParameters({
+        status: 'Completed',
+      })
+      .getRawOne();
+  }
+
+  calculateInvoiceBreakdown(
+    invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
+  ): InvoiceBreakdownResponseDto {
+    const { invoiceTotal, commissionRate, myFatoorahFee, transferFee } =
+      invoiceBreakdownRequest;
+
+    // Convert commission rate from percentage to decimal (e.g., 10% -> 0.1)
+    const commissionRateDecimal = commissionRate / 100;
+
+    // Calculate our commission
+    const ourCommission = invoiceTotal * commissionRateDecimal;
+
+    // Calculate VAT components (15%)
+    const totalVAT = invoiceTotal * 0.15;
+    const vatOnOurCommission = ourCommission * 0.15;
+    const vatOnMerchant = totalVAT - vatOnOurCommission;
+
+    // Calculate net merchant amount
+    const netMerchantAmount =
+      invoiceTotal -
+      ourCommission -
+      vatOnOurCommission -
+      myFatoorahFee -
+      transferFee;
+
+    return {
+      invoiceTotal,
+      ourCommission,
+      vatOnOurCommission,
+      totalVAT,
+      vatOnMerchant,
+      myFatoorahFee,
+      transferFee,
+      netMerchantAmount,
+    };
   }
 
   private async getCustomerMetrics(from: string, to: string) {
