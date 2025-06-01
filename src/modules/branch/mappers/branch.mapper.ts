@@ -33,6 +33,7 @@ export class BranchMapper {
       (dto.workingHours?.map(
         WorkingHourMapper.toEntity,
       ) as WorkingHourEntity[]) ?? [];
+    entity.commission = dto.commissionPercentage;
 
     return entity;
   }

@@ -15,6 +15,7 @@ import { BranchWorkingHoursExclusionEntity } from '@modules/working-hours/entiti
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { Expose } from 'class-transformer';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -77,6 +78,9 @@ export class BranchEntity extends AbstractEntity {
   )
   workingHoursExclusions: BranchWorkingHoursExclusionEntity[];
 
+  @OneToMany(() => BookingEntity, (booking) => booking.branch)
+  bookings: BookingEntity[];
+
   @OneToMany(() => BarberEntity, (barber) => barber.branch)
   barbers: BarberEntity[];
 
@@ -94,4 +98,16 @@ export class BranchEntity extends AbstractEntity {
 
   @Column({ type: 'text', nullable: true })
   qrcode: string;
+
+  @Column({ type: 'boolean', default: false })
+  isActive: boolean;
+
+  @Column({
+    type: 'decimal',
+    transformer: {
+      from: (value: number) => Number(value),
+      to: (value: number) => Number(value),
+    },
+  })
+  commission: number;
 }

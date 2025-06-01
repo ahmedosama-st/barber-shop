@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
@@ -11,14 +11,18 @@ import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import {
   InvoiceBreakdownRequestDto,
-  InvoiceBreakdownResponseDto,
+  InvoiceBreakdownResponse,
 } from '@modules/analytics/dtos/invoice-breakdown.dto';
+import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import dayjs from 'dayjs';
+import { SettingsService } from '@modules/settings/services/settings.service';
 
 @Injectable()
 export class AnalyticsService {
   constructor(
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async summary(from: string, to: string): Promise<AnalyticsSummaryDto> {
@@ -95,43 +99,108 @@ export class AnalyticsService {
       .setParameters({
         status: 'Completed',
       })
-      .getRawOne();
+      .getOne();
   }
 
-  calculateInvoiceBreakdown(
+  async calculateInvoiceBreakdown(
     invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
-  ): InvoiceBreakdownResponseDto {
-    const { invoiceTotal, commissionRate, myFatoorahFee, transferFee } =
-      invoiceBreakdownRequest;
+  ): Promise<InvoiceBreakdownResponse> {
+    const { branchId } = invoiceBreakdownRequest;
+    const today = dayjs().format('YYYY-MM-DD');
+    const branch = await this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .innerJoinAndSelect('branch.bookings', 'booking')
+      .leftJoinAndSelect('booking.audit', 'audit')
+      .where('branch.id = :branchId AND branch.isActive = true', { branchId })
+      .andWhere('booking.bookingDate BETWEEN :from AND :to', {
+        from: dayjs(today).subtract(14, 'days').format('YYYY-MM-DD'),
+        to: today,
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: ['Completed', 'Confirmed'],
+      })
+      .andWhere('audit.invoiceId IS NOT NULL AND audit.branch = :branchId', {
+        branchId,
+      })
+      .getOne();
 
-    // Convert commission rate from percentage to decimal (e.g., 10% -> 0.1)
-    const commissionRateDecimal = commissionRate / 100;
+    if (!branch) {
+      throw new NotFoundException(
+        `Branch may not exist or it hasn't had bookings in the last two weeks`,
+      );
+    }
 
-    // Calculate our commission
-    const ourCommission = invoiceTotal * commissionRateDecimal;
+    const myFatoorahFee =
+      await this.settingsService.getSettingsByKey('myFatoorahFee');
+    const transferFee =
+      await this.settingsService.getSettingsByKey('transferFee');
+    const commissionRateDecimal = branch.commission / 100;
 
-    // Calculate VAT components (15%)
-    const totalVAT = invoiceTotal * 0.15;
-    const vatOnOurCommission = ourCommission * 0.15;
-    const vatOnMerchant = totalVAT - vatOnOurCommission;
+    // Calculate breakdown for each booking
+    const invoices = branch.bookings.map((booking) => {
+      const bookingAmount = booking.totalAmount;
+      const totalVAT = bookingAmount * 0.15;
+      const amountAfterVAT = bookingAmount - totalVAT;
+      const amountAfterFees = amountAfterVAT - myFatoorahFee - transferFee;
+      const ourCommission = bookingAmount * commissionRateDecimal;
+      const vatOnOurCommission = ourCommission * 0.15;
+      const vatOnMerchant = totalVAT - vatOnOurCommission;
+      const netMerchantAmount = amountAfterFees - ourCommission;
 
-    // Calculate net merchant amount
-    const netMerchantAmount =
-      invoiceTotal -
-      ourCommission -
-      vatOnOurCommission -
-      myFatoorahFee -
-      transferFee;
+      return {
+        invoiceTotal: bookingAmount,
+        invoiceId: booking.audit?.invoiceId || booking.id,
+        ourCommission,
+        vatOnOurCommission,
+        ourNetCommission: ourCommission - vatOnOurCommission,
+        totalVAT,
+        vatOnMerchant,
+        myFatoorahFee,
+        transferFee,
+        netMerchantAmount,
+      };
+    });
+
+    // Calculate totals
+    const branchTotalIncome = branch.bookings.reduce(
+      (sum, booking) => sum + booking.totalAmount,
+      0,
+    );
+
+    const totalVAT = invoices.reduce(
+      (sum, invoice) => sum + invoice.totalVAT,
+      0,
+    );
+
+    const branchTotalVAT = invoices.reduce(
+      (sum, invoice) => sum + invoice.vatOnMerchant,
+      0,
+    );
+
+    const ourTotalShare = invoices.reduce(
+      (sum, invoice) => sum + invoice.ourCommission,
+      0,
+    );
+
+    const totalPaymentGatewayFees = invoices.reduce(
+      (sum, invoice) => sum + invoice.myFatoorahFee + invoice.transferFee,
+      0,
+    );
+
+    const branchTotalEarnings = invoices.reduce(
+      (sum, invoice) => sum + invoice.netMerchantAmount,
+      0,
+    );
 
     return {
-      invoiceTotal,
-      ourCommission,
-      vatOnOurCommission,
+      invoices,
+      branchTotalIncome,
       totalVAT,
-      vatOnMerchant,
-      myFatoorahFee,
-      transferFee,
-      netMerchantAmount,
+      branchTotalVAT,
+      branchTotalEarnings,
+      ourTotalShare,
+      totalPaymentGatewayFees,
     };
   }
 
@@ -345,7 +414,7 @@ export class AnalyticsService {
     });
 
     // Combine all data into a comprehensive result
-    const result = bookingStats.map((barberStat) => {
+    return bookingStats.map((barberStat) => {
       const barberId = barberStat.barberId;
       const revenue =
         revenueData.find((r) => r.barberId === barberId)?.revenue || 0;
@@ -389,8 +458,6 @@ export class AnalyticsService {
         },
       };
     });
-
-    return result;
   }
 
   private async getBookingMetrics(from: string, to: string) {

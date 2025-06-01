@@ -828,6 +828,19 @@ paths:
           description: ""
       tags: &a12
         - Analytics
+  /api/analytics/branches/{branchId}/finance:
+    get:
+      operationId: AnalyticsController_getBranchFinance
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a12
   /api/analytics/barber/{barberId}:
     get:
       operationId: AnalyticsController_getBarberAnalytics
@@ -847,6 +860,20 @@ paths:
       parameters: []
       responses:
         "200":
+          description: ""
+      tags: *a12
+  /api/analytics/invoice-breakdown:
+    post:
+      operationId: AnalyticsController_calculateInvoiceBreakdown
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceBreakdownRequestDto"
+      responses:
+        "201":
           description: ""
       tags: *a12
 info:
@@ -1334,6 +1361,10 @@ components:
           type: boolean
           description: Indicates whether the branch is marked as favorite by the user
           example: false
+        commissionPercentage:
+          type: number
+          description: Commission percentage for the branch
+          example: 10
       required:
         - id
         - latitude
@@ -1349,6 +1380,7 @@ components:
         - barbers
         - isOpen
         - isFavorite
+        - commissionPercentage
     SettingsDto:
       type: object
       properties: {}
@@ -1706,5 +1738,8 @@ components:
       type: object
       properties: {}
     CreateReviewRequest:
+      type: object
+      properties: {}
+    InvoiceBreakdownRequestDto:
       type: object
       properties: {}

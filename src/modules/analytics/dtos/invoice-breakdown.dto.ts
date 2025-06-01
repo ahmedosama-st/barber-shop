@@ -1,26 +1,16 @@
-import { IsNumber, IsPositive, Min } from 'class-validator';
+import { IsUUID } from 'class-validator';
+import { UUID } from '@common/types/uuid.type';
 
 export class InvoiceBreakdownRequestDto {
-  @IsNumber()
-  @IsPositive()
-  invoiceTotal: number;
-
-  @IsNumber()
-  @Min(0)
-  commissionRate: number;
-
-  @IsNumber()
-  @Min(0)
-  myFatoorahFee: number;
-
-  @IsNumber()
-  @Min(0)
-  transferFee: number;
+  @IsUUID('4')
+  branchId: UUID;
 }
 
-export class InvoiceBreakdownResponseDto {
+class InvoiceBreakdownResponseDto {
   invoiceTotal: number;
+  invoiceId: string;
   ourCommission: number;
+  ourNetCommission: number;
   vatOnOurCommission: number;
   totalVAT: number;
   vatOnMerchant: number;
@@ -28,3 +18,13 @@ export class InvoiceBreakdownResponseDto {
   transferFee: number;
   netMerchantAmount: number;
 }
+
+export type InvoiceBreakdownResponse = {
+  invoices: InvoiceBreakdownResponseDto[];
+  branchTotalIncome: number;
+  totalVAT: number;
+  branchTotalVAT: number;
+  branchTotalEarnings: number;
+  ourTotalShare: number;
+  totalPaymentGatewayFees: number;
+};

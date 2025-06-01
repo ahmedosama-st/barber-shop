@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Length,
   Matches,
@@ -139,4 +140,9 @@ export class CreateBranchRequest {
     ],
   })
   workingHours: CreateWorkingHourRequest[];
+
+  @IsNotEmpty()
+  @IsNumber()
+  @IsPositive()
+  commissionPercentage: number;
 }

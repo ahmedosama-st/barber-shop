@@ -4,7 +4,10 @@ import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
-import { InvoiceBreakdownRequestDto, InvoiceBreakdownResponseDto } from '@modules/analytics/dtos/invoice-breakdown.dto';
+import {
+  InvoiceBreakdownRequestDto,
+  InvoiceBreakdownResponse,
+} from '@modules/analytics/dtos/invoice-breakdown.dto';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -56,7 +59,7 @@ export class AnalyticsController {
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
   calculateInvoiceBreakdown(
     @Body() invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
-  ): InvoiceBreakdownResponseDto {
+  ): Promise<InvoiceBreakdownResponse> {
     return this.statisticsService.calculateInvoiceBreakdown(
       invoiceBreakdownRequest,
     );
