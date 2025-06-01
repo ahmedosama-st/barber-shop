@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -53,5 +54,14 @@ export class ShopBranchController {
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
   ): Promise<void> {
     return this.branchService.delete(shopId, branchId);
+  }
+
+  @Get()
+  @ApiResponse({ status: HttpStatus.OK, type: [BranchDto] })
+  @ApiBearerAuth()
+  async findBranchesByShopId(
+    @Param('shopId', ParseUUIDPipe) shopId: UUID,
+  ): Promise<BranchDto[]> {
+    return this.branchService.findBranchesByShopId(shopId);
   }
 }

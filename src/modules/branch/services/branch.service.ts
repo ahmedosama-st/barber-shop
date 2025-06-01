@@ -235,6 +235,23 @@ export class BranchService {
     return plainToInstance(BranchDto, this.branchRepository.save(branch));
   }
 
+  async findBranchesByShopId(shopId: UUID) {
+    const branches = await this.branchRepository.find({
+      where: { shop: { id: shopId } },
+      relations: ['workingHours', 'services', 'barbers'],
+    });
+
+    if (!branches || branches.length === 0) {
+      throw new NotFoundException(
+        'Branches Not Found',
+        `No branches found for shop with id ${shopId}`,
+      );
+    }
+    return plainToInstance(BranchDto, branches, {
+      excludeExtraneousValues: true,
+    });
+  }
+
   private validateAndRemoveRelations<T>(
     idsToRemove: UUID[] | undefined,
     currentRelations: T[],
