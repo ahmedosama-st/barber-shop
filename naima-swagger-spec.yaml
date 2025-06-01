@@ -265,6 +265,26 @@ paths:
         - bearer: []
       tags: &a5
         - ShopBranch
+    get:
+      operationId: ShopBranchController_findBranchesByShopId
+      parameters:
+        - name: shopId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
+      tags: *a5
   /api/shops/{shopId}/branches/{branchId}:
     put:
       operationId: ShopBranchController_update
@@ -615,6 +635,21 @@ paths:
         - bearer: []
       tags: &a8
         - Shop
+    get:
+      operationId: ShopController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: *a8
   /api/shops/{id}:
     patch:
       operationId: ShopController_update

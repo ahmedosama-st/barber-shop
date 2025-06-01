@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpStatus,
   Param,
   ParseUUIDPipe,
@@ -27,6 +28,13 @@ export class ShopController {
   @ApiBearerAuth()
   async create(@Body() createShopRequest: CreateShopRequest): Promise<ShopDto> {
     return this.service.create(createShopRequest);
+  }
+
+  @Get()
+  @ApiResponse({ status: HttpStatus.OK, type: [ShopDto] })
+  @ApiBearerAuth()
+  async findAll(): Promise<ShopDto[]> {
+    return this.service.findAll();
   }
 
   @Patch(':id')
