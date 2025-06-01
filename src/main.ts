@@ -39,19 +39,21 @@ async function bootstrap() {
     type: VersioningType.URI,
   });
 
+  const config = new DocumentBuilder()
+    .setTitle('Naima API service API')
+    .setDescription('Naima API service API endpoints')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+
   if (NODE_ENV != 'production') {
-    const config = new DocumentBuilder()
-      .setTitle('Naima API service API')
-      .setDescription('Naima API service API endpoints')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-
-    const document = SwaggerModule.createDocument(app, config);
-
     fs.writeFileSync('./naima-swagger-spec.yaml', stringify(document, {}));
-    SwaggerModule.setup('api', app, document);
   }
+
+  SwaggerModule.setup('api', app, document);
+
   app.enableCors({
     origin: '*',
   });
