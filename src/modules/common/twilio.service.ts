@@ -33,10 +33,13 @@ export class TwilioService {
     }
 
     try {
-      const params = { to: phoneNumber, channel: 'sms', customCode: undefined };
       if (this.configService.get('NODE_ENV') !== 'production') {
-        params.customCode = '1234';
+        return {
+          success: true,
+          message: `OTP has been sent to ${phoneNumber}.`,
+        };
       }
+      const params = { to: phoneNumber, channel: 'sms', customCode: undefined };
       const verification = await this.client.verify.v2
         .services(serviceSid)
         .verifications.create(params);

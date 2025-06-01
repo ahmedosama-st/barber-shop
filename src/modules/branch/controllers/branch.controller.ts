@@ -32,13 +32,14 @@ export class BranchController {
   }
 
   @Get()
+  @Public()
   @ApiResponse({ status: HttpStatus.OK, type: [BranchDto] })
   @ApiBearerAuth()
   async findAll(
     @Query() filters: FilterBranchesRequest,
     @Query('limit', new ValidateLimitParameter()) limit: number = 10,
     @Query('offset', new ValidateOffsetParameter()) offset: number = 0,
-    @UserId() userId: UUID,
+    @UserId() userId?: UUID,
   ): Promise<BranchDto[]> {
     return this.branchService.findAll(filters, limit, offset, userId);
   }

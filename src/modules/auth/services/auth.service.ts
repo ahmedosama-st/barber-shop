@@ -57,7 +57,10 @@ export class AuthService {
       );
       throw new ConflictException('User already exists');
     }
-    const pictureUrl = await this.minioService.uploadFile(file);
+    let pictureUrl;
+    if (file) {
+      pictureUrl = await this.minioService.uploadFile(file);
+    }
     const newUser = await this.userService.create(
       createUserRequest,
       pictureUrl,
