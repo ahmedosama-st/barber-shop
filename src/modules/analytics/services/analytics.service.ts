@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import * as ExcelJS from 'exceljs';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
@@ -9,10 +10,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
-import {
-  InvoiceBreakdownRequestDto,
-  InvoiceBreakdownResponse,
-} from '@modules/analytics/dtos/invoice-breakdown.dto';
+import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import dayjs from 'dayjs';
 import { SettingsService } from '@modules/settings/services/settings.service';
@@ -102,10 +100,56 @@ export class AnalyticsService {
       .getOne();
   }
 
+  async exportInvoiceBreakdown(data: InvoiceBreakdownResponse) {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Invoices');
+
+    // Add invoice details (table)
+    worksheet.addRow([
+      'Invoice ID',
+      'Invoice Total',
+      'Our Commission',
+      'VAT on Our Commission',
+      'Our Net Commission',
+      'Total VAT',
+      'VAT on Merchant',
+      'MyFatoorah Fee',
+      'Transfer Fee',
+      'Net Merchant Amount',
+    ]);
+
+    data.invoices.forEach((invoice: any) => {
+      worksheet.addRow([
+        invoice.invoiceId,
+        invoice.invoiceTotal,
+        invoice.ourCommission,
+        invoice.vatOnOurCommission,
+        invoice.ourNetCommission,
+        invoice.totalVAT,
+        invoice.vatOnMerchant,
+        invoice.myFatoorahFee,
+        invoice.transferFee,
+        invoice.netMerchantAmount,
+      ]);
+    });
+
+    worksheet.addRow([]);
+    worksheet.addRow(['Branch Total Income', data.branchTotalIncome]);
+    worksheet.addRow(['Total VAT', data.totalVAT]);
+    worksheet.addRow(['Branch Total VAT', data.branchTotalVAT]);
+    worksheet.addRow(['Branch Total Earnings', data.branchTotalEarnings]);
+    worksheet.addRow(['Our Total Share', data.ourTotalShare]);
+    worksheet.addRow([
+      'Total Payment Gateway Fees',
+      data.totalPaymentGatewayFees,
+    ]);
+
+    return await workbook.xlsx.writeBuffer();
+  }
+
   async calculateInvoiceBreakdown(
-    invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
+    branchId: UUID,
   ): Promise<InvoiceBreakdownResponse> {
-    const { branchId } = invoiceBreakdownRequest;
     const today = dayjs().format('YYYY-MM-DD');
     const branch = await this.entityManager
       .getRepository(BranchEntity)

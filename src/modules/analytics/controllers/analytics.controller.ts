@@ -1,13 +1,18 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Res,
+} from '@nestjs/common';
+import { Response } from 'express';
 import { AnalyticsService } from '@modules/analytics/services/analytics.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
-import {
-  InvoiceBreakdownRequestDto,
-  InvoiceBreakdownResponse,
-} from '@modules/analytics/dtos/invoice-breakdown.dto';
+import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -55,13 +60,32 @@ export class AnalyticsController {
     );
   }
 
-  @Post('invoice-breakdown')
+  @Get('invoice-breakdown/:branchId')
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
   calculateInvoiceBreakdown(
-    @Body() invoiceBreakdownRequest: InvoiceBreakdownRequestDto,
+    @Param('branchId', ParseUUIDPipe) branchId: UUID,
   ): Promise<InvoiceBreakdownResponse> {
-    return this.statisticsService.calculateInvoiceBreakdown(
-      invoiceBreakdownRequest,
-    );
+    return this.statisticsService.calculateInvoiceBreakdown(branchId);
+  }
+
+  @Get('invoice-breakdown/:branchId/excel')
+  @Roles(RolesEnum.Admin, RolesEnum.Owner)
+  async exportInvoiceBreakdownToExcel(
+    @Param('branchId', ParseUUIDPipe) branchId: UUID,
+    @Res() res: Response,
+  ): Promise<void> {
+    const result =
+      await this.statisticsService.calculateInvoiceBreakdown(branchId);
+    const buffer = await this.statisticsService.exportInvoiceBreakdown(result);
+
+    const filename = `invoice-breakdown-${branchId}-${new Date().toISOString().split('T')[0]}.xlsx`;
+
+    res.set({
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+    res.send(buffer);
   }
 }

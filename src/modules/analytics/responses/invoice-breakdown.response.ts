@@ -1,12 +1,4 @@
-import { IsUUID } from 'class-validator';
-import { UUID } from '@common/types/uuid.type';
-
-export class InvoiceBreakdownRequestDto {
-  @IsUUID('4')
-  branchId: UUID;
-}
-
-class InvoiceBreakdownResponseDto {
+class Invoice {
   invoiceTotal: number;
   invoiceId: string;
   ourCommission: number;
@@ -20,7 +12,7 @@ class InvoiceBreakdownResponseDto {
 }
 
 export type InvoiceBreakdownResponse = {
-  invoices: InvoiceBreakdownResponseDto[];
+  invoices: Invoice[];
   branchTotalIncome: number;
   totalVAT: number;
   branchTotalVAT: number;

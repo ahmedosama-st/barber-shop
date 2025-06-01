@@ -897,18 +897,30 @@ paths:
         "200":
           description: ""
       tags: *a12
-  /api/analytics/invoice-breakdown:
-    post:
+  /api/analytics/invoice-breakdown/{branchId}:
+    get:
       operationId: AnalyticsController_calculateInvoiceBreakdown
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/InvoiceBreakdownRequestDto"
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
       responses:
-        "201":
+        "200":
+          description: ""
+      tags: *a12
+  /api/analytics/invoice-breakdown/{branchId}/excel:
+    get:
+      operationId: AnalyticsController_exportInvoiceBreakdownToExcel
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
           description: ""
       tags: *a12
 info:
@@ -1773,8 +1785,5 @@ components:
       type: object
       properties: {}
     CreateReviewRequest:
-      type: object
-      properties: {}
-    InvoiceBreakdownRequestDto:
       type: object
       properties: {}
