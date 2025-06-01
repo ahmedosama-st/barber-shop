@@ -100,4 +100,17 @@ export class ShopService {
       this.shopRepository.update(shopId, { rate: avgShopRating }),
     );
   }
+
+  async findAll() {
+    const shops = await this.shopRepository.find();
+
+    if (!shops || shops.length === 0) {
+      this.logger.warn('No shops found', 'ShopService.findAll');
+      throw new NotFoundException('No shops found');
+    }
+
+    return plainToInstance(ShopDto, shops, {
+      excludeExtraneousValues: true,
+    });
+  }
 }
