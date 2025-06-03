@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import * as ExcelJS from 'exceljs';
 import { InjectEntityManager } from '@nestjs/typeorm';
+import PDFDocument from 'pdfkit';
 import { EntityManager } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
@@ -10,10 +10,10 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
-import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
-import dayjs from 'dayjs';
 import { SettingsService } from '@modules/settings/services/settings.service';
+import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
+import { PassThrough } from 'stream';
 
 @Injectable()
 export class AnalyticsService {
@@ -100,57 +100,89 @@ export class AnalyticsService {
       .getOne();
   }
 
-  async exportInvoiceBreakdown(data: InvoiceBreakdownResponse) {
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Invoices');
+  async exportInvoiceBreakdownToPdf(
+    data: InvoiceBreakdownResponse,
+  ): Promise<PassThrough> {
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const stream = new PassThrough();
+    doc.pipe(stream);
 
-    // Add invoice details (table)
-    worksheet.addRow([
-      'Invoice ID',
-      'Invoice Total',
-      'Our Commission',
-      'VAT on Our Commission',
-      'Our Net Commission',
-      'Total VAT',
-      'VAT on Merchant',
-      'MyFatoorah Fee',
-      'Transfer Fee',
-      'Net Merchant Amount',
-    ]);
+    const lineHeight = 16;
+    const labelFont = 'Helvetica-Bold';
+    const valueFont = 'Helvetica';
 
-    data.invoices.forEach((invoice: any) => {
-      worksheet.addRow([
-        invoice.invoiceId,
-        invoice.invoiceTotal,
-        invoice.ourCommission,
-        invoice.vatOnOurCommission,
-        invoice.ourNetCommission,
-        invoice.totalVAT,
-        invoice.vatOnMerchant,
-        invoice.myFatoorahFee,
-        invoice.transferFee,
-        invoice.netMerchantAmount,
-      ]);
-    });
+    const addTitle = (text: string) => {
+      doc.fontSize(18).font(labelFont).text(text, { align: 'center' });
+      doc.moveDown(2);
+    };
 
-    worksheet.addRow([]);
-    worksheet.addRow(['Branch Total Income', data.branchTotalIncome]);
-    worksheet.addRow(['Total VAT', data.totalVAT]);
-    worksheet.addRow(['Branch Total VAT', data.branchTotalVAT]);
-    worksheet.addRow(['Branch Total Earnings', data.branchTotalEarnings]);
-    worksheet.addRow(['Our Total Share', data.ourTotalShare]);
-    worksheet.addRow([
-      'Total Payment Gateway Fees',
-      data.totalPaymentGatewayFees,
-    ]);
+    const addSectionTitle = (text: string) => {
+      doc.fontSize(14).font(labelFont).text(text, { underline: true });
+      doc.moveDown();
+    };
 
-    return await workbook.xlsx.writeBuffer();
+    const addKeyValue = (label: string, value: string | number) => {
+      doc
+        .font(labelFont)
+        .text(`${label}: `, { continued: true })
+        .font(valueFont)
+        .text(value.toString());
+    };
+
+    const addInvoiceBlock = (invoice: any) => {
+      addKeyValue('Invoice ID', invoice.invoiceId);
+      addKeyValue('Invoice Total', invoice.invoiceTotal.toFixed(2));
+      addKeyValue('Our Commission', invoice.ourCommission.toFixed(2));
+      addKeyValue(
+        'VAT on Our Commission',
+        invoice.vatOnOurCommission.toFixed(2),
+      );
+      addKeyValue('Our Net Commission', invoice.ourNetCommission.toFixed(2));
+      addKeyValue('Total VAT', invoice.totalVAT.toFixed(2));
+      addKeyValue('VAT on Merchant', invoice.vatOnMerchant.toFixed(2));
+      addKeyValue('MyFatoorah Fee', invoice.myFatoorahFee.toFixed(2));
+      addKeyValue('Transfer Fee', invoice.transferFee.toFixed(2));
+      addKeyValue('Net Merchant Amount', invoice.netMerchantAmount.toFixed(2));
+      doc.moveDown();
+      doc
+        .moveTo(doc.x, doc.y)
+        .lineTo(doc.page.width - doc.page.margins.right, doc.y)
+        .strokeColor('#aaa')
+        .stroke();
+      doc.moveDown();
+    };
+
+    const addSummary = () => {
+      addSectionTitle('Totals Summary');
+      addKeyValue('Branch Total Income', data.branchTotalIncome.toFixed(2));
+      addKeyValue('Total VAT', data.totalVAT.toFixed(2));
+      addKeyValue('Branch Total VAT', data.branchTotalVAT.toFixed(2));
+      addKeyValue('Branch Total Earnings', data.branchTotalEarnings.toFixed(2));
+      addKeyValue('Our Total Share', data.ourTotalShare.toFixed(2));
+      addKeyValue(
+        'Total Payment Gateway Fees',
+        data.totalPaymentGatewayFees.toFixed(2),
+      );
+    };
+
+    // Generate document
+    addTitle('Invoice Breakdown Report');
+
+    for (const [period, invoices] of Object.entries(data.invoices)) {
+      addSectionTitle(`Invoices for ${period}`);
+      invoices.forEach(addInvoiceBlock);
+    }
+
+    addSummary();
+
+    doc.end();
+    return stream;
   }
 
   async calculateInvoiceBreakdown(
     branchId: UUID,
+    dateRange: DateRangeQuery,
   ): Promise<InvoiceBreakdownResponse> {
-    const today = dayjs().format('YYYY-MM-DD');
     const branch = await this.entityManager
       .getRepository(BranchEntity)
       .createQueryBuilder('branch')
@@ -158,8 +190,8 @@ export class AnalyticsService {
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('branch.id = :branchId AND branch.isActive = true', { branchId })
       .andWhere('booking.bookingDate BETWEEN :from AND :to', {
-        from: dayjs(today).subtract(14, 'days').format('YYYY-MM-DD'),
-        to: today,
+        from: dateRange.from,
+        to: dateRange.to,
       })
       .andWhere('booking.status IN (:...statuses)', {
         statuses: ['Completed', 'Confirmed'],
@@ -181,64 +213,106 @@ export class AnalyticsService {
       await this.settingsService.getSettingsByKey('transferFee');
     const commissionRateDecimal = branch.commission / 100;
 
-    // Calculate breakdown for each booking
-    const invoices = branch.bookings.map((booking) => {
-      const bookingAmount = booking.totalAmount;
-      const totalVAT = bookingAmount * 0.15;
-      const amountAfterVAT = bookingAmount - totalVAT;
-      const amountAfterFees = amountAfterVAT - myFatoorahFee - transferFee;
-      const ourCommission = bookingAmount * commissionRateDecimal;
-      const vatOnOurCommission = ourCommission * 0.15;
-      const vatOnMerchant = totalVAT - vatOnOurCommission;
-      const netMerchantAmount = amountAfterFees - ourCommission;
+    // Group bookings by two-week intervals for invoices
+    const twoWeekIntervals: { [key: string]: BookingEntity[] } = {};
+    const startDate = new Date(dateRange.from);
+    const endDate = new Date(dateRange.to);
 
-      return {
-        invoiceTotal: bookingAmount,
-        invoiceId: booking.audit?.invoiceId || booking.id,
-        ourCommission,
-        vatOnOurCommission,
-        ourNetCommission: ourCommission - vatOnOurCommission,
-        totalVAT,
-        vatOnMerchant,
-        myFatoorahFee,
-        transferFee,
-        netMerchantAmount,
-      };
+    // Initialize two-week intervals
+    const currentInterval = new Date(startDate);
+    while (currentInterval < endDate) {
+      const intervalEnd = new Date(currentInterval);
+      intervalEnd.setDate(intervalEnd.getDate() + 13); // 14 days inclusive
+      const intervalKey = currentInterval.toISOString().split('T')[0];
+      twoWeekIntervals[intervalKey] = [];
+      currentInterval.setDate(currentInterval.getDate() + 14);
+    }
+
+    // Group bookings into their respective intervals
+    branch.bookings.forEach((booking) => {
+      const bookingDate = new Date(booking.bookingDate);
+      for (const [intervalStart, bookings] of Object.entries(
+        twoWeekIntervals,
+      )) {
+        const intervalEnd = new Date(intervalStart);
+        intervalEnd.setDate(intervalEnd.getDate() + 13);
+
+        if (
+          bookingDate >= new Date(intervalStart) &&
+          bookingDate <= intervalEnd
+        ) {
+          bookings.push(booking);
+          break;
+        }
+      }
     });
 
-    // Calculate totals
+    // Calculate invoices for each interval
+    const intervalInvoices: { [key: string]: any[] } = {};
+    for (const [intervalStart, bookings] of Object.entries(twoWeekIntervals)) {
+      if (bookings.length > 0) {
+        intervalInvoices[intervalStart] = bookings.map((booking) => {
+          const bookingAmount = booking.totalAmount;
+          const totalVAT = bookingAmount * 0.15;
+          const amountAfterVAT = bookingAmount - totalVAT;
+          const amountAfterFees = amountAfterVAT - myFatoorahFee - transferFee;
+          const ourCommission = bookingAmount * commissionRateDecimal;
+          const vatOnOurCommission = ourCommission * 0.15;
+          const vatOnMerchant = totalVAT - vatOnOurCommission;
+          const netMerchantAmount = amountAfterFees - ourCommission;
+
+          return {
+            invoiceTotal: bookingAmount,
+            invoiceId: booking.audit?.invoiceId || booking.id,
+            ourCommission,
+            vatOnOurCommission,
+            ourNetCommission: ourCommission - vatOnOurCommission,
+            totalVAT,
+            vatOnMerchant,
+            myFatoorahFee,
+            transferFee,
+            netMerchantAmount,
+          };
+        });
+      }
+    }
+
+    // Calculate totals for the entire period
+    const allInvoices = Object.values(intervalInvoices).flat();
+
     const branchTotalIncome = branch.bookings.reduce(
       (sum, booking) => sum + booking.totalAmount,
       0,
     );
 
-    const totalVAT = invoices.reduce(
+    const totalVAT = allInvoices.reduce(
       (sum, invoice) => sum + invoice.totalVAT,
       0,
     );
 
-    const branchTotalVAT = invoices.reduce(
+    const branchTotalVAT = allInvoices.reduce(
       (sum, invoice) => sum + invoice.vatOnMerchant,
       0,
     );
 
-    const ourTotalShare = invoices.reduce(
+    const ourTotalShare = allInvoices.reduce(
       (sum, invoice) => sum + invoice.ourCommission,
       0,
     );
 
-    const totalPaymentGatewayFees = invoices.reduce(
+    const totalPaymentGatewayFees = allInvoices.reduce(
       (sum, invoice) => sum + invoice.myFatoorahFee + invoice.transferFee,
       0,
     );
 
-    const branchTotalEarnings = invoices.reduce(
+    const branchTotalEarnings = allInvoices.reduce(
       (sum, invoice) => sum + invoice.netMerchantAmount,
       0,
     );
 
+    // Create the final response with invoices split by intervals and single totals
     return {
-      invoices,
+      invoices: intervalInvoices,
       branchTotalIncome,
       totalVAT,
       branchTotalVAT,
@@ -247,7 +321,6 @@ export class AnalyticsService {
       totalPaymentGatewayFees,
     };
   }
-
   private async getCustomerMetrics(from: string, to: string) {
     const [totalCustomers, totalBarbers, totalOwners, totalManagers] =
       await Promise.all([

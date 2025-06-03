@@ -910,9 +910,9 @@ paths:
         "200":
           description: ""
       tags: *a12
-  /api/analytics/invoice-breakdown/{branchId}/excel:
+  /api/analytics/invoice-breakdown/{branchId}/pdf:
     get:
-      operationId: AnalyticsController_exportInvoiceBreakdownToExcel
+      operationId: AnalyticsController_getInvoiceBreakdownPdf
       parameters:
         - name: branchId
           required: true

@@ -1,9 +1,9 @@
-class Invoice {
+interface Invoice {
   invoiceTotal: number;
   invoiceId: string;
   ourCommission: number;
-  ourNetCommission: number;
   vatOnOurCommission: number;
+  ourNetCommission: number;
   totalVAT: number;
   vatOnMerchant: number;
   myFatoorahFee: number;
@@ -11,12 +11,16 @@ class Invoice {
   netMerchantAmount: number;
 }
 
-export type InvoiceBreakdownResponse = {
-  invoices: Invoice[];
+interface Invoices {
+  [date: string]: Invoice[];
+}
+
+export interface InvoiceBreakdownResponse {
+  invoices: Invoices;
   branchTotalIncome: number;
   totalVAT: number;
   branchTotalVAT: number;
   branchTotalEarnings: number;
   ourTotalShare: number;
   totalPaymentGatewayFees: number;
-};
+}
