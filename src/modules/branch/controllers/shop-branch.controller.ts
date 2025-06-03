@@ -36,7 +36,7 @@ export class ShopBranchController {
   @Put(':branchId')
   @ApiBearerAuth()
   @ApiResponse({ status: HttpStatus.OK, type: BranchDto })
-  @Roles(RolesEnum.Owner, RolesEnum.Manager)
+  @Roles(RolesEnum.Admin, RolesEnum.Owner, RolesEnum.Manager)
   async update(
     @Param('shopId', ParseUUIDPipe) shopId: UUID,
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
