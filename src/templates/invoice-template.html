@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice Template</title>
+  <style>
+      body {
+          font-family: Arial, sans-serif;
+          margin: 0;
+          padding: 40px;
+          box-sizing: border-box;
+          font-size: 12px;
+      }
+
+      .header, .footer {
+          page-break-inside: avoid;
+      }
+
+      .invoice-section {
+          margin-bottom: 30px;
+          page-break-inside: avoid;
+      }
+
+      .invoice-group {
+          margin-bottom: 60px;
+          page-break-after: always;
+      }
+
+      h1, h2, h3 {
+          margin-bottom: 10px;
+      }
+
+      table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 10px;
+          font-size: 12px;
+      }
+
+      th, td {
+          border: 1px solid #ccc;
+          padding: 6px;
+          text-align: left;
+      }
+
+      th {
+          background-color: #f4f4f4;
+          font-weight: bold;
+      }
+
+      .totals-summary {
+          page-break-before: always;
+      }
+
+      .footer {
+          text-align: center;
+          font-size: 10px;
+          margin-top: 20px;
+      }
+
+      .no-page-break {
+          page-break-after: avoid;
+      }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="company-info">
+      <h2 class="company-name">Naeeman</h2>
+      <p class="contact-info">
+        123 Riyadh Street<br>
+        Riyadh<br>
+        (966) 5000000<br>
+        finance@naeeman.com<br>
+        www.naeeman.com
+      </p>
+    </div>
+    <div class="invoice-label">
+      <h1>INVOICE</h1>
+    </div>
+  </div>
+
+  <!-- Invoice Sections Placeholder -->
+  {{{ invoiceSections }}}
+
+  <!-- Totals Summary -->
+  <div class="totals-summary">
+    <h3>Totals Summary</h3>
+    <table>
+      <tr><th>Branch Total Income</th><td>{{ branchTotalIncome }}</td></tr>
+      <tr><th>Total VAT</th><td>{{ totalVAT }}</td></tr>
+      <tr><th>Branch Total VAT</th><td>{{ branchTotalVAT }}</td></tr>
+      <tr><th>Branch Total Earnings</th><td>{{ branchTotalEarnings }}</td></tr>
+      <tr><th>Our Total Share</th><td>{{ ourTotalShare }}</td></tr>
+      <tr><th>Total Payment Gateway Fees</th><td>{{ totalPaymentGatewayFees }}</td></tr>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>Due Date: {{ dueDate }}</p>
+  </div>
+</body>
+</html>

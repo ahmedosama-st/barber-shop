@@ -7,6 +7,7 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
+import { CommonModule } from '@common/common.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ShopEntity } from '@modules/shop/entities/shop.entity';
       BranchEntity,
       ShopEntity,
     ]),
+    CommonModule,
   ],
   controllers: [AnalyticsController],
   providers: [AnalyticsService],

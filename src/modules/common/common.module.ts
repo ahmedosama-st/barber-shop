@@ -19,6 +19,7 @@ import { SettingsModule } from '@modules/settings/settings.module';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { SettingsEntity } from '@modules/settings/entities/settings.entity';
 import { QrcodeService } from '@common/qrcode.service';
+import { PdfService } from '@common/pdf.service';
 
 @Global()
 @Module({
@@ -61,6 +62,7 @@ import { QrcodeService } from '@common/qrcode.service';
   ],
   providers: [
     LoggerService,
+    PdfService,
     ConfigService,
     Logger,
     MinIoService,
@@ -108,6 +110,7 @@ import { QrcodeService } from '@common/qrcode.service';
     'CACHE_INSTANCE',
     BullModule,
     TwilioService,
+    PdfService,
   ],
 })
 export class CommonModule {}

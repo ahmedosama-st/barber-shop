@@ -13,7 +13,6 @@ import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { Response } from 'express';
-import { Public } from '@/decorators/public.decorator';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -72,7 +71,6 @@ export class AnalyticsController {
   }
 
   @Get('invoice-breakdown/:branchId/pdf')
-  @Public()
   async getInvoiceBreakdownPdf(
     @Param('branchId') branchId: UUID,
     @Query() dateRange: DateRangeQuery,

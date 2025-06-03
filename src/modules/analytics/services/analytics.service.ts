@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
-import PDFDocument from 'pdfkit';
 import { EntityManager } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
@@ -14,6 +13,7 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { PassThrough } from 'stream';
+import { PdfService } from '@common/pdf.service';
 
 @Injectable()
 export class AnalyticsService {
@@ -21,6 +21,7 @@ export class AnalyticsService {
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
     private readonly settingsService: SettingsService,
+    private readonly pdfService: PdfService,
   ) {}
 
   async summary(from: string, to: string): Promise<AnalyticsSummaryDto> {
@@ -103,80 +104,7 @@ export class AnalyticsService {
   async exportInvoiceBreakdownToPdf(
     data: InvoiceBreakdownResponse,
   ): Promise<PassThrough> {
-    const doc = new PDFDocument({ margin: 50, size: 'A4' });
-    const stream = new PassThrough();
-    doc.pipe(stream);
-
-    const lineHeight = 16;
-    const labelFont = 'Helvetica-Bold';
-    const valueFont = 'Helvetica';
-
-    const addTitle = (text: string) => {
-      doc.fontSize(18).font(labelFont).text(text, { align: 'center' });
-      doc.moveDown(2);
-    };
-
-    const addSectionTitle = (text: string) => {
-      doc.fontSize(14).font(labelFont).text(text, { underline: true });
-      doc.moveDown();
-    };
-
-    const addKeyValue = (label: string, value: string | number) => {
-      doc
-        .font(labelFont)
-        .text(`${label}: `, { continued: true })
-        .font(valueFont)
-        .text(value.toString());
-    };
-
-    const addInvoiceBlock = (invoice: any) => {
-      addKeyValue('Invoice ID', invoice.invoiceId);
-      addKeyValue('Invoice Total', invoice.invoiceTotal.toFixed(2));
-      addKeyValue('Our Commission', invoice.ourCommission.toFixed(2));
-      addKeyValue(
-        'VAT on Our Commission',
-        invoice.vatOnOurCommission.toFixed(2),
-      );
-      addKeyValue('Our Net Commission', invoice.ourNetCommission.toFixed(2));
-      addKeyValue('Total VAT', invoice.totalVAT.toFixed(2));
-      addKeyValue('VAT on Merchant', invoice.vatOnMerchant.toFixed(2));
-      addKeyValue('MyFatoorah Fee', invoice.myFatoorahFee.toFixed(2));
-      addKeyValue('Transfer Fee', invoice.transferFee.toFixed(2));
-      addKeyValue('Net Merchant Amount', invoice.netMerchantAmount.toFixed(2));
-      doc.moveDown();
-      doc
-        .moveTo(doc.x, doc.y)
-        .lineTo(doc.page.width - doc.page.margins.right, doc.y)
-        .strokeColor('#aaa')
-        .stroke();
-      doc.moveDown();
-    };
-
-    const addSummary = () => {
-      addSectionTitle('Totals Summary');
-      addKeyValue('Branch Total Income', data.branchTotalIncome.toFixed(2));
-      addKeyValue('Total VAT', data.totalVAT.toFixed(2));
-      addKeyValue('Branch Total VAT', data.branchTotalVAT.toFixed(2));
-      addKeyValue('Branch Total Earnings', data.branchTotalEarnings.toFixed(2));
-      addKeyValue('Our Total Share', data.ourTotalShare.toFixed(2));
-      addKeyValue(
-        'Total Payment Gateway Fees',
-        data.totalPaymentGatewayFees.toFixed(2),
-      );
-    };
-
-    // Generate document
-    addTitle('Invoice Breakdown Report');
-
-    for (const [period, invoices] of Object.entries(data.invoices)) {
-      addSectionTitle(`Invoices for ${period}`);
-      invoices.forEach(addInvoiceBlock);
-    }
-
-    addSummary();
-
-    doc.end();
-    return stream;
+    return await this.pdfService.exportInvoiceBreakdownToPdf(data);
   }
 
   async calculateInvoiceBreakdown(
