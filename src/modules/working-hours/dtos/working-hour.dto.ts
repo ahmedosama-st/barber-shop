@@ -4,6 +4,14 @@ import { Exclude, Expose, Transform } from 'class-transformer';
 import dayjs from 'dayjs';
 
 export class WorkingHourDto {
+  @ApiProperty({
+    description: 'Identifier for the working hour',
+    format: 'uuid',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  @Expose()
+  id: UUID;
+
   @ApiProperty({ description: 'Day of the week', example: 'Monday' })
   @Expose()
   day: string;
@@ -23,13 +31,6 @@ export class WorkingHourDto {
   @Expose()
   @Transform(({ value }) => dayjs(value, ['HH:mm:ss', 'HH:mm']).format('HH:mm'))
   endTime: string;
-
-  @ApiProperty({
-    description: 'Unique identifier for the working hour',
-    format: 'uuid',
-  })
-  @Expose({ groups: ['internal'] })
-  id: UUID;
 
   @ApiProperty({
     description: 'Starting date of working shift',

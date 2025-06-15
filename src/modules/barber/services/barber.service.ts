@@ -4,7 +4,6 @@ import { LoggerService } from '@common/logger.service';
 import { UUID } from '@common/types/uuid.type';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
-import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
@@ -14,11 +13,10 @@ import { BookingService } from '@modules/booking/services/booking.service';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
-import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
-import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
+  ConflictException,
   forwardRef,
   Inject,
   Injectable,
@@ -29,7 +27,6 @@ import { Queue } from 'bullmq';
 import { plainToInstance } from 'class-transformer';
 import dayjs from 'dayjs';
 import {
-  chain,
   concat,
   every,
   flatMap,
@@ -45,18 +42,23 @@ import { EntityManager, FindOneOptions, In, Repository } from 'typeorm';
 import { CreateBarberRequest } from '@modules/barber/requests/create-barber.request';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
-import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
-import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
-import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
-import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
-import { RolesEnum } from '@common/enums/roles.enum';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { UpdateBarberRequest } from '../requests/update-barber.request';
+import { WorkingHourExclusionRepository } from '@modules/working-hours/repositories/working-hour-exclusion.repository';
+import { DateRangeQuery } from '@common/requests/date-range.query';
+import { WorkingHourExclusionMapper } from '@modules/working-hours/mappers/working-hour-exclusion.mapper';
+import { WorkingHourExclusionDto } from '@modules/working-hours/dtos/working-hour-exclusion.dto';
+import { WorkingHourExclusionEntity } from '@modules/working-hours/entities/working-hour-exclusion.entity';
+import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update-barber-working-hours.request';
+import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.mapper';
+import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
+import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
+import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 
 @Injectable()
 export class BarberService {
@@ -69,7 +71,6 @@ export class BarberService {
     private serviceRepository: Repository<ServiceEntity>,
     @InjectRepository(BookingEntity)
     private readonly bookingRepository: Repository<BookingEntity>,
-    private readonly workingHoursService: WorkingHoursService,
     private readonly logger: LoggerService,
     @Inject(forwardRef(() => BookingService))
     private readonly bookingService: BookingService,
@@ -81,6 +82,8 @@ export class BarberService {
     private readonly branchRepository: Repository<BranchEntity>,
     private readonly settingsService: SettingsService,
     private readonly timeslotService: TimeSlotService,
+    private readonly exclusionRepository: WorkingHourExclusionRepository,
+    private readonly workingHourService: WorkingHoursService,
   ) {}
 
   async getSchedule(
@@ -88,9 +91,21 @@ export class BarberService {
     getBarberScheduleRequest: GetBarberScheduleRequest,
   ) {
     const timeslots = await this.getTimeSlots(barberId);
+
+    if (timeslots.length === 0) {
+      throw new BadRequestException('No available timeslots for this barber');
+    }
     const services = await this.serviceRepository.findBy({
       id: In(getBarberScheduleRequest.services),
     });
+
+    if (services.length === 0) {
+      throw new BadRequestException('No services found for the given IDs');
+    }
+
+    if (services.length !== getBarberScheduleRequest.services.length) {
+      throw new BadRequestException('Some services not found');
+    }
 
     return await this.groupTimeSlotsByDuration(timeslots, services);
   }
@@ -153,125 +168,20 @@ export class BarberService {
     });
   }
 
-  async updateShift(barberId: UUID, updateBarberRequest: UpdateBarberRequest) {
-    this.logger.log(`Updating shift for barber ${barberId}`);
-
-    await this.barberRepository.manager.transaction(
-      async (transactionalEntityManager) => {
-        // Retrieve barber along with existing working hours
-        const barber = await transactionalEntityManager.findOne(BarberEntity, {
-          where: { id: barberId },
-          relations: ['workingHours'],
-        });
-
-        if (!barber) {
-          throw new NotFoundException(`Barber with id ${barberId} not found.`);
-        }
-
-        // Get the existing working hours
-        const existingWorkingHours = plainToInstance(
-          WorkingHourDto,
-          barber.workingHours,
-          { excludeExtraneousValues: true },
-        );
-        const requestedWorkingHours = plainToInstance(
-          WorkingHourDto,
-          updateBarberRequest.workingHours,
-          { excludeExtraneousValues: true },
-        );
-
-        // Check if the requested working hours are the same as the existing ones
-        const isSameShift =
-          existingWorkingHours.length === requestedWorkingHours.length &&
-          existingWorkingHours.every((existingHour) =>
-            requestedWorkingHours.some(
-              (requestedHour) =>
-                requestedHour.day == existingHour.day &&
-                requestedHour.startTime == existingHour.startTime &&
-                requestedHour.endTime == existingHour.endTime,
-            ),
-          );
-
-        if (isSameShift) {
-          this.logger.log(
-            `No changes detected in working hours for barber ${barberId}, skipping update.`,
-          );
-          return; // Exit early if shifts are the same
-        }
-
-        // If there's a difference, process the update
-        // Identify working hours to remove (exist in DB but not in the request)
-        const workingHoursToRemove = existingWorkingHours.filter(
-          (existingHour) =>
-            !requestedWorkingHours.some(
-              (requestedHour) =>
-                requestedHour.day === existingHour.day &&
-                requestedHour.startTime === existingHour.startTime &&
-                requestedHour.endTime === existingHour.endTime,
-            ),
-        );
-
-        // Identify working hours to add (exist in the request but not in DB)
-        const workingHoursToAdd = requestedWorkingHours.filter(
-          (requestedHour) =>
-            !existingWorkingHours.some(
-              (existingHour) =>
-                requestedHour.day === existingHour.day &&
-                requestedHour.startTime === existingHour.startTime &&
-                requestedHour.endTime === existingHour.endTime,
-            ),
-        );
-
-        // Remove outdated working hours
-        if (workingHoursToRemove.length > 0) {
-          const idsToRemove = workingHoursToRemove.map(
-            (hourToRemove: WorkingHourDto) => hourToRemove.id, // Ensure IDs are available
-          );
-          await transactionalEntityManager
-            .createQueryBuilder()
-            .relation(BarberEntity, 'workingHours')
-            .of(barberId)
-            .remove(idsToRemove);
-        }
-
-        // Add new working hours
-        if (workingHoursToAdd.length > 0) {
-          const persistedWorkingHours = [];
-          for (const workingHour of workingHoursToAdd) {
-            const persistedWorkingHour =
-              await this.workingHoursService.findOrCreate(workingHour);
-            persistedWorkingHours.push(persistedWorkingHour);
-          }
-
-          await transactionalEntityManager
-            .createQueryBuilder()
-            .relation(BarberEntity, 'workingHours')
-            .of(barberId)
-            .add(persistedWorkingHours);
-        }
-
-        this.logger.log(
-          `Shift update completed for barber ${barberId}. Added: ${workingHoursToAdd.length}, Removed: ${workingHoursToRemove.length}`,
-        );
-      },
-    );
-  }
-
   async applyForVacation(
     barberId: UUID,
-    { from, to }: BarberVacationRequest,
+    { from, to }: DateRangeQuery,
   ): Promise<{ message: string }> {
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
-        const exclusion = await entityManager
-          .getRepository(BarberWorkingHoursExclusionEntity)
-          .findOne({
-            where: {
-              barber: { id: barberId },
-              from,
-              to,
-            },
-          });
+        const exclusion = await this.exclusionRepository.findOne({
+          where: {
+            entityType: 'BarberEntity',
+            entityId: barberId,
+            from,
+            to,
+          },
+        });
 
         if (exclusion) {
           this.logger.log(`Vacation is already applied for barber ${barberId}`);
@@ -279,6 +189,18 @@ export class BarberService {
             message: 'This vacation is already applied',
           };
         }
+
+        await this.exclusionRepository.save(
+          WorkingHourExclusionMapper.toEntity({
+            entityType: 'BarberEntity',
+            entityId: barberId,
+            from,
+            to,
+            owner: plainToInstance(BarberDto, { id: barberId }),
+            startTime: '00:00:00',
+            endTime: '23:59:59',
+          } as WorkingHourExclusionDto),
+        );
 
         const upcomingBookings = await this.bookingService.getBarberBookings(
           barberId,
@@ -337,12 +259,6 @@ export class BarberService {
             },
           );
         }
-
-        await entityManager.save(BarberWorkingHoursExclusionEntity, {
-          barber: { id: barberId },
-          from,
-          to,
-        });
 
         if (customerTokens.length) {
           this.logger.log(
@@ -404,20 +320,6 @@ export class BarberService {
         throw new NotFoundException('Branch not found');
       }
 
-      const services = await manager.find(this.serviceRepository.target, {
-        where: {
-          id: In(
-            chain(createBarberRequest.specialties)
-              .flatMap((s) => s.serviceId)
-              .value(),
-          ),
-        },
-      });
-
-      if (services.length !== createBarberRequest.specialties.length) {
-        throw new NotFoundException('Some services were not found');
-      }
-
       if (
         await manager.exists(UserEntity, {
           where: [
@@ -426,7 +328,7 @@ export class BarberService {
           ],
         })
       ) {
-        throw new BadRequestException('User already exists');
+        throw new ConflictException('User already exists');
       }
       const user = await manager.save(
         UserEntity,
@@ -452,31 +354,6 @@ export class BarberService {
         branch: plainToInstance(BranchDto, branch),
       });
 
-      if (createBarberRequest.role !== RolesEnum.Owner) {
-        barberEntity.specializations = plainToInstance(
-          BarberSpecializationDto,
-          createBarberRequest.specialties.map(
-            (
-              specialty: CreateSpecialityRequest,
-            ): Partial<BarberSpecializationDto> => ({
-              yearsOfExperience: specialty.yearsOfExperience,
-              service: services.find((s) => s.id === specialty.serviceId),
-              priceOverride: specialty.priceOverride,
-            }),
-          ),
-        ).map(
-          BarberSpecializationMapper.toEntity,
-        ) as BarberSpecializationEntity[];
-
-        const validatedWorkingHours = [];
-        for (const workingHour of createBarberRequest.workingHours) {
-          const persistedWorkingHour =
-            await this.workingHoursService.findOrCreate(workingHour);
-          validatedWorkingHours.push(persistedWorkingHour);
-        }
-        barberEntity.workingHours = validatedWorkingHours;
-      }
-
       // Save barberEntity using EntityManager to stay within the transaction
       const barber = await manager.save(BarberEntity, barberEntity);
 
@@ -490,6 +367,9 @@ export class BarberService {
       await this.barberRepository.find({
         relations: ['workingHours', 'specializations', 'branch', 'user'],
       }),
+      {
+        excludeExtraneousValues: true,
+      },
     );
   }
 
@@ -532,13 +412,6 @@ export class BarberService {
   }
 
   async update(barberId: UUID, updateBarberRequest: UpdateBarberRequest) {
-    if (
-      updateBarberRequest.workingHours &&
-      updateBarberRequest.workingHours.length
-    ) {
-      await this.updateShift(barberId, updateBarberRequest);
-    }
-
     if (updateBarberRequest.name) {
       await this.barberRepository.manager.transaction(async (em) => {
         const barber = await em.findOne(BarberEntity, {
@@ -555,12 +428,161 @@ export class BarberService {
       });
     }
 
-    if (
-      updateBarberRequest.specialties &&
-      updateBarberRequest.specialties.length
-    ) {
-      await this.updateSpecialties(barberId, updateBarberRequest);
+    if (updateBarberRequest.available !== undefined) {
+      await this.barberRepository.manager.transaction(async (em) => {
+        const barber = await em.findOne(BarberEntity, {
+          where: { id: barberId },
+        });
+        if (!barber) {
+          throw new NotFoundException('Barber not found');
+        }
+        barber.available = updateBarberRequest.available;
+        return em.save(barber);
+      });
     }
+
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+    });
+
+    return plainToInstance(BarberDto, barber, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async findBarberWorkingHours(barberId: UUID) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+      relations: ['workingHours'],
+    });
+
+    if (!barber) {
+      throw new NotFoundException(
+        'Barber Not Found',
+        `Barber with id ${barberId} not found`,
+      );
+    }
+
+    return plainToInstance(WorkingHourDto, barber.workingHours, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async findBarberWorkingHourExclusions(barberId: UUID) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+    });
+
+    if (!barber) {
+      throw new NotFoundException(
+        'Barber Not Found',
+        `Barber with id ${barberId} not found`,
+      );
+    }
+
+    const exclusions = await this.exclusionRepository.find({
+      where: {
+        entityType: 'BarberEntity',
+        entityId: barberId,
+      },
+    });
+
+    return plainToInstance(WorkingHourExclusionDto, exclusions, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async updateBarberWorkingHours(
+    barberId: UUID,
+    updateBarberWorkingHoursRequest: UpdateBarberWorkingHoursRequest,
+  ) {
+    const { operation, workingHourIds } = updateBarberWorkingHoursRequest;
+
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+      relations: ['workingHours'],
+    });
+
+    if (!barber) {
+      throw new NotFoundException(
+        'Barber not found',
+        `Barber with id ${barberId} not found`,
+      );
+    }
+
+    const workingHours = (
+      await this.workingHourService.findBy({
+        id: In(workingHourIds),
+      })
+    ).map(WorkingHourMapper.toEntity) as WorkingHourEntity[];
+
+    const foundWorkingHourIds = new Set(workingHours.map((s) => s.id));
+    const missingIds = workingHourIds.filter(
+      (id) => !foundWorkingHourIds.has(id),
+    );
+
+    if (missingIds.length > 0) {
+      throw new NotFoundException(
+        'Some working hours not found',
+        `Working hours with IDs [${missingIds.join(', ')}] not found.`,
+      );
+    }
+
+    // Step 4: Perform attach or detach operation
+    switch (operation) {
+      case 'attach': {
+        const existingIds = new Set(barber.workingHours.map((s) => s.id));
+        const newWorkingHours = workingHours.filter(
+          (s) => !existingIds.has(s.id),
+        );
+
+        if (newWorkingHours.length === 0) {
+          return; // No-op: All working hours already attached
+        }
+
+        barber.workingHours = [...barber.workingHours, ...newWorkingHours];
+        break;
+      }
+
+      case 'detach': {
+        const detachIds = new Set(workingHourIds);
+        barber.workingHours = barber.workingHours.filter(
+          (s) => !detachIds.has(s.id),
+        );
+        break;
+      }
+
+      default:
+        throw new BadRequestException(`Invalid operation: ${operation}`);
+    }
+
+    // Step 5: Save updated barber
+    await this.branchRepository.save(barber);
+  }
+
+  async findServicesByBarberId(barberId: UUID) {
+    const barber = await this.barberRepository.findOne({
+      where: { id: barberId },
+      relations: ['specializations'],
+    });
+
+    if (!barber) {
+      throw new NotFoundException(
+        'Barber Not Found',
+        `Barber with id ${barberId} not found`,
+      );
+    }
+
+    if (!barber.specializations || barber.specializations.length === 0) {
+      throw new NotFoundException(
+        'Services Not Found',
+        `No services found for barber with id ${barberId}`,
+      );
+    }
+
+    return plainToInstance(BarberSpecializationDto, barber.specializations, {
+      excludeExtraneousValues: true,
+    });
   }
 
   private async groupTimeSlotsByDuration(
@@ -644,7 +666,6 @@ export class BarberService {
       this.timeSlotRepository
         .createQueryBuilder('ts')
         .leftJoin('ts.barber', 'barber')
-        .leftJoin('barber.workingHoursExclusions', 'exclusions')
         // Filter by barber
         .where('ts.barber_id = :barberId', { barberId })
         // Only future or current-day slots starting after now
@@ -657,6 +678,18 @@ export class BarberService {
           status: SlotAvailabilityEnum.Available,
         })
         .andWhere('ts.deletedAt IS NULL')
+
+        // 🔽 Add subquery to fetch exclusions only for this barber
+        .leftJoin(
+          WorkingHourExclusionEntity,
+          'exclusions',
+          'exclusions.entityId = :barberId AND exclusions.entityType = :entityType',
+          {
+            barberId,
+            entityType: 'BarberEntity',
+          },
+        )
+
         // Exclude any slot that intersects with an exclusion
         .andWhere(
           '(exclusions.id IS NULL OR NOT ' +
@@ -672,81 +705,11 @@ export class BarberService {
             ')',
           {},
         )
+
         // Sort by date and time
         .orderBy('ts.date', 'ASC')
         .addOrderBy('ts.startTime', 'ASC')
         .getMany()
-    );
-  }
-
-  private async updateSpecialties(
-    barberId: UUID,
-    updateBarberRequest: UpdateBarberRequest,
-  ) {
-    await this.barberRepository.manager.transaction(
-      async (transactionalEntityManager: EntityManager) => {
-        // Find the barber
-        const barber = await transactionalEntityManager.findOne(BarberEntity, {
-          where: { id: barberId },
-          relations: ['specializations'],
-        });
-
-        if (!barber) {
-          throw new NotFoundException('Barber not found');
-        }
-
-        // Get existing specialties
-        const existingSpecialties = barber.specializations || [];
-
-        // Get requested specialties from the request
-        const requestedSpecialties = updateBarberRequest.specialties || [];
-
-        // Find specialties to remove (ones that exist but are not in the request)
-        const specialtiesToRemove = existingSpecialties.filter(
-          (existing) =>
-            !requestedSpecialties.some(
-              (requested) => requested.serviceId === existing.service.id,
-            ),
-        );
-
-        // Remove specialties that are no longer needed
-        if (specialtiesToRemove.length > 0) {
-          await transactionalEntityManager.remove(specialtiesToRemove);
-        }
-
-        // Update existing specialties or create new ones
-        return await Promise.all(
-          requestedSpecialties.map(async (specialty) => {
-            const existingSpecialty = existingSpecialties.find(
-              (existing) => existing.service.id === specialty.serviceId,
-            );
-
-            if (existingSpecialty) {
-              // Update only years of experience and price override
-              existingSpecialty.yearsOfExperience = specialty.yearsOfExperience;
-              existingSpecialty.priceOverride = specialty.priceOverride;
-              return transactionalEntityManager.save(
-                BarberSpecializationEntity,
-                existingSpecialty,
-              );
-            } else {
-              // Create new specialty
-              const newSpecialty = new BarberSpecializationEntity();
-              newSpecialty.barber = barber;
-              newSpecialty.service =
-                await transactionalEntityManager.findOneOrFail(ServiceEntity, {
-                  where: { id: specialty.serviceId },
-                });
-              newSpecialty.yearsOfExperience = specialty.yearsOfExperience;
-              newSpecialty.priceOverride = specialty.priceOverride;
-              return transactionalEntityManager.save(
-                BarberSpecializationEntity,
-                newSpecialty,
-              );
-            }
-          }),
-        );
-      },
     );
   }
 }

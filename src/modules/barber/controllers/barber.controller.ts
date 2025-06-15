@@ -22,11 +22,15 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { BarberVacationRequest } from '../requests/barber-vacation.request';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 import { UpdateBarberRequest } from '@modules/barber/requests/update-barber.request';
 import { Public } from '@/decorators/public.decorator';
+import { DateRangeQuery } from '@common/requests/date-range.query';
+import { WorkingHourExclusionDto } from '@modules/working-hours/dtos/working-hour-exclusion.dto';
+import { BarberDto } from '@modules/barber/dtos/barber.dto';
+import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update-barber-working-hours.request';
+import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -36,9 +40,47 @@ export class BarberController {
   @Get('/vacation')
   async applyForVacation(
     @BarberId() barberId: UUID,
-    @Query() barberVacationRequest: BarberVacationRequest,
+    @Query() barberVacationRequest: DateRangeQuery,
   ) {
     return this.barberService.applyForVacation(barberId, barberVacationRequest);
+  }
+
+  @Get(':barberId/working-hours')
+  @ApiResponse({ status: HttpStatus.OK, type: [WorkingHourDto] })
+  @ApiBearerAuth()
+  async findBarberWorkingHours(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+  ): Promise<WorkingHourDto[]> {
+    return this.barberService.findBarberWorkingHours(barberId);
+  }
+
+  @Get(':barberId/working-hours/exclusions')
+  @ApiResponse({ status: HttpStatus.OK, type: [WorkingHourExclusionDto] })
+  @ApiBearerAuth()
+  async findBarberWorkingHourExclusions(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+  ): Promise<WorkingHourExclusionDto[]> {
+    return this.barberService.findBarberWorkingHourExclusions(barberId);
+  }
+
+  @Post(':barberId/working-hours/')
+  async updateBarberWorkingHours(
+    @Param('barberId') barberId: UUID,
+    @Body() updateBarberWorkingHoursRequest: UpdateBarberWorkingHoursRequest,
+  ) {
+    return this.barberService.updateBarberWorkingHours(
+      barberId,
+      updateBarberWorkingHoursRequest,
+    );
+  }
+
+  @Get(':barberId/services')
+  @ApiResponse({ status: HttpStatus.OK, type: [BarberDto] })
+  @ApiBearerAuth()
+  async findServicesByBarberId(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+  ): Promise<BarberSpecializationDto[]> {
+    return this.barberService.findServicesByBarberId(barberId);
   }
 
   @Post('/:barberId/schedule')

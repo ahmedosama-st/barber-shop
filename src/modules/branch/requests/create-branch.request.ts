@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -8,7 +7,6 @@ import {
   Matches,
   Max,
   Min,
-  ValidateNested,
 } from 'class-validator';
 import {
   LATITUDE_VALIDATOR,
@@ -16,9 +14,6 @@ import {
   MOBILE_NUMBER_COUNTRY_CODE_VALIDATOR,
   MOBILE_NUMBER_VALIDATOR,
 } from '@common/constants';
-import { Type } from 'class-transformer';
-import { CreateServiceRequest } from '@modules/service/requests/create-service.request';
-import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBranchRequest {
@@ -105,38 +100,4 @@ export class CreateBranchRequest {
     description: 'Building number at which the shop resides',
   })
   postalCode: string;
-
-  @IsNotEmpty()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateServiceRequest)
-  @ApiProperty({
-    type: Array<CreateServiceRequest>,
-    description: 'List of services the shop provides',
-    example: [
-      {
-        name: 'Hair cut and styling',
-        price: 50,
-        averageDuration: 20,
-      },
-    ],
-  })
-  services: CreateServiceRequest[];
-
-  @IsNotEmpty()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateWorkingHourRequest)
-  @ApiProperty({
-    type: Array<CreateWorkingHourRequest>,
-    description: 'List of working hours for the shop',
-    example: [
-      {
-        day: 'Monday',
-        startTime: '08:00',
-        endTime: '17:00',
-      },
-    ],
-  })
-  workingHours: CreateWorkingHourRequest[];
 }
