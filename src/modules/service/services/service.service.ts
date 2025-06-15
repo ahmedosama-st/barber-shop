@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { CreateServiceRequest } from '@modules/service/requests/create-service.request';
-import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindManyOptions, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { CreateServiceRequest } from '@modules/service/requests/create-service.request';
+import { UUID } from '@common/types/uuid.type';
+import { ServiceMapper } from '@modules/service/mappers/service.mapper';
+import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { plainToInstance } from 'class-transformer';
+import { UpdateServiceRequest } from '@modules/service/requests/update-service.request';
 
 @Injectable()
 export class ServiceService {
@@ -12,26 +15,88 @@ export class ServiceService {
     @InjectRepository(ServiceEntity)
     private readonly serviceRepository: Repository<ServiceEntity>,
   ) {}
-  async findOrCreate(
+
+  async create(
     createServiceRequest: CreateServiceRequest,
   ): Promise<ServiceDto> {
-    const entity = await this.serviceRepository.findOneBy({
-      name: createServiceRequest.name,
-    });
-
-    if (entity) {
-      return plainToInstance(ServiceDto, entity);
+    if (
+      await this.serviceRepository.exists({
+        where: { name: createServiceRequest.name },
+      })
+    ) {
+      throw new NotFoundException(
+        `Service with name '${createServiceRequest.name}' already exists`,
+      );
     }
 
-    return plainToInstance(
-      ServiceDto,
-      await this.serviceRepository.save(createServiceRequest),
-    );
+    const entity = ServiceMapper.toEntity(createServiceRequest as ServiceDto);
+
+    const serviceEntity = await this.serviceRepository.save(entity);
+
+    return plainToInstance(ServiceDto, serviceEntity);
   }
 
-  async findBy(options: FindManyOptions): Promise<ServiceDto[]> {
-    const entities = await this.serviceRepository.find(options);
+  async update(serviceId: UUID, updateServiceRequest: UpdateServiceRequest) {
+    const serviceEntity = await this.serviceRepository.findOne({
+      where: { id: serviceId },
+    });
 
-    return entities.map((entity) => plainToInstance(ServiceDto, entity));
+    if (!serviceEntity) {
+      throw new NotFoundException('Service not found');
+    }
+
+    const updatedEntity = ServiceMapper.toEntity({
+      ...plainToInstance(ServiceDto, serviceEntity),
+      ...updateServiceRequest,
+    });
+
+    const updatedService = await this.serviceRepository.save(updatedEntity);
+
+    return plainToInstance(ServiceDto, updatedService);
+  }
+
+  async delete(serviceId: UUID) {
+    const serviceEntity = await this.serviceRepository.findOne({
+      where: { id: serviceId },
+    });
+
+    if (!serviceEntity) {
+      throw new NotFoundException('Service not found');
+    }
+
+    await this.serviceRepository.remove(serviceEntity);
+    return;
+  }
+
+  async findById(serviceId: UUID) {
+    const serviceEntity = await this.serviceRepository.findOne({
+      where: { id: serviceId },
+    });
+    if (!serviceEntity) {
+      throw new NotFoundException('Service not found');
+    }
+    return plainToInstance(ServiceDto, serviceEntity);
+  }
+
+  async findAll() {
+    const services = await this.serviceRepository.find();
+    if (!services || services.length === 0) {
+      throw new NotFoundException('No services found');
+    }
+    return plainToInstance(ServiceDto, services, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async findBy(filters: object): Promise<ServiceDto[]> {
+    const services = await this.serviceRepository.find({
+      where: filters,
+    });
+    if (!services || services.length === 0) {
+      throw new NotFoundException('No services found with the given criteria');
+    }
+    return plainToInstance(ServiceDto, services, {
+      excludeExtraneousValues: true,
+    });
   }
 }

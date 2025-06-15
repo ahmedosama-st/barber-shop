@@ -7,6 +7,7 @@ import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { Expose, Transform, Type } from 'class-transformer';
 import { Collection } from '@common/helpers/collection';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
+import { UserDto } from '@modules/user/dto/user.dto';
 
 export class BranchDto {
   @ApiProperty({
@@ -19,12 +20,19 @@ export class BranchDto {
 
   @ApiProperty({ description: 'Latitude of the branch', example: '30.0444' })
   @Expose()
+  @Transform(({ value }) => parseFloat(value))
   latitude: string;
+
+  @ApiProperty({ description: 'Rating of the branch', example: 4.8 })
+  @Expose()
+  @Transform(({ value }) => parseFloat(value))
+  rating: number;
 
   @Expose()
   qrcode: string;
 
   @ApiProperty({ description: 'Longitude of the branch', example: '31.2357' })
+  @Transform(({ value }) => parseFloat(value))
   @Expose()
   longitude: string;
 
@@ -38,6 +46,10 @@ export class BranchDto {
   })
   @Expose()
   phoneNumber: string;
+
+  @Expose()
+  @Type(() => UserDto)
+  user: UserDto;
 
   @ApiProperty({
     description: 'Thumbnail URL of the branch',
@@ -76,9 +88,7 @@ export class BranchDto {
     type: ShopDto,
   })
   @Expose()
-  @Transform(({ value }) =>
-    value ? Collection.from(value).without(['branches']).fold() : value,
-  )
+  @Type(() => ShopDto)
   shop: Omit<ShopDto, 'branches'>;
 
   @ApiProperty({

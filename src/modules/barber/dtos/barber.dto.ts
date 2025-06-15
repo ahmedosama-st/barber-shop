@@ -1,4 +1,4 @@
-import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { Expose, Transform, Type } from 'class-transformer';
 import { UUID } from '@common/types/uuid.type';
 import { UserDto } from '@modules/user/dto/user.dto';
@@ -6,8 +6,8 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
-import { BarberWorkingHoursExclusionsDto } from '@modules/barber/dtos/barber-working-hours-exclusions.dto';
 import { Collection } from '@common/helpers/collection';
+import { WorkingHourExclusionDto } from '@modules/working-hours/dtos/working-hour-exclusion.dto';
 
 export class BarberDto {
   @Expose()
@@ -93,10 +93,10 @@ export class BarberDto {
   workingHours: WorkingHourDto[];
 
   @Expose()
-  @Type(() => OmitType(BarberWorkingHoursExclusionsDto, ['barberID']))
+  @Type(() => WorkingHourExclusionDto)
   @ApiProperty({
     description: 'Exclusions in the working hours of the barber',
-    type: [OmitType(BarberWorkingHoursExclusionsDto, ['barberID'])],
+    type: [WorkingHourExclusionDto],
   })
-  workingHoursExclusions: Omit<BarberWorkingHoursExclusionsDto, 'barberID'>[];
+  workingHoursExclusions: WorkingHourExclusionDto[];
 }

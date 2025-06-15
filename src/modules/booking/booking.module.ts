@@ -25,6 +25,7 @@ import { PointsTransactionsEntity } from '@modules/points/entities/points-transa
 import { PointsSettingsEntity } from '@modules/points/entities/points-settings.entity';
 import { ClaimsEntity } from '@modules/points/entities/claims.entity';
 import { BookingProcessor } from '@modules/booking/processors/booking.processor';
+import { WorkingHoursModule } from '@modules/working-hours/working-hours.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { BookingProcessor } from '@modules/booking/processors/booking.processor'
     BullModule.registerQueue({ name: QUEUES.bookings }),
     BullModule.registerQueue({ name: QUEUES.barbers }),
     PointsModule,
+    WorkingHoursModule,
   ],
   providers: [
     BookingService,

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { HandleSuccessfulPaymentRequest } from '@modules/payment/requests/handle-successful-payment.request';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuditEntity } from '@modules/payment/entities/audit.entity';
@@ -41,7 +41,7 @@ export class PaymentService {
     });
 
     if (audit) {
-      throw new BadRequestException(
+      throw new ConflictException(
         'Audit already exists, please try again later',
       );
     }

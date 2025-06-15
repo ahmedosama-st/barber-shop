@@ -1,9 +1,10 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { BeforeInsert, Column, Entity, ManyToMany } from 'typeorm';
+import { BeforeInsert, Column, Entity, ManyToMany, Unique } from 'typeorm';
 import { DaysEnum } from '@common/enums/days.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 
+@Unique(['day', 'startTime', 'endTime'])
 @Entity({ name: 'working_hours' })
 export class WorkingHourEntity extends AbstractEntity {
   @Column({ type: 'enum', enum: DaysEnum })

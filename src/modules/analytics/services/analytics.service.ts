@@ -70,7 +70,11 @@ export class AnalyticsService {
 
   barberAnalytics(barberId: UUID, getBarberAnalyticsRequest: DateRangeQuery) {
     const { from, to } = getBarberAnalyticsRequest;
-    return this.getBarberPerformance(barberId, from, to);
+    return this.getBarberPerformance(
+      barberId,
+      from.toDateString(),
+      to.toDateString(),
+    );
   }
 
   private async getCustomerMetrics(from: string, to: string) {
