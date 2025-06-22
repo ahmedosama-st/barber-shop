@@ -34,6 +34,14 @@ export class UserDto {
   })
   @Expose()
   countryCode: string;
+  
+  @ApiProperty({
+    description: 'Share Code',
+    example: 'shareCode',
+  })
+
+   @Expose()
+   shareCode:string
 
   @ApiProperty({
     description: 'Points accumulated by the user',

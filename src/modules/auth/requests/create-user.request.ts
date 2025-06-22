@@ -16,7 +16,8 @@ export class CreateUserRequest {
     example: 'johnDoe@gmail.com',
   })
   @IsEmail()
-  email: string;
+  @IsOptional()
+  email?: string;
 
   @ApiProperty({
     description: 'User password',
@@ -24,7 +25,8 @@ export class CreateUserRequest {
   })
   @IsNotEmpty()
   @MinLength(6)
-  password: string;
+  @IsOptional()
+  password?: string;
 
   @ApiProperty({
     description: 'Phone Number without country code',
@@ -58,4 +60,9 @@ export class CreateUserRequest {
   @IsOptional()
   @Matches(FCM_TOKEN_VALIDATOR.pattern, FCM_TOKEN_VALIDATOR.options)
   deviceToken?: string;
+
+
+  @ApiPropertyOptional({ description: 'Share code' })
+  @IsOptional()
+  shareCode?:string;
 }

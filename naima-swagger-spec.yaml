@@ -1244,6 +1244,9 @@ components:
         deviceToken:
           type: string
           description: User device token
+        shareCode:
+          type: string
+          description: Share code
       required:
         - email
         - password
@@ -1402,6 +1405,10 @@ components:
           type: string
           description: The country code of the user’s phone number
           example: US
+        shareCode:
+          type: string
+          description: Share Code
+          example: shareCode
         points:
           type: number
           description: Points accumulated by the user
@@ -1415,6 +1422,7 @@ components:
         - phoneNumber
         - username
         - countryCode
+        - shareCode
         - points
         - pictureUrl
     BarberSpecializationDto:

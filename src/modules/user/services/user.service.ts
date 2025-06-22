@@ -55,12 +55,16 @@ export class UserService {
     pictureUrl: string | null,
     role?: RolesEnum,
   ): Promise<UserDto> {
-    const hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
+    let hashedPassword;
+    if(createUserRequest.password){
+      hashedPassword  = await bcrypt.hash(createUserRequest.password, 10);
+    }
 
+console.log(createUserRequest,'test')
     const entity = UserMapper.toEntity({
       ...createUserRequest,
       pictureUrl,
-      password: hashedPassword,
+      password: hashedPassword || null,
       isActive: false,
       role: role || RolesEnum.Customer,
     });
