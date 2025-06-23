@@ -13,6 +13,7 @@ import { Public } from '@/decorators/public.decorator';
 import { AuthService } from '@modules/auth/services/auth.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
+import { PhoneLoginRequest } from '@modules/auth/requests/phone-login.request';
 import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { OtpDto } from '@modules/auth/dto/otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
@@ -52,6 +53,13 @@ export class AuthController {
     await this.authService.storeRefreshToken(user.id, tokens.refreshToken);
 
     return tokens;
+  }
+
+  @Post('/phone-login')
+  @ApiBody({ type: PhoneLoginRequest, description: 'Phone login to receive OTP' })
+  @Public()
+  async phoneLogin(@Body() phoneLoginRequest: PhoneLoginRequest) {
+    return await this.authService.phoneLogin(phoneLoginRequest);
   }
 
   @Post('/verify-otp')

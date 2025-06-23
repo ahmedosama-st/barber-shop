@@ -31,6 +31,21 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/auth/phone-login:
+    post:
+      operationId: AuthController_phoneLogin
+      parameters: []
+      requestBody:
+        required: true
+        description: Phone login to receive OTP
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneLoginRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
   /api/auth/verify-otp:
     post:
       operationId: AuthController_verifyOtp
@@ -1273,6 +1288,23 @@ components:
       required:
         - identifier
         - password
+    PhoneLoginRequest:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+        deviceToken:
+          type: string
+          description: User device token
+      required:
+        - phoneNumber
+        - countryCode
     OtpDto:
       type: object
       properties:

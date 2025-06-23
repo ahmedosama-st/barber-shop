@@ -20,6 +20,7 @@ import { MinIoService } from '@common/minio.service';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
+import { PhoneLoginRequest } from '@modules/auth/requests/phone-login.request';
 import { Collection } from '@common/helpers/collection';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { BarberService } from '@modules/barber/services/barber.service';
@@ -111,6 +112,43 @@ export class AuthService {
     }
 
     return { user, tokens: await this.generateTokens(user) };
+  }
+
+  async phoneLogin(phoneLoginRequest: PhoneLoginRequest) {
+    const { phoneNumber, countryCode, deviceToken } = phoneLoginRequest;
+    const phoneNumberWithCountryCode = `${countryCode}${phoneNumber}`;
+
+    const user = await this.findUserByIdentifier(phoneNumber);
+    
+    if (!user) {
+      this.logger.warn(
+        `User does not exist with phone number ${phoneNumberWithCountryCode}`,
+      );
+      throw new ConflictException(
+        'User with this phone number does not exist',
+      );
+    }
+    if (deviceToken && this.hasDeviceTokenChanged(user, { deviceToken } as any)) {
+      this.logger.log(
+        `Device token changed for phone login ${JSON.stringify(phoneLoginRequest)}`,
+      );
+      await this.userService.addDeviceToken(user.id, deviceToken);
+    }
+
+    const otpResult = await this.twilioService.sendOtp(phoneNumberWithCountryCode);
+
+    if (!otpResult.success) {
+      this.logger.error(
+        `Failed to send OTP to ${phoneNumberWithCountryCode}: ${otpResult.message}`,
+      );
+      throw new ConflictException('Failed to send OTP. Please try again.');
+    }
+
+    this.logger.log(`OTP sent successfully to ${phoneNumberWithCountryCode}`);
+
+    return {
+      message: `OTP has been sent to ${phoneNumberWithCountryCode}`,
+    };
   }
 
   async verifyOtp(otpDto: OtpDto): Promise<{ message: string; token: string }> {

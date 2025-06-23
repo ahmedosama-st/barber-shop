@@ -16,7 +16,8 @@ export class UserLoginRequest {
     description: 'User password',
     example: 'secret',
   })
-  @IsNotEmpty()
+  
+  @IsOptional()
   @MinLength(6)
   password: string;
 
