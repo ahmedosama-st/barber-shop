@@ -1275,9 +1275,9 @@ components:
         deviceToken:
           type: string
           description: User device token
-        shareCode:
+        referralCode:
           type: string
-          description: Share code
+          description: Referral code
       required:
         - email
         - password
@@ -1453,10 +1453,10 @@ components:
           type: string
           description: The country code of the user’s phone number
           example: US
-        shareCode:
+        referralCode:
           type: string
-          description: Share Code
-          example: shareCode
+          description: Referral Code
+          example: sure-A1B2C3
         points:
           type: number
           description: Points accumulated by the user
@@ -1470,7 +1470,7 @@ components:
         - phoneNumber
         - username
         - countryCode
-        - shareCode
+        - referralCode
         - points
         - pictureUrl
     BarberSpecializationDto:
@@ -1787,9 +1787,65 @@ components:
         - barbers
         - isOpen
         - isFavorite
-    SettingsDto:
+    BonusPercentageDto:
       type: object
       properties: {}
+    SettingsDto:
+      type: object
+      properties:
+        slotDuration:
+          type: number
+          description: Slot duration in minutes
+          minimum: 1
+          maximum: 60
+          example: 30
+        slotTolerance:
+          type: number
+          description: Tolerance in minutes for booking slots
+          minimum: 0
+          maximum: 30
+          example: 15
+        radiusThresholdInKM:
+          type: number
+          description: Radius threshold in kilometers for location-based services
+          minimum: 0
+          example: 5
+        bookingCancellationPointsDeduction:
+          type: number
+          description: Points deducted for booking cancellation
+          minimum: 0
+          example: 10
+        bookingDaysPenaltyThreshold:
+          type: number
+          description: Penalty threshold in days for booking-related penalties
+          minimum: 0
+          example: 7
+        customerBonusPercentage:
+          type: number
+          description: Customer bonus percentage (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.05
+        barberBonusPercentage:
+          description: Barber bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        managerBonusPercentage:
+          description: Manager bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        pointsToMoneyConversionRate:
+          type: number
+          description: Points to money conversion rate (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.01
+        referralBonusPercentage:
+          type: number
+          description: Percentage of points awarded when someone uses your referral code
+          minimum: 0
+          maximum: 1
+          example: 0.1
     UpdateBranchServicesRequest:
       type: object
       properties:

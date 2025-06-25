@@ -60,13 +60,17 @@ export class UserService {
       hashedPassword  = await bcrypt.hash(createUserRequest.password, 10);
     }
 
-console.log(createUserRequest,'test')
+    // Generate unique referral code
+    const referralCode = await this.generateUniqueReferralCode();
+
+    console.log(createUserRequest,'test')
     const entity = UserMapper.toEntity({
       ...createUserRequest,
       pictureUrl,
       password: hashedPassword || null,
       isActive: false,
       role: role || RolesEnum.Customer,
+      referralCode: referralCode,
     });
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);
@@ -224,5 +228,27 @@ console.log(createUserRequest,'test')
     }
 
     return user;
+  }
+
+  private async generateUniqueReferralCode(): Promise<string> {
+    let referralCode: string;
+    let isUnique = false;
+
+    while (!isUnique) {
+      // Generate random 6-character alphanumeric string
+      const randomString = Math.random().toString(36).substring(2, 8).toUpperCase();
+      referralCode = `sure-${randomString}`;
+
+      // Check if this code already exists
+      const existingUser = await this.userRepository.findOne({
+        where: { referralCode: referralCode },
+      });
+
+      if (!existingUser) {
+        isUnique = true;
+      }
+    }
+
+    return referralCode;
   }
 }

@@ -62,7 +62,7 @@ export class CreateUserRequest {
   deviceToken?: string;
 
 
-  @ApiPropertyOptional({ description: 'Share code' })
+  @ApiPropertyOptional({ description: 'Referral code' })
   @IsOptional()
-  shareCode?:string;
+  referralCode?:string;
 }

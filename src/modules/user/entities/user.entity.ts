@@ -52,8 +52,8 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
 
-  @Column({name: 'shareCode', nullable:true})
-  shareCode: string;
+  @Column({name: 'referralCode', nullable:true})
+  referralCode: string;
   
   @ManyToMany(() => BranchEntity, (branch) => branch.users)
   @JoinTable({

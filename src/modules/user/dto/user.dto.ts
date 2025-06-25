@@ -36,12 +36,12 @@ export class UserDto {
   countryCode: string;
   
   @ApiProperty({
-    description: 'Share Code',
-    example: 'shareCode',
+    description: 'Referral Code',
+    example: 'sure-A1B2C3',
   })
 
    @Expose()
-   shareCode:string
+   referralCode:string
 
   @ApiProperty({
     description: 'Points accumulated by the user',
