@@ -96,7 +96,7 @@ export class CreateBranchRequest {
   @Length(4, 6)
   @ApiProperty({
     example: '12345',
-    type: String,
+    type: Number,
     description: 'Building number at which the shop resides',
   })
   postalCode: string;

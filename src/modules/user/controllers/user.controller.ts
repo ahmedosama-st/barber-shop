@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Body
 } from '@nestjs/common';
 import { UserService } from '@modules/user/services/user.service';
 import { UUID } from '@common/types/uuid.type';
@@ -16,6 +17,9 @@ import {
 } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserDto } from '@modules/user/dto/user.dto';
+import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
+import { RolesEnum } from '@common/enums/roles.enum';
+import { Roles } from '@/decorators/roles.decorator';
 
 @Controller('users')
 export class UserController {
@@ -61,5 +65,16 @@ export class UserController {
   @ApiBearerAuth()
   async me(@UserId() userId: UUID) {
     return this.userService.findById(userId);
+  }
+
+  @Post('admin')
+  @Roles(RolesEnum.Admin) // Only existing admins can create new admins
+  @ApiBearerAuth()
+  async createAdmin(@Body() createUserRequest: CreateUserRequest) {
+    return this.userService.create(
+      createUserRequest,
+      null, // no picture
+      RolesEnum.Admin // specify admin role
+    );
   }
 }

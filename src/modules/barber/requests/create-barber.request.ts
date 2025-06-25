@@ -15,6 +15,10 @@ import { RolesEnum } from '@common/enums/roles.enum';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBarberRequest {
+   @ApiProperty({
+    description: 'User name',
+    example: 'John Doe',
+  })
   @IsNotEmpty()
   @IsString()
   name: string;
@@ -54,15 +58,27 @@ export class CreateBarberRequest {
   @MaxLength(5)
   countryCode: string;
 
+  @ApiProperty({
+    description: 'Years of experience',
+    example: 10,
+  })
   @IsNotEmpty()
   @IsNumber()
   @IsPositive()
   yearsOfExperience: number;
 
+  @ApiProperty({
+    description: 'Branch id',
+    example: '123e4567-e89b-12d3-a456-426655440000',
+  })
   @IsUUID(4)
   @IsNotEmpty()
   branchId: UUID;
 
+  @ApiProperty({
+    description: 'Role',
+    example: RolesEnum.Barber,
+  })
   @IsNotEmpty()
   @IsEnum(RolesEnum)
   role: RolesEnum;

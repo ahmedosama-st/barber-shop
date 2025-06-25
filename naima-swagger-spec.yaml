@@ -186,6 +186,22 @@ paths:
       security:
         - bearer: []
       tags: *a2
+  /api/users/admin:
+    post:
+      operationId: UserController_createAdmin
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a2
   /api/settings:
     get:
       operationId: SettingsController_getSettings
@@ -1834,7 +1850,7 @@ components:
           example: "18"
           description: Building number at which the shop resides
         postalCode:
-          type: string
+          type: number
           example: "12345"
           description: Building number at which the shop resides
       required:
@@ -1907,6 +1923,10 @@ components:
     CreateBarberRequest:
       type: object
       properties:
+        name:
+          type: string
+          description: User name
+          example: John Doe
         email:
           type: string
           description: User email
@@ -1923,11 +1943,27 @@ components:
           type: string
           description: Country code
           example: "+966"
+        yearsOfExperience:
+          type: number
+          description: Years of experience
+          example: 10
+        branchId:
+          type: string
+          description: Branch id
+          example: 123e4567-e89b-12d3-a456-426655440000
+        role:
+          type: string
+          description: Role
+          example: Barber
       required:
+        - name
         - email
         - password
         - phoneNumber
         - countryCode
+        - yearsOfExperience
+        - branchId
+        - role
     UpdateBarberRequest:
       type: object
       properties:
@@ -2017,24 +2053,16 @@ components:
         description:
           type: string
           example: Description
-        countryCode:
+        category:
+          type: string
           example: Shop Category
-          description: Country code
-          examples:
-            - "+966"
-            - "+1"
-            - "+20"
-            - "+44"
-          type: array
-          items:
-            type: string
         rate:
           type: number
           example: "3.9"
       required:
         - name
         - description
-        - countryCode
+        - category
         - rate
     ShopDto:
       type: object
@@ -2097,23 +2125,15 @@ components:
         description:
           type: string
           example: Description
-        countryCode:
+        category:
+          type: string
           example: Shop Category
-          description: Country code
-          examples:
-            - "+966"
-            - "+1"
-            - "+20"
-            - "+44"
-          type: array
-          items:
-            type: string
         rate:
           type: string
           example: "3.9"
       required:
         - description
-        - countryCode
+        - category
         - rate
     CreateServiceRequest:
       type: object

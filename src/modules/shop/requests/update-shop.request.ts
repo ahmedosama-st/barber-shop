@@ -10,12 +10,6 @@ export class UpdateShopRequest {
   description: string;
 
   @ApiProperty({
-    description: 'Country code',
-    examples: ['+966', '+1', '+20', '+44'],
-    type: Array<string>,
-    name: 'countryCode',
-  })
-  @ApiProperty({
     example: 'Shop Category',
     type: String,
     name: 'category',
