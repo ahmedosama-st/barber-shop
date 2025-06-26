@@ -9,6 +9,7 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class AnalyticsService {
@@ -72,8 +73,8 @@ export class AnalyticsService {
     const { from, to } = getBarberAnalyticsRequest;
     return this.getBarberPerformance(
       barberId,
-      from.toDateString(),
-      to.toDateString(),
+      dayjs(from).toDate().toDateString(),
+      dayjs(to).toDate().toDateString(),
     );
   }
 

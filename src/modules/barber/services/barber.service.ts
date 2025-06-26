@@ -59,6 +59,7 @@ import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.m
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 
 @Injectable()
 export class BarberService {
@@ -170,7 +171,7 @@ export class BarberService {
 
   async applyForVacation(
     barberId: UUID,
-    { from, to }: DateRangeQuery,
+    { from, to }: BarberVacationRequest,
   ): Promise<{ message: string }> {
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
