@@ -22,6 +22,7 @@ export class UserMapper {
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
     entity.pictureUrl = dto.pictureUrl;
     entity.referralCode = dto.referralCode;
+    entity.referredBy = dto.referredBy as UserEntity;
     if (dto.role !== RolesEnum.Admin) {
       entity.points = this.getDefaultPoints(userId);
       entity.deviceTokens = [];

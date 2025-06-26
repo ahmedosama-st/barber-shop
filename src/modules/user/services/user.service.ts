@@ -63,7 +63,20 @@ export class UserService {
     // Generate unique referral code
     const referralCode = await this.generateUniqueReferralCode();
 
-    console.log(createUserRequest,'test')
+    // Handle referral code if provided
+    let referredBy = null;
+    if (createUserRequest.referralCode) {
+
+      referredBy = await this.userRepository.findOne({
+        where: { referralCode: createUserRequest.referralCode },
+      });
+      console.log(createUserRequest.referralCode)
+      console.log(referredBy)
+      if (!referredBy) {
+        throw new BadRequestException('Invalid referral code');
+      }
+    }
+
     const entity = UserMapper.toEntity({
       ...createUserRequest,
       pictureUrl,
@@ -71,6 +84,7 @@ export class UserService {
       isActive: false,
       role: role || RolesEnum.Customer,
       referralCode: referralCode,
+      referredBy: referredBy,
     });
     const createdEntity = await this.userRepository.save(entity);
     await this.pointsRepository.save(entity.points);

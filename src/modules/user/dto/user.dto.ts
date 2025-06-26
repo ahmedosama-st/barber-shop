@@ -34,14 +34,23 @@ export class UserDto {
   })
   @Expose()
   countryCode: string;
-  
+
   @ApiProperty({
     description: 'Referral Code',
     example: 'sure-A1B2C3',
   })
+  
+  @Expose()
+  referralCode: string;
 
-   @Expose()
-   referralCode:string
+  @ApiProperty({
+    description: 'User who referred this user',
+    type: () => UserDto,
+    required: false,
+  })
+  @Expose({ groups: ['internal'] })
+  @Type(() => UserDto)
+  referredBy?: UserDto;
 
   @ApiProperty({
     description: 'Points accumulated by the user',

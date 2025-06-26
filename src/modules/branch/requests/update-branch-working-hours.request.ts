@@ -11,6 +11,11 @@ import {
 } from 'class-validator';
 
 export class UpdateBranchWorkingHoursRequest {
+  @ApiProperty({
+    description: 'Operation to perform on working hours',
+    enum: ['attach', 'detach'],
+    example: 'attach'
+  })
   @IsIn(['attach', 'detach'])
   @IsString()
   @IsNotEmpty()

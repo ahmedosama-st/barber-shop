@@ -421,7 +421,7 @@ export class BookingService {
       where: {
         id: bookingId,
       },
-      relations: ['user', 'barber', 'branch'],
+      relations: ['user', 'user.referredBy', 'barber', 'branch'],
     });
 
     if (!booking) {

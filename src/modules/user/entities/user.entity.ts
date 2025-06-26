@@ -1,8 +1,10 @@
 import {
   Column,
   Entity,
+  JoinColumn,
   JoinTable,
   ManyToMany,
+  ManyToOne,
   OneToMany,
   OneToOne,
 } from 'typeorm';
@@ -54,6 +56,13 @@ export class UserEntity extends AbstractEntity {
 
   @Column({name: 'referralCode', nullable:true})
   referralCode: string;
+
+  @ManyToOne(() => UserEntity, { nullable: true })
+  @JoinColumn({ name: 'referred_by_id' })
+  referredBy: UserEntity;
+
+  @OneToMany(() => UserEntity, (user) => user.referredBy)
+  referrals: UserEntity[];
   
   @ManyToMany(() => BranchEntity, (branch) => branch.users)
   @JoinTable({

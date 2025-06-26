@@ -11,6 +11,10 @@ import { HandleFailedPaymentRequest } from '@modules/payment/requests/handle-fai
 import { FailedPaymentMapper } from '@modules/payment/mappers/failed-payment.mapper';
 import { UUID } from '@common/types/uuid.type';
 import { FailedPaymentEntity } from '@modules/payment/entities/failed-payment.entity';
+import { PointsService } from '@modules/points/services/points.service';
+import { SettingsService } from '@modules/settings/services/settings.service';
+import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
+import { BookingDto } from '@modules/booking/dtos/booking.dto';
 
 @Injectable()
 export class PaymentService {
@@ -20,6 +24,8 @@ export class PaymentService {
     @InjectRepository(FailedPaymentEntity)
     private readonly failedPaymentRepository: Repository<FailedPaymentEntity>,
     private readonly bookingService: BookingService,
+    private readonly pointsService: PointsService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async handleSuccess(
@@ -57,6 +63,9 @@ export class PaymentService {
     console.log('=>(payment.service.ts:48) auditEntity', auditEntity);
 
     await this.auditRepository.save(auditEntity);
+
+    // Check if this is the user's first purchase and award referral bonus
+    await this.handleReferralBonus(booking);
   }
 
   async getAudits() {
@@ -110,5 +119,43 @@ export class PaymentService {
     });
 
     await this.failedPaymentRepository.save(payment);
+  }
+
+  private async handleReferralBonus(booking: BookingDto) {
+    // Check if this is the user's first completed purchase
+    const previousAudits = await this.auditRepository.count({
+      where: { customer: { id: booking.user.id } },
+    });
+
+    // If this is not the first purchase, no referral bonus
+    if (previousAudits > 1) {
+      return;
+    }
+
+    // Check if user was referred by someone
+    if (!booking.user.referredBy) {
+      return;
+    }
+
+    // Get referral bonus settings
+    const referralBonusPercentage = await this.settingsService.getSettingsByKey('referralBonusPercentage');
+    const pointsToMoneyConversionRate = await this.settingsService.getSettingsByKey('pointsToMoneyConversionRate');
+
+    if (!referralBonusPercentage || !pointsToMoneyConversionRate) {
+      return;
+    }
+
+    // Calculate bonus points
+    const bonusAmount = booking.totalAmount * referralBonusPercentage;
+    const bonusPoints = bonusAmount / pointsToMoneyConversionRate;
+
+    // Award bonus points to the referring user
+    await this.pointsService.createUserBonusPoints(
+      booking.id,
+      bonusPoints,
+      booking.user.referredBy.id,
+      1, // 100% of calculated bonus
+      PointsTransactionEnum.ReferralBonus,
+    );
   }
 }

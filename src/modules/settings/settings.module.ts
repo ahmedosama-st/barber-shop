@@ -8,5 +8,6 @@ import { SettingsService } from '@modules/settings/services/settings.service';
   imports: [TypeOrmModule.forFeature([SettingsEntity])],
   controllers: [SettingsController],
   providers: [SettingsService],
+  exports: [SettingsService],
 })
 export class SettingsModule {}

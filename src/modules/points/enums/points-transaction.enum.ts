@@ -3,4 +3,5 @@ export enum PointsTransactionEnum {
   Redeemed = 'Redeemed',
   Withdrawn = 'Withdrawn',
   Deducted = 'Deducted',
+  ReferralBonus = 'ReferralBonus',
 }
