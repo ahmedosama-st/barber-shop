@@ -211,6 +211,12 @@ export class BarberProcessor extends WorkerHost {
 
     for (const barber of barbers) {
       const workingHours = barber.workingHours;
+      barber.workingHoursExclusions = await this.exclusionRepository.find({
+        where: {
+          entityType: 'BarberEntity',
+          entityId: barber.id,
+        },
+      });
       const futureDates = this.getNextNDays(days, from);
       const newTimeSlots: TimeSlotEntity[] = [];
 
