@@ -119,26 +119,23 @@ export class AuthService {
     const phoneNumberWithCountryCode = `${countryCode}${phoneNumber}`;
 
     const user = await this.findUserByIdentifier(phoneNumber);
-
+    
     if (!user) {
       this.logger.warn(
         `User does not exist with phone number ${phoneNumberWithCountryCode}`,
       );
-      throw new ConflictException('User with this phone number does not exist');
+      throw new ConflictException(
+        'User with this phone number does not exist',
+      );
     }
-    if (
-      deviceToken &&
-      this.hasDeviceTokenChanged(user, { deviceToken } as any)
-    ) {
+    if (deviceToken && this.hasDeviceTokenChanged(user, { deviceToken } as any)) {
       this.logger.log(
         `Device token changed for phone login ${JSON.stringify(phoneLoginRequest)}`,
       );
       await this.userService.addDeviceToken(user.id, deviceToken);
     }
 
-    const otpResult = await this.twilioService.sendOtp(
-      phoneNumberWithCountryCode,
-    );
+    const otpResult = await this.twilioService.sendOtp(phoneNumberWithCountryCode);
 
     if (!otpResult.success) {
       this.logger.error(

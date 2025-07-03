@@ -13,7 +13,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'ID of the booking being reviewed',
     format: 'uuid',
-    example: '8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1',
+    example: '8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1'
   })
   @IsUUID(4)
   @IsNotEmpty()
@@ -23,7 +23,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'ID of the barber being reviewed',
     format: 'uuid',
-    example: 'b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7',
+    example: 'b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7'
   })
   @IsUUID(4)
   @IsNotEmpty()
@@ -33,7 +33,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'ID of the branch being reviewed',
     format: 'uuid',
-    example: 'c3d4e5f6-g7h8-9i0j-k1l2-m3n4o5p6q7r8',
+    example: 'c3d4e5f6-g7h8-9i0j-k1l2-m3n4o5p6q7r8'
   })
   @IsUUID(4)
   @IsNotEmpty()
@@ -43,7 +43,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'Rating for the barber (1-5 scale)',
     type: 'number',
-    example: 4.5,
+    example: 4.5
   })
   @IsDecimal()
   @IsNotEmpty()
@@ -53,7 +53,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'Comment about the barber service',
     maxLength: 500,
-    example: 'Great haircut, very professional and friendly service!',
+    example: 'Great haircut, very professional and friendly service!'
   })
   @IsString()
   @IsNotEmpty()
@@ -64,7 +64,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'Rating for the branch (1-5 scale)',
     type: 'number',
-    example: 4.0,
+    example: 4.0
   })
   @IsDecimal()
   @IsNotEmpty()
@@ -74,7 +74,7 @@ export class CreateReviewRequest {
   @ApiProperty({
     description: 'Comment about the branch experience',
     maxLength: 500,
-    example: 'Clean and well-organized salon with good atmosphere.',
+    example: 'Clean and well-organized salon with good atmosphere.'
   })
   @IsString()
   @IsNotEmpty()

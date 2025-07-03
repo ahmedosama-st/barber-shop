@@ -5,7 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  Body,
+  Body
 } from '@nestjs/common';
 import { UserService } from '@modules/user/services/user.service';
 import { UUID } from '@common/types/uuid.type';
@@ -74,7 +74,7 @@ export class UserController {
     return this.userService.create(
       createUserRequest,
       null, // no picture
-      RolesEnum.Admin, // specify admin role
+      RolesEnum.Admin // specify admin role
     );
   }
 }

@@ -138,13 +138,8 @@ export class PaymentService {
     }
 
     // Get referral bonus settings
-    const referralBonusPercentage = await this.settingsService.getSettingsByKey(
-      'referralBonusPercentage',
-    );
-    const pointsToMoneyConversionRate =
-      await this.settingsService.getSettingsByKey(
-        'pointsToMoneyConversionRate',
-      );
+    const referralBonusPercentage = await this.settingsService.getSettingsByKey('referralBonusPercentage');
+    const pointsToMoneyConversionRate = await this.settingsService.getSettingsByKey('pointsToMoneyConversionRate');
 
     if (!referralBonusPercentage || !pointsToMoneyConversionRate) {
       return;

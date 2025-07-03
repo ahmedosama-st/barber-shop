@@ -56,8 +56,8 @@ export class UserService {
     role?: RolesEnum,
   ): Promise<UserDto> {
     let hashedPassword;
-    if (createUserRequest.password) {
-      hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
+    if(createUserRequest.password){
+      hashedPassword  = await bcrypt.hash(createUserRequest.password, 10);
     }
 
     // Generate unique referral code
@@ -66,11 +66,12 @@ export class UserService {
     // Handle referral code if provided
     let referredBy = null;
     if (createUserRequest.referralCode) {
+
       referredBy = await this.userRepository.findOne({
         where: { referralCode: createUserRequest.referralCode },
       });
-      console.log(createUserRequest.referralCode);
-      console.log(referredBy);
+      console.log(createUserRequest.referralCode)
+      console.log(referredBy)
       if (!referredBy) {
         throw new BadRequestException('Invalid referral code');
       }
@@ -249,10 +250,7 @@ export class UserService {
 
     while (!isUnique) {
       // Generate random 6-character alphanumeric string
-      const randomString = Math.random()
-        .toString(36)
-        .substring(2, 8)
-        .toUpperCase();
+      const randomString = Math.random().toString(36).substring(2, 8).toUpperCase();
       referralCode = `sure-${randomString}`;
 
       // Check if this code already exists

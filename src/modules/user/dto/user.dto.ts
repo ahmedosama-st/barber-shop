@@ -39,6 +39,7 @@ export class UserDto {
     description: 'Referral Code',
     example: 'sure-A1B2C3',
   })
+  
   @Expose()
   referralCode: string;
 

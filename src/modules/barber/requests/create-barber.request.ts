@@ -15,7 +15,7 @@ import { RolesEnum } from '@common/enums/roles.enum';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBarberRequest {
-  @ApiProperty({
+   @ApiProperty({
     description: 'User name',
     example: 'John Doe',
   })
