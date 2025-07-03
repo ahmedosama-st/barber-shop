@@ -4,33 +4,17 @@ import { CreateBarberRequest } from '@modules/barber/requests/create-barber.requ
 import { GetBarberScheduleRequest } from '@modules/barber/requests/get-barber-schedule.request';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { WorkingHourDto } from '@modules/working-hours/dtos/working-hour.dto';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpStatus,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 import { UpdateBarberRequest } from '@modules/barber/requests/update-barber.request';
 import { Public } from '@/decorators/public.decorator';
-import { DateRangeQuery } from '@common/requests/date-range.query';
 import { WorkingHourExclusionDto } from '@modules/working-hours/dtos/working-hour-exclusion.dto';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update-barber-working-hours.request';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -40,7 +24,7 @@ export class BarberController {
   @Get('/vacation')
   async applyForVacation(
     @BarberId() barberId: UUID,
-    @Query() barberVacationRequest: DateRangeQuery,
+    @Query() barberVacationRequest: BarberVacationRequest,
   ) {
     return this.barberService.applyForVacation(barberId, barberVacationRequest);
   }

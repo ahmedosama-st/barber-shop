@@ -19,7 +19,7 @@ export class AnalyticsController {
   }
 
   @Get('barber/:barberId')
-  @Roles(RolesEnum.Barber)
+  @Roles(RolesEnum.Barber, RolesEnum.Admin)
   getBarberAnalytics(
     @Param('barberId') barberId: UUID,
     @Query() getBarberAnalyticsRequest: DateRangeQuery,
@@ -31,7 +31,7 @@ export class AnalyticsController {
   }
 
   @Get('barber')
-  @Roles(RolesEnum.Barber)
+  @Roles(RolesEnum.Barber, RolesEnum.Admin)
   getAllBarbersAnalytics(@Query() getBarberAnalyticsRequest: DateRangeQuery) {
     return this.statisticsService.barberAnalytics(
       undefined,

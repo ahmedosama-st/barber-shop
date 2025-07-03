@@ -50,7 +50,6 @@ import { SettingsService } from '@modules/settings/services/settings.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { UpdateBarberRequest } from '../requests/update-barber.request';
 import { WorkingHourExclusionRepository } from '@modules/working-hours/repositories/working-hour-exclusion.repository';
-import { DateRangeQuery } from '@common/requests/date-range.query';
 import { WorkingHourExclusionMapper } from '@modules/working-hours/mappers/working-hour-exclusion.mapper';
 import { WorkingHourExclusionDto } from '@modules/working-hours/dtos/working-hour-exclusion.dto';
 import { WorkingHourExclusionEntity } from '@modules/working-hours/entities/working-hour-exclusion.entity';
@@ -59,6 +58,7 @@ import { WorkingHourMapper } from '@modules/working-hours/mappers/working-hour.m
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
+import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 
 @Injectable()
 export class BarberService {
@@ -113,18 +113,19 @@ export class BarberService {
   async findById(barberId: UUID) {
     const barber = await this.barberRepository.findOne({
       where: { id: barberId },
-      relations: [
-        'user',
-        'branch',
-        'specializations',
-        'workingHours',
-        'workingHoursExclusions',
-      ],
+      relations: ['user', 'branch', 'specializations', 'workingHours'],
     });
 
     if (!barber) {
       throw new NotFoundException('Barber not found');
     }
+
+    barber.workingHoursExclusions = await this.exclusionRepository.find({
+      where: {
+        entityType: 'BarberEntity',
+        entityId: barberId,
+      },
+    });
 
     return plainToInstance(BarberDto, barber, { groups: ['internal'] });
   }
@@ -170,7 +171,7 @@ export class BarberService {
 
   async applyForVacation(
     barberId: UUID,
-    { from, to }: DateRangeQuery,
+    { from, to }: BarberVacationRequest,
   ): Promise<{ message: string }> {
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
