@@ -15,7 +15,6 @@ export class CreateShopRequest {
   @MaxLength(500)
   description: string;
 
-  
   @ApiProperty({
     example: 'Shop Category',
     type: String,

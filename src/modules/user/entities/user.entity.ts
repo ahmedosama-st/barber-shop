@@ -20,13 +20,13 @@ import { ClaimsEntity } from '@modules/points/entities/claims.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
-  @Column({ unique: true ,nullable:true})
+  @Column({ unique: true, nullable: true })
   email: string;
 
   @Column()
   username: string;
 
-  @Column({nullable:true})
+  @Column({ nullable: true })
   password: string;
 
   @Column({ unique: true })
@@ -54,7 +54,7 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
 
-  @Column({name: 'referralCode', nullable:true})
+  @Column({ name: 'referralCode', nullable: true })
   referralCode: string;
 
   @ManyToOne(() => UserEntity, { nullable: true })
@@ -63,7 +63,7 @@ export class UserEntity extends AbstractEntity {
 
   @OneToMany(() => UserEntity, (user) => user.referredBy)
   referrals: UserEntity[];
-  
+
   @ManyToMany(() => BranchEntity, (branch) => branch.users)
   @JoinTable({
     name: 'user_favorite_branches',

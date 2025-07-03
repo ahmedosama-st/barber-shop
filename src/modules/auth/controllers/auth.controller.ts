@@ -56,7 +56,10 @@ export class AuthController {
   }
 
   @Post('/phone-login')
-  @ApiBody({ type: PhoneLoginRequest, description: 'Phone login to receive OTP' })
+  @ApiBody({
+    type: PhoneLoginRequest,
+    description: 'Phone login to receive OTP',
+  })
   @Public()
   async phoneLogin(@Body() phoneLoginRequest: PhoneLoginRequest) {
     return await this.authService.phoneLogin(phoneLoginRequest);

@@ -107,7 +107,8 @@ export class SettingsDto {
   pointsToMoneyConversionRate: number;
 
   @ApiPropertyOptional({
-    description: 'Percentage of points awarded when someone uses your referral code',
+    description:
+      'Percentage of points awarded when someone uses your referral code',
     minimum: 0,
     maximum: 1,
     example: 0.1,

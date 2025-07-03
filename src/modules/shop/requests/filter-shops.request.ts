@@ -14,7 +14,7 @@ export class FilterShopsRequest {
   @ApiProperty({
     description: 'Filter shops by name',
     required: false,
-    example: 'Elite Barbershop'
+    example: 'Elite Barbershop',
   })
   @IsOptional()
   @IsString()
@@ -23,7 +23,7 @@ export class FilterShopsRequest {
   @ApiProperty({
     description: 'Filter shops that are currently open',
     required: false,
-    example: true
+    example: true,
   })
   @IsOptional()
   @IsBoolean()
@@ -33,7 +33,7 @@ export class FilterShopsRequest {
   @ApiProperty({
     description: 'Filter shops by minimum rating',
     required: false,
-    example: 4.5
+    example: 4.5,
   })
   @IsOptional()
   @IsNumber()
@@ -43,7 +43,7 @@ export class FilterShopsRequest {
   @ApiProperty({
     description: 'Longitude coordinate for location-based filtering',
     required: false,
-    example: -74.006
+    example: -74.006,
   })
   @IsOptional()
   @IsNumber()
@@ -53,7 +53,7 @@ export class FilterShopsRequest {
   @ApiProperty({
     description: 'Latitude coordinate for location-based filtering',
     required: false,
-    example: 40.7128
+    example: 40.7128,
   })
   @IsOptional()
   @IsNumber()
@@ -64,7 +64,7 @@ export class FilterShopsRequest {
     description: 'Filter shops by available services',
     required: false,
     type: [String],
-    example: ['haircut', 'beard-trim']
+    example: ['haircut', 'beard-trim'],
   })
   @IsOptional()
   @IsArray()
@@ -80,7 +80,7 @@ export class FilterShopsRequest {
     minimum: 1,
     maximum: 20,
     default: 10,
-    example: 10
+    example: 10,
   })
   @IsOptional()
   @IsNumber()
@@ -94,7 +94,7 @@ export class FilterShopsRequest {
     required: false,
     minimum: 0,
     default: 0,
-    example: 0
+    example: 0,
   })
   @IsOptional()
   @IsNumber()
