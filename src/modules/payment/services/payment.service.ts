@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { HandleSuccessfulPaymentRequest } from '@modules/payment/requests/handle-successful-payment.request';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuditEntity } from '@modules/payment/entities/audit.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { BookingService } from '@modules/booking/services/booking.service';
 import { AuditMapper } from '@modules/payment/mappers/audit.mapper';
 import { plainToInstance } from 'class-transformer';
@@ -16,12 +16,15 @@ import { SettingsService } from '@modules/settings/services/settings.service';
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
 import { LoggerService } from '@modules/common/logger.service';
+import { BookingEntity } from '@/modules/booking/entities/booking.entity';
 
 @Injectable()
 export class PaymentService {
   constructor(
     @InjectRepository(AuditEntity)
     private readonly auditRepository: Repository<AuditEntity>,
+    @InjectRepository(BookingEntity)
+    private readonly bookingRepository: Repository<BookingEntity>,
     @InjectRepository(FailedPaymentEntity)
     private readonly failedPaymentRepository: Repository<FailedPaymentEntity>,
     private readonly bookingService: BookingService,
@@ -125,8 +128,11 @@ export class PaymentService {
 
   private async handleReferralBonus(booking: BookingDto) {
     // Check if this is the user's first completed purchase
-    const previousAudits = await this.auditRepository.count({
-      where: { customer: { id: booking.user.id } },
+    const previousAudits = await this.bookingRepository.count({
+      where: {
+        user: { id: booking.user.id },
+        status: In(['completed', 'confirmed']),
+      },
     });
 
     // If this is not the first purchase, no referral bonus
@@ -140,8 +146,13 @@ export class PaymentService {
     }
 
     // Get referral bonus settings
-    const referralBonusPercentage = await this.settingsService.getSettingsByKey('referralBonusPercentage');
-    const pointsToMoneyConversionRate = await this.settingsService.getSettingsByKey('pointsToMoneyConversionRate');
+    const referralBonusPercentage = await this.settingsService.getSettingsByKey(
+      'referralBonusPercentage',
+    );
+    const pointsToMoneyConversionRate =
+      await this.settingsService.getSettingsByKey(
+        'pointsToMoneyConversionRate',
+      );
 
     if (!referralBonusPercentage || !pointsToMoneyConversionRate) {
       const missingSettings = [];
@@ -151,10 +162,10 @@ export class PaymentService {
       if (!pointsToMoneyConversionRate) {
         missingSettings.push('pointsToMoneyConversionRate');
       }
-      
+
       this.logger.warn(
         `Referral bonus calculation skipped due to missing settings: ${missingSettings.join(', ')}. ` +
-        `User ID: ${booking.user.id}, Booking ID: ${booking.id}, Referred by: ${booking.user.referredBy.id}`
+          `User ID: ${booking.user.id}, Booking ID: ${booking.id}, Referred by: ${booking.user.referredBy.id}`,
       );
       return;
     }

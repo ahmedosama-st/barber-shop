@@ -8,11 +8,12 @@ import { BookingModule } from '@modules/booking/booking.module';
 import { FailedPaymentEntity } from '@modules/payment/entities/failed-payment.entity';
 import { PointsModule } from '@modules/points/points.module';
 import { SettingsModule } from '@modules/settings/settings.module';
+import { BookingEntity } from '../booking/entities/booking.entity';
 
 @Module({
   imports: [
     CommonModule,
-    TypeOrmModule.forFeature([AuditEntity, FailedPaymentEntity]),
+    TypeOrmModule.forFeature([AuditEntity, FailedPaymentEntity,BookingEntity]),
     BookingModule,
     PointsModule,
     SettingsModule,
