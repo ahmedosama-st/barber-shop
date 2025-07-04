@@ -73,7 +73,7 @@ export class UserService {
       console.log(createUserRequest.referralCode)
       console.log(referredBy)
       if (!referredBy) {
-        throw new BadRequestException('Invalid referral code');
+        throw new NotFoundException('Invalid referral code');
       }
     }
 

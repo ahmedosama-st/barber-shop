@@ -22,7 +22,18 @@ export class UserMapper {
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
     entity.pictureUrl = dto.pictureUrl;
     entity.referralCode = dto.referralCode;
-    entity.referredBy = dto.referredBy as UserEntity;
+    
+    // Handle referredBy relationship properly without type casting
+    if (dto.referredBy) {
+      if (dto.referredBy instanceof UserEntity) {
+        entity.referredBy = dto.referredBy;
+      } else if (typeof dto.referredBy === 'object' && dto.referredBy.id) {
+        // Create a partial UserEntity with just the ID to avoid circular dependency
+        const referredByEntity = new UserEntity();
+        referredByEntity.id = dto.referredBy.id;
+        entity.referredBy = referredByEntity;
+      }
+    }
     if (dto.role !== RolesEnum.Admin) {
       entity.points = this.getDefaultPoints(userId);
       entity.deviceTokens = [];

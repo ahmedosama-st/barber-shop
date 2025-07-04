@@ -15,6 +15,7 @@ import { PointsService } from '@modules/points/services/points.service';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 import { BookingDto } from '@modules/booking/dtos/booking.dto';
+import { LoggerService } from '@modules/common/logger.service';
 
 @Injectable()
 export class PaymentService {
@@ -26,6 +27,7 @@ export class PaymentService {
     private readonly bookingService: BookingService,
     private readonly pointsService: PointsService,
     private readonly settingsService: SettingsService,
+    private readonly logger: LoggerService,
   ) {}
 
   async handleSuccess(
@@ -142,6 +144,18 @@ export class PaymentService {
     const pointsToMoneyConversionRate = await this.settingsService.getSettingsByKey('pointsToMoneyConversionRate');
 
     if (!referralBonusPercentage || !pointsToMoneyConversionRate) {
+      const missingSettings = [];
+      if (!referralBonusPercentage) {
+        missingSettings.push('referralBonusPercentage');
+      }
+      if (!pointsToMoneyConversionRate) {
+        missingSettings.push('pointsToMoneyConversionRate');
+      }
+      
+      this.logger.warn(
+        `Referral bonus calculation skipped due to missing settings: ${missingSettings.join(', ')}. ` +
+        `User ID: ${booking.user.id}, Booking ID: ${booking.id}, Referred by: ${booking.user.referredBy.id}`
+      );
       return;
     }
 
