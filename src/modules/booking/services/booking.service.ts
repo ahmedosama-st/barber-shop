@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   forwardRef,
   Inject,
   Injectable,
@@ -99,7 +100,7 @@ export class BookingService {
           .getOne();
 
         if (existingBooking)
-          throw new BadRequestException('Booking already exists');
+          throw new ConflictException('Booking already exists');
 
         const [barber, shop, branch, user] = await Promise.all([
           this.barberService.findById(barberId),
@@ -107,6 +108,8 @@ export class BookingService {
           this.branchService.findById(branchId, userId),
           this.userService.findById(userId, { groups: ['internal'] }),
         ]);
+
+        console.log('=>(booking.service.ts:113) barber', barber);
 
         if (
           !barber.available ||

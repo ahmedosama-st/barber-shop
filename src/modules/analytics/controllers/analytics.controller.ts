@@ -22,8 +22,8 @@ export class AnalyticsController {
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
   getSummary(@Query() getAnalyticsSummaryRequest: DateRangeQuery) {
     return this.analyticsService.summary(
-      getAnalyticsSummaryRequest.from,
-      getAnalyticsSummaryRequest.to,
+      getAnalyticsSummaryRequest.from.toDateString(),
+      getAnalyticsSummaryRequest.to.toDateString(),
     );
   }
 
@@ -40,7 +40,7 @@ export class AnalyticsController {
   }
 
   @Get('barber/:barberId')
-  @Roles(RolesEnum.Barber)
+  @Roles(RolesEnum.Barber, RolesEnum.Admin)
   getBarberAnalytics(
     @Param('barberId') barberId: UUID,
     @Query() getBarberAnalyticsRequest: DateRangeQuery,
@@ -52,7 +52,7 @@ export class AnalyticsController {
   }
 
   @Get('barber')
-  @Roles(RolesEnum.Barber)
+  @Roles(RolesEnum.Barber, RolesEnum.Admin)
   getAllBarbersAnalytics(@Query() getBarberAnalyticsRequest: DateRangeQuery) {
     return this.analyticsService.barberAnalytics(
       undefined,

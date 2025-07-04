@@ -1,6 +1,4 @@
 import {
-  ArrayMinSize,
-  IsArray,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -11,14 +9,9 @@ import {
   Matches,
   MaxLength,
   MinLength,
-  ValidateIf,
-  ValidateNested,
 } from 'class-validator';
-import { CreateWorkingHourRequest } from '@modules/working-hours/requests/create-working-hour.request';
 import { UUID } from '@common/types/uuid.type';
 import { RolesEnum } from '@common/enums/roles.enum';
-import { CreateSpecialityRequest } from '@modules/barber/requests/create-speciality.request';
-import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBarberRequest {
@@ -65,24 +58,6 @@ export class CreateBarberRequest {
   @IsNumber()
   @IsPositive()
   yearsOfExperience: number;
-
-  @ValidateIf((self: CreateBarberRequest) => {
-    return self.role !== RolesEnum.Owner;
-  })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => CreateSpecialityRequest)
-  specialties: CreateSpecialityRequest[];
-
-  @ValidateIf((self: CreateBarberRequest) => {
-    return self.role !== RolesEnum.Owner;
-  })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => CreateWorkingHourRequest)
-  workingHours: CreateWorkingHourRequest[];
 
   @IsUUID(4)
   @IsNotEmpty()

@@ -14,9 +14,10 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
-import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { WorkingHourExclusionEntity } from '@modules/working-hours/entities/working-hour-exclusion.entity';
+import { PolymorphicChildren } from 'typeorm-polymorphic';
 
 @Entity('barbers')
 export class BarberEntity extends AbstractEntity {
@@ -60,12 +61,8 @@ export class BarberEntity extends AbstractEntity {
   })
   workingHours: WorkingHourEntity[];
 
-  @OneToMany(
-    () => BarberWorkingHoursExclusionEntity,
-    (exclusion) => exclusion.barber,
-    { cascade: true },
-  )
-  workingHoursExclusions: BarberWorkingHoursExclusionEntity[];
+  @PolymorphicChildren(() => WorkingHourExclusionEntity)
+  workingHoursExclusions: WorkingHourExclusionEntity[];
 
   @ManyToOne(() => BranchEntity, (branch) => branch.barbers, {
     onDelete: 'CASCADE',

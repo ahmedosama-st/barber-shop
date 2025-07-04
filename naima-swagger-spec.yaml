@@ -213,6 +213,105 @@ paths:
         - bearer: []
       tags: &a4
         - Branch
+  /api/branches/{branchId}/services:
+    post:
+      operationId: BranchController_updateBranchServices
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBranchServicesRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a4
+    get:
+      operationId: BranchController_findServicesByBranchId
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BranchDto"
+      security:
+        - bearer: []
+      tags: *a4
+  /api/branches/{branchId}/working-hours:
+    get:
+      operationId: BranchController_findBranchWorkingHours
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkingHourDto"
+      security:
+        - bearer: []
+      tags: *a4
+    post:
+      operationId: BranchController_updateBranchWorkingHours
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBranchWorkingHoursRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a4
+  /api/branches/{branchId}/working-hours/exclusions:
+    get:
+      operationId: BranchController_findBranchWorkingHourExclusions
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkingHourExclusionDto"
+      security:
+        - bearer: []
+      tags: *a4
   /api/branches:
     get:
       operationId: BranchController_findAll
@@ -334,6 +433,81 @@ paths:
       security:
         - bearer: []
       tags: *a5
+  /api/working-hours:
+    post:
+      operationId: WorkingHoursController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkingHourRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkingHourDto"
+      tags: &a6
+        - working-hours
+    get:
+      operationId: WorkingHoursController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkingHourDto"
+      tags: *a6
+  /api/working-hours/exclusions:
+    post:
+      operationId: WorkingHoursController_createWorkingHourExclusion
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkingHoursExclusionRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a6
+  /api/working-hours/{workingHourId}:
+    delete:
+      operationId: WorkingHoursController_delete
+      parameters:
+        - name: workingHourId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      tags: *a6
+    get:
+      operationId: WorkingHoursController_findById
+      parameters:
+        - name: workingHourId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkingHourDto"
+      tags: *a6
   /api/barbers/vacation:
     get:
       operationId: BarberController_applyForVacation
@@ -341,8 +515,89 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a6
+      tags: &a7
         - Barbers
+  /api/barbers/{barberId}/working-hours:
+    get:
+      operationId: BarberController_findBarberWorkingHours
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkingHourDto"
+      security:
+        - bearer: []
+      tags: *a7
+    post:
+      operationId: BarberController_updateBarberWorkingHours
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarberWorkingHoursRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a7
+  /api/barbers/{barberId}/working-hours/exclusions:
+    get:
+      operationId: BarberController_findBarberWorkingHourExclusions
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkingHourExclusionDto"
+      security:
+        - bearer: []
+      tags: *a7
+  /api/barbers/{barberId}/services:
+    get:
+      operationId: BarberController_findServicesByBarberId
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BarberDto"
+      security:
+        - bearer: []
+      tags: *a7
   /api/barbers/{barberId}/schedule:
     post:
       description: Fetches the schedule for a specific barber by their ID.
@@ -369,7 +624,7 @@ paths:
       security:
         - bearer: []
       summary: Get the schedule of a barber
-      tags: *a6
+      tags: *a7
   /api/barbers/shift:
     get:
       description: Fetches shift details for the currently authenticated barber.
@@ -385,7 +640,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkingHourDto"
       summary: Get shift details for a barber
-      tags: *a6
+      tags: *a7
   /api/barbers/create:
     post:
       operationId: BarberController_create
@@ -399,7 +654,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/barbers:
     get:
       operationId: BarberController_findAll
@@ -407,7 +662,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/barbers/{barberId}:
     delete:
       operationId: BarberController_delete
@@ -420,7 +675,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
     patch:
       operationId: BarberController_update
       parameters:
@@ -438,7 +693,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a6
+      tags: *a7
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -458,7 +713,7 @@ paths:
         "404":
           description: User history not found
       summary: Create a new booking
-      tags: &a7
+      tags: &a8
         - Bookings
   /api/bookings/{bookingId}/remind:
     post:
@@ -472,7 +727,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -491,7 +746,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings/generate_timeslots:
     get:
       operationId: BookingController_generateTimeslots
@@ -499,7 +754,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings/remove_expired_timeslots:
     get:
       operationId: BookingController_removeExpiredTimeslots
@@ -507,7 +762,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -544,7 +799,7 @@ paths:
         "404":
           description: User history not found
       summary: Get user booking history
-      tags: *a7
+      tags: *a8
   /api/bookings/barber:
     get:
       operationId: BookingController_getBarberBookings
@@ -593,7 +848,7 @@ paths:
         "400":
           description: Validation failed or invalid query parameters
       summary: Get barber bookings
-      tags: *a7
+      tags: *a8
   /api/bookings/user/booking/{bookingId}:
     get:
       operationId: BookingController_getBookingDetails
@@ -613,7 +868,7 @@ paths:
         "404":
           description: Booking not found
       summary: Get booking details for a user
-      tags: *a7
+      tags: *a8
   /api/shops:
     post:
       operationId: ShopController_create
@@ -633,7 +888,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a8
+      tags: &a9
         - Shop
     get:
       operationId: ShopController_findAll
@@ -649,7 +904,7 @@ paths:
                   $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a8
+      tags: *a9
   /api/shops/{id}:
     patch:
       operationId: ShopController_update
@@ -674,7 +929,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a8
+      tags: *a9
     delete:
       operationId: ShopController_delete
       parameters:
@@ -688,7 +943,72 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a8
+      tags: *a9
+  /api/services:
+    post:
+      operationId: ServiceController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceRequest"
+      responses:
+        "201":
+          description: ""
+      tags: &a10
+        - Service
+    get:
+      operationId: ServiceController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+  /api/services/{serviceId}:
+    patch:
+      operationId: ServiceController_update
+      parameters:
+        - name: serviceId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceRequest"
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+    delete:
+      operationId: ServiceController_delete
+      parameters:
+        - name: serviceId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
+    get:
+      operationId: ServiceController_findById
+      parameters:
+        - name: serviceId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a10
   /api/points/claims:
     get:
       operationId: PointsController_getFinancialClaims
@@ -698,7 +1018,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: &a9
+      tags: &a11
         - Points
   /api/points/redeem:
     post:
@@ -715,7 +1035,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a9
+      tags: *a11
   /api/points/claims/review:
     get:
       operationId: PointsController_listClaimsForReview
@@ -723,7 +1043,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a11
   /api/points/claims/{id}/approve:
     patch:
       operationId: PointsController_approveRedemption
@@ -736,7 +1056,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a11
   /api/points/claims/{id}/reject:
     patch:
       operationId: PointsController_rejectRedemption
@@ -755,7 +1075,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a11
   /api/payments/successful:
     post:
       operationId: PaymentController_handleSuccess
@@ -769,7 +1089,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: &a10
+      tags: &a12
         - Payment
   /api/payments/failure:
     post:
@@ -784,7 +1104,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a10
+      tags: *a12
   /api/payments/audits:
     get:
       operationId: PaymentController_getAudits
@@ -792,7 +1112,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a12
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -800,7 +1120,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a11
+      tags: &a13
         - Review
     post:
       operationId: ReviewController_createReview
@@ -814,7 +1134,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a11
+      tags: *a13
   /api/reviews/branch/{branchId}:
     get:
       operationId: ReviewController_getBranchReviews
@@ -827,7 +1147,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a11
+      tags: *a13
   /api/reviews/barber/{barberId}:
     get:
       operationId: ReviewController_getBarberReviews
@@ -840,7 +1160,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a11
+      tags: *a13
   /api/reviews/{reviewId}/dismiss:
     post:
       operationId: ReviewController_dismissReview
@@ -853,7 +1173,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a11
+      tags: *a13
   /api/analytics/summary:
     get:
       operationId: AnalyticsController_getSummary
@@ -861,7 +1181,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a12
+      tags: &a14
         - Analytics
   /api/analytics/branches/{branchId}/finance:
     get:
@@ -888,7 +1208,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a12
+      tags: *a14
   /api/analytics/barber:
     get:
       operationId: AnalyticsController_getAllBarbersAnalytics
@@ -896,6 +1216,7 @@ paths:
       responses:
         "200":
           description: ""
+<<<<<<< HEAD
       tags: *a12
   /api/analytics/invoice-breakdown/{branchId}:
     get:
@@ -923,6 +1244,9 @@ paths:
         "200":
           description: ""
       tags: *a12
+=======
+      tags: *a14
+>>>>>>> master
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1047,6 +1371,11 @@ components:
     WorkingHourDto:
       type: object
       properties:
+        id:
+          type: string
+          description: Identifier for the working hour
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
         day:
           type: string
           description: Day of the week
@@ -1059,10 +1388,6 @@ components:
           type: string
           description: End time of the working hours
           example: 17:00
-        id:
-          type: string
-          description: Unique identifier for the working hour
-          format: uuid
         from:
           format: date-time
           type: string
@@ -1074,10 +1399,10 @@ components:
           description: Ending date of working shift
           example: 2025-01-15
       required:
+        - id
         - day
         - startTime
         - endTime
-        - id
         - from
         - to
     ServiceDto:
@@ -1247,34 +1572,55 @@ components:
         - shop
         - timeSlots
         - services
-    OmitTypeClass:
+    WorkingHourExclusionDto:
       type: object
       properties:
-        from:
+        id:
           type: string
-          description: The start date for the working hours exclusion
-          format: date
-          example: 2023-12-01
-        to:
+          description: Identifier for the working hour exclusion
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+        entityId:
           type: string
-          description: The end date for the working hours exclusion
-          format: date
-          example: 2023-12-10
+          description: Unique identifier for the entity (barber or branch)
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+        entityType:
+          type: string
+          description: Type of the entity (barber or branch)
+          example: barber
+        owner:
+          description: Owner of the working hour exclusion (barber or branch)
+          type: array
+          items:
+            $ref: "#/components/schemas/BarberDto"
         startTime:
           type: string
-          description: The start time for the working hours exclusion
-          format: time
+          description: Start time of the working hour exclusion
           example: 09:00
         endTime:
           type: string
-          description: The end time for the working hours exclusion
-          format: time
+          description: End time of the working hour exclusion
           example: 17:00
+        from:
+          format: date-time
+          type: string
+          description: Starting date of time off
+          example: 2025-01-01
+        to:
+          format: date-time
+          type: string
+          description: Ending date of time off
+          example: 2025-01-15
       required:
-        - from
-        - to
+        - id
+        - entityId
+        - entityType
+        - owner
         - startTime
         - endTime
+        - from
+        - to
     BarberDto:
       type: object
       properties:
@@ -1325,7 +1671,7 @@ components:
           description: Exclusions in the working hours of the barber
           type: array
           items:
-            $ref: "#/components/schemas/OmitTypeClass"
+            $ref: "#/components/schemas/WorkingHourExclusionDto"
       required:
         - id
         - yearsOfExperience
@@ -1350,6 +1696,10 @@ components:
           type: string
           description: Latitude of the branch
           example: "30.0444"
+        rating:
+          type: number
+          description: Rating of the branch
+          example: 4.8
         longitude:
           type: string
           description: Longitude of the branch
@@ -1415,6 +1765,7 @@ components:
       required:
         - id
         - latitude
+        - rating
         - longitude
         - countryCode
         - phoneNumber
@@ -1431,6 +1782,34 @@ components:
     SettingsDto:
       type: object
       properties: {}
+    UpdateBranchServicesRequest:
+      type: object
+      properties:
+        serviceIds:
+          description: List of service IDs to attach to the branch
+          example:
+            - 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+            - b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - serviceIds
+    UpdateBranchWorkingHoursRequest:
+      type: object
+      properties:
+        workingHourIds:
+          description: List of working-hours IDs to attach to the branch
+          example:
+            - 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+            - b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - workingHourIds
     CreateBranchRequest:
       type: object
       properties:
@@ -1466,24 +1845,6 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
-        services:
-          description: List of services the shop provides
-          example:
-            - name: Hair cut and styling
-              price: 50
-              averageDuration: 20
-          type: array
-          items:
-            type: string
-        workingHours:
-          description: List of working hours for the shop
-          example:
-            - day: Monday
-              startTime: 08:00
-              endTime: 17:00
-          type: array
-          items:
-            type: string
       required:
         - longitude
         - countryCode
@@ -1493,8 +1854,6 @@ components:
         - city
         - buildingNumber
         - postalCode
-        - services
-        - workingHours
     UpdateBranchRequest:
       type: object
       properties:
@@ -1530,24 +1889,26 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
-        services:
-          description: List of services the shop provides
+    CreateWorkingHourRequest:
+      type: object
+      properties: {}
+    CreateWorkingHoursExclusionRequest:
+      type: object
+      properties: {}
+    UpdateBarberWorkingHoursRequest:
+      type: object
+      properties:
+        workingHourIds:
+          description: List of working-hours IDs to attach to the branch
           example:
-            - name: Hair cut and styling
-              price: 50
-              averageDuration: 20
+            - 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+            - b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
           type: array
           items:
             type: string
-        workingHours:
-          description: List of working hours for the shop
-          example:
-            - day: Monday
-              startTime: 08:00
-              endTime: 17:00
-          type: array
-          items:
-            type: string
+            format: uuid
+      required:
+        - workingHourIds
     GetBarberScheduleRequest:
       type: object
       properties: {}
@@ -1575,27 +1936,17 @@ components:
         - password
         - phoneNumber
         - countryCode
-    CreateWorkingHourRequest:
-      type: object
-      properties: {}
     UpdateBarberRequest:
       type: object
       properties:
-        workingHours:
-          description: Array of working hours, each having a unique day
-          type: array
-          items:
-            $ref: "#/components/schemas/CreateWorkingHourRequest"
-        from:
+        name:
           type: string
-          description: The start date of the shift (ISO 8601 format)
-          example: 2024-01-01T08:00:00Z
-        to:
-          type: string
-          description: The end date of the shift (ISO 8601 format). Must be after `from`.
-          example: 2024-01-01T17:00:00Z
-      required:
-        - workingHours
+          example: John Doe
+          description: Name of the barber
+        available:
+          type: boolean
+          example: true
+          description: Availability status of the barber
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -1772,6 +2123,12 @@ components:
         - description
         - countryCode
         - rate
+    CreateServiceRequest:
+      type: object
+      properties: {}
+    UpdateServiceRequest:
+      type: object
+      properties: {}
     RedeemPointsRequest:
       type: object
       properties: {}

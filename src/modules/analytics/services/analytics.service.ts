@@ -9,11 +9,15 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
+<<<<<<< HEAD
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { PassThrough } from 'stream';
 import { PdfService } from '@common/pdf.service';
+=======
+import dayjs from 'dayjs';
+>>>>>>> master
 
 @Injectable()
 export class AnalyticsService {
@@ -77,7 +81,11 @@ export class AnalyticsService {
 
   barberAnalytics(barberId: UUID, getBarberAnalyticsRequest: DateRangeQuery) {
     const { from, to } = getBarberAnalyticsRequest;
-    return this.getBarberPerformance(barberId, from, to);
+    return this.getBarberPerformance(
+      barberId,
+      dayjs(from).toDate().toDateString(),
+      dayjs(to).toDate().toDateString(),
+    );
   }
 
   branchFinance(branchId: UUID, getBranchFinanceRequest: DateRangeQuery) {

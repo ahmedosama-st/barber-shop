@@ -12,7 +12,6 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { BullModule } from '@nestjs/bullmq';
 import { QUEUES } from '@common/constants';
 import { BarberProcessor } from '@modules/barber/processors/barber.processor';
-import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 
@@ -24,7 +23,6 @@ import { TimeSlotService } from '@modules/booking/services/timeslot.service';
       TimeSlotEntity,
       ServiceEntity,
       BookingEntity,
-      BarberWorkingHoursExclusionEntity,
       BranchEntity,
     ]),
     CommonModule,

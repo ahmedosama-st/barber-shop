@@ -44,7 +44,7 @@ export class TimeSlotService {
     do {
       barbersBatch = await this.barberRepository.find({
         where: { available: true },
-        relations: ['workingHours', 'workingHoursExclusions'],
+        relations: ['workingHours'],
         take: BATCH_SIZE,
         skip: offset,
       });

@@ -11,11 +11,15 @@ import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
-import { BranchWorkingHoursExclusionEntity } from '@modules/working-hours/entities/branch-working-hours-exclusion.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { Expose } from 'class-transformer';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+<<<<<<< HEAD
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
+=======
+import { WorkingHourExclusionEntity } from '@modules/working-hours/entities/working-hour-exclusion.entity';
+import { PolymorphicChildren } from 'typeorm-polymorphic';
+>>>>>>> master
 
 @Entity('branches')
 export class BranchEntity extends AbstractEntity {
@@ -71,12 +75,8 @@ export class BranchEntity extends AbstractEntity {
   @ManyToMany(() => UserEntity, (user) => user.favoriteBranches)
   users: UserEntity[];
 
-  @OneToMany(
-    () => BranchWorkingHoursExclusionEntity,
-    (exclusion) => exclusion.branch,
-    { cascade: true },
-  )
-  workingHoursExclusions: BranchWorkingHoursExclusionEntity[];
+  @PolymorphicChildren(() => WorkingHourExclusionEntity)
+  workingHoursExclusions: WorkingHourExclusionEntity[];
 
   @OneToMany(() => BookingEntity, (booking) => booking.branch)
   bookings: BookingEntity[];

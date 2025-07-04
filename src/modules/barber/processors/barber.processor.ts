@@ -6,7 +6,6 @@ import { Between, EntityManager, In, Repository } from 'typeorm';
 import { UUID } from '@common/types/uuid.type';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { QUEUES } from '@common/constants';
-import { BarberWorkingHoursExclusionEntity } from '@modules/working-hours/entities/barber-working-hours-exclusion.entity';
 import dayjs from 'dayjs';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
@@ -16,6 +15,7 @@ import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.e
 import { isNumber } from 'lodash';
 import { DaysEnum } from '@/modules/common/enums/days.enum';
 import { SettingsService } from '@modules/settings/services/settings.service';
+import { WorkingHourExclusionRepository } from '@modules/working-hours/repositories/working-hour-exclusion.repository';
 
 type SetAvailabilityJob = {
   barberId: UUID;
@@ -66,6 +66,7 @@ export class BarberProcessor extends WorkerHost {
     @InjectRepository(TimeSlotEntity)
     private readonly timeslotRepository: Repository<TimeSlotEntity>,
     private readonly settingsService: SettingsService,
+    private readonly exclusionRepository: WorkingHourExclusionRepository,
   ) {
     super();
   }
@@ -73,8 +74,6 @@ export class BarberProcessor extends WorkerHost {
   async process(job: Job<any>): Promise<any> {
     await this.barberRepository.manager.transaction(async (manager) => {
       if (isSetAvailabilityJob(job)) {
-        await this.saveWorkingHoursExclusions(manager, job);
-
         if (job.name === 'setBarberToAvailable') {
           await this.updateBarberAvailability(manager, job.data.barberId, true);
         } else if (job.name === 'setBarberToUnAvailable') {
@@ -115,19 +114,6 @@ export class BarberProcessor extends WorkerHost {
       }
 
       throw new Error(`Unknown job name or invalid job data: ${job.name}`);
-    });
-  }
-
-  private async saveWorkingHoursExclusions(
-    manager: EntityManager,
-    job: Job<{ barberId: UUID; from: Date; to: Date }>,
-  ) {
-    await manager.getRepository(BarberWorkingHoursExclusionEntity).save({
-      startTime: '00:00:00',
-      endTime: '23:59:59',
-      from: job.data.from,
-      to: job.data.to,
-      barber: { id: job.data.barberId },
     });
   }
 
@@ -225,6 +211,12 @@ export class BarberProcessor extends WorkerHost {
 
     for (const barber of barbers) {
       const workingHours = barber.workingHours;
+      barber.workingHoursExclusions = await this.exclusionRepository.find({
+        where: {
+          entityType: 'BarberEntity',
+          entityId: barber.id,
+        },
+      });
       const futureDates = this.getNextNDays(days, from);
       const newTimeSlots: TimeSlotEntity[] = [];
 
