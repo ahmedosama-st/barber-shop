@@ -368,6 +368,13 @@ paths:
           schema:
             example: 4.5
             type: number
+        - name: shopId
+          required: false
+          in: query
+          description: Filter branches by shopId
+          schema:
+            example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            type: string
         - name: longitude
           required: false
           in: query
@@ -2308,6 +2315,9 @@ components:
     UpdateShopRequest:
       type: object
       properties:
+        name:
+          type: string
+          example: Shop Name
         description:
           type: string
           example: Description
@@ -2318,6 +2328,7 @@ components:
           type: string
           example: "3.9"
       required:
+        - name
         - description
         - category
         - rate

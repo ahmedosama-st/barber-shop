@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -39,6 +40,16 @@ export class FilterBranchesRequest {
   @IsNumber()
   @Type(() => Number)
   rate?: number;
+
+  @ApiProperty({
+    description: 'Filter branches by shopId',
+    required: false,
+    example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+  })
+  @IsOptional()
+  @IsUUID()
+  shopId?: string;
+
 
   @ApiProperty({
     description: 'Longitude coordinate for location-based filtering',

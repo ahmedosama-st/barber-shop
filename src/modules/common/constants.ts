@@ -53,7 +53,7 @@ export const WORKING_HOURS_VALIDATOR = {
 };
 
 export const RATE_VALIDATOR = {
-  pattern: /^(?:[0-4]\.[0-9]|5\.0)$/,
+  pattern: /^(?:[0-4](?:\.[0-9])?|5(?:\.0)?)$/,
   options: {
     message: 'Invalid rate, please make sure you follow the format (X.X)',
   },

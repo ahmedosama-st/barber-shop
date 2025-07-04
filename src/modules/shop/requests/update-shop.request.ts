@@ -3,6 +3,14 @@ import { ApiProperty } from '@nestjs/swagger';
 import { RATE_VALIDATOR } from '@common/constants';
 
 export class UpdateShopRequest {
+  @ApiProperty({ example: 'Shop Name', type: String, name: 'name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  name: string;
+
+
+
   @ApiProperty({ example: 'Description', type: String, name: 'description' })
   @IsOptional()
   @IsString()

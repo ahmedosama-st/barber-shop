@@ -527,6 +527,10 @@ export class BranchService {
       query.andWhere('shop.name ILIKE :name', { name: `%${filters.name}%` });
     }
 
+      if (filters?.shopId) {
+       query.andWhere('shop.id = :shopId', { shopId: filters.shopId });
+    }
+
     // Filter by minimum rate
     if (filters?.rate) {
       query.andWhere('shop.rate >= :rate', { rate: filters.rate });
