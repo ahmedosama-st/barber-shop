@@ -54,7 +54,7 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
 
-  @Column({ name: 'referralCode', nullable: true, unique: true, length: 11 })
+  @Column({ type:'varchar', name: 'referralCode', nullable: true, unique: true, length: 11 })
   referralCode: string;
 
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
