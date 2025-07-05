@@ -2,7 +2,6 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
-  IsPositive,
   IsString,
   Length,
   Matches,
@@ -101,46 +100,13 @@ export class CreateBranchRequest {
     description: 'Building number at which the shop resides',
   })
   postalCode: string;
-<<<<<<< HEAD
 
-  @IsNotEmpty()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateServiceRequest)
+  @IsString()
+  @IsOptional()
   @ApiProperty({
-    type: Array<CreateServiceRequest>,
-    description: 'List of services the shop provides',
-    example: [
-      {
-        name: 'Hair cut and styling',
-        price: 50,
-        averageDuration: 20,
-      },
-    ],
+    example: 'VAT123456789',
+    type: String,
+    description: 'Tax number of the branch',
   })
-  services: CreateServiceRequest[];
-
-  @IsNotEmpty()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateWorkingHourRequest)
-  @ApiProperty({
-    type: Array<CreateWorkingHourRequest>,
-    description: 'List of working hours for the shop',
-    example: [
-      {
-        day: 'Monday',
-        startTime: '08:00',
-        endTime: '17:00',
-      },
-    ],
-  })
-  workingHours: CreateWorkingHourRequest[];
-
-  @IsNotEmpty()
-  @IsNumber()
-  @IsPositive()
-  commissionPercentage: number;
-=======
->>>>>>> master
+  taxNumber: string;
 }

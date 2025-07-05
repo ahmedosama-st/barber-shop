@@ -9,6 +9,12 @@ interface Invoice {
   myFatoorahFee: number;
   transferFee: number;
   netMerchantAmount: number;
+  discount: number;
+  timePeriod: {
+    from: string;
+    to: string;
+  };
+  taxNumber: string;
 }
 
 interface Invoices {
@@ -23,4 +29,13 @@ export interface InvoiceBreakdownResponse {
   branchTotalEarnings: number;
   ourTotalShare: number;
   totalPaymentGatewayFees: number;
+  totalDiscounts: number;
+  taxNumber: string;
+  timePeriod: {
+    from: Date;
+    to: Date;
+  };
+  shopName?: string;
+  dateIssued?: string;
+  invoiceNumber?: string;
 }

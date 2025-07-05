@@ -37,13 +37,12 @@ export class PdfService {
               <tr><th>Invoice Total</th><td>${inv.invoiceTotal.toFixed(2)}</td></tr>
               <tr><th>Our Commission</th><td>${inv.ourCommission.toFixed(2)}</td></tr>
               <tr><th>VAT on Our Commission</th><td>${inv.vatOnOurCommission.toFixed(2)}</td></tr>
-              <tr><th>Total VAT</th><td>${inv.totalVAT.toFixed(2)}</td></tr>
               <tr><th>VAT on Merchant</th><td>${inv.vatOnMerchant.toFixed(2)}</td></tr>
               <tr><th>MyFatoorah Fee</th><td>${inv.myFatoorahFee.toFixed(2)}</td></tr>
               <tr><th>Transfer Fee</th><td>${inv.transferFee.toFixed(2)}</td></tr>
               <tr><th>Net Merchant Amount</th><td>${inv.netMerchantAmount.toFixed(2)}</td></tr>
-              <tr><th>Invoice From</th><td>${date}</td></tr>
-              <tr><th>Invoice To</th><td>${date}</td></tr>
+              <tr><th>Invoice From</th><td>${inv.timePeriod.from}</td></tr>
+              <tr><th>Invoice To</th><td>${inv.timePeriod.to}</td></tr>
             </table>
           </div>
         `,
@@ -60,12 +59,15 @@ export class PdfService {
     const finalHtml = compile({
       invoiceSections: invoiceSectionsHtml,
       branchTotalIncome: data.branchTotalIncome.toFixed(2),
-      totalVAT: data.totalVAT.toFixed(2),
+      // totalVAT: data.totalVAT.toFixed(2),
       branchTotalVAT: data.branchTotalVAT.toFixed(2),
       branchTotalEarnings: data.branchTotalEarnings.toFixed(2),
       ourTotalShare: data.ourTotalShare.toFixed(2),
       totalPaymentGatewayFees: data.totalPaymentGatewayFees.toFixed(2),
-      dueDate: '01/06/2025',
+      dueDate: data.timePeriod.to,
+      shopName: data.shopName || 'Unknown Shop',
+      dateIssued: data.dateIssued,
+      invoiceNumber: data.invoiceNumber,
     });
 
     // Render PDF using Puppeteer

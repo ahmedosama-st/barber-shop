@@ -1195,7 +1195,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a12
+      tags: *a14
   /api/analytics/barber/{barberId}:
     get:
       operationId: AnalyticsController_getBarberAnalytics
@@ -1216,8 +1216,7 @@ paths:
       responses:
         "200":
           description: ""
-<<<<<<< HEAD
-      tags: *a12
+      tags: *a14
   /api/analytics/invoice-breakdown/{branchId}:
     get:
       operationId: AnalyticsController_calculateInvoiceBreakdown
@@ -1230,7 +1229,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a12
+      tags: *a14
   /api/analytics/invoice-breakdown/{branchId}/pdf:
     get:
       operationId: AnalyticsController_getInvoiceBreakdownPdf
@@ -1243,10 +1242,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a12
-=======
       tags: *a14
->>>>>>> master
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1845,6 +1841,10 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
       required:
         - longitude
         - countryCode
@@ -1854,6 +1854,7 @@ components:
         - city
         - buildingNumber
         - postalCode
+        - taxNumber
     UpdateBranchRequest:
       type: object
       properties:
@@ -1889,6 +1890,10 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
     CreateWorkingHourRequest:
       type: object
       properties: {}

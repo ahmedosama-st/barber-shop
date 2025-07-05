@@ -4,20 +4,70 @@
   <meta charset="UTF-8">
   <title>Invoice Template</title>
   <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+      :root {
+          --primary-color: #4f46e5;
+          --secondary-color: #6b7280;
+          --accent-color: #10b981;
+          --light-bg: #f9fafb;
+          --border-color: #e5e7eb;
+          --text-dark: #111827;
+          --text-light: #6b7280;
+      }
+
       body {
-          font-family: Arial, sans-serif;
+          font-family: 'Inter', sans-serif;
           margin: 0;
-          padding: 40px;
+          padding: 60px;
           box-sizing: border-box;
-          font-size: 12px;
+          font-size: 14px;
+          line-height: 1.5;
+          color: var(--text-dark);
+          background-color: white;
       }
 
       .header, .footer {
           page-break-inside: avoid;
       }
 
+      .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 40px;
+          padding-bottom: 20px;
+          border-bottom: 1px solid var(--border-color);
+      }
+
+      .company-info {
+          max-width: 50%;
+      }
+
+      .company-name {
+          color: var(--primary-color);
+          font-weight: 700;
+          font-size: 24px;
+          margin-bottom: 15px;
+      }
+
+      .contact-info {
+          color: var(--text-light);
+          font-size: 13px;
+          line-height: 1.6;
+          margin: 0;
+      }
+
+      .invoice-label h1 {
+          color: var(--primary-color);
+          font-size: 32px;
+          font-weight: 700;
+          margin: 0;
+          text-align: right;
+      }
+
       .invoice-section {
-          margin-bottom: 30px;
+          margin-bottom: 40px;
           page-break-inside: avoid;
       }
 
@@ -26,40 +76,110 @@
           page-break-after: always;
       }
 
-      h1, h2, h3 {
-          margin-bottom: 10px;
+      h2 {
+          font-size: 18px;
+          font-weight: 600;
+          color: var(--primary-color);
+          margin-bottom: 15px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid var(--border-color);
+      }
+
+      h3 {
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--text-dark);
+          margin-bottom: 15px;
       }
 
       table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 10px;
-          font-size: 12px;
+          margin-bottom: 20px;
+          font-size: 13px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
       }
 
       th, td {
-          border: 1px solid #ccc;
-          padding: 6px;
+          padding: 12px 15px;
           text-align: left;
+          border-bottom: 1px solid var(--border-color);
       }
 
       th {
-          background-color: #f4f4f4;
-          font-weight: bold;
+          background-color: var(--light-bg);
+          font-weight: 600;
+          color: var(--text-dark);
+          text-transform: uppercase;
+          font-size: 12px;
+          letter-spacing: 0.5px;
+      }
+
+      tr:last-child td {
+          border-bottom: none;
+      }
+
+      tr:hover td {
+          background-color: #f8f9fa;
       }
 
       .totals-summary {
           page-break-before: always;
+          background-color: var(--light-bg);
+          padding: 20px;
+          border-radius: 8px;
+          margin-top: 40px;
+      }
+
+      .totals-summary table {
+          box-shadow: none;
+          margin-bottom: 0;
+      }
+
+      .totals-summary th,
+      .totals-summary td {
+          border-bottom: none;
+          padding: 8px 15px;
+      }
+
+      .totals-summary tr:last-child td {
+          font-weight: 600;
+          color: var(--primary-color);
+          font-size: 15px;
       }
 
       .footer {
           text-align: center;
-          font-size: 10px;
-          margin-top: 20px;
+          font-size: 12px;
+          margin-top: 40px;
+          padding-top: 20px;
+          border-top: 1px solid var(--border-color);
+          color: var(--text-light);
       }
 
       .no-page-break {
           page-break-after: avoid;
+      }
+
+      .invoice-meta {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 30px;
+      }
+
+      .invoice-meta-item {
+          flex: 1;
+      }
+
+      .invoice-meta-item strong {
+          display: block;
+          color: var(--secondary-color);
+          font-weight: 500;
+          margin-bottom: 5px;
+      }
+
+      .invoice-meta-item span {
+          font-weight: 600;
       }
   </style>
 </head>
@@ -69,6 +189,7 @@
     <div class="company-info">
       <h2 class="company-name">Naeeman</h2>
       <p class="contact-info">
+        123123123<br>
         123 Riyadh Street<br>
         Riyadh<br>
         (966) 5000000<br>
@@ -78,6 +199,23 @@
     </div>
     <div class="invoice-label">
       <h1>INVOICE</h1>
+      <h3>INVOICE FOR: {{ shopName }}</h3>
+    </div>
+  </div>
+
+  <!-- Invoice Meta -->
+  <div class="invoice-meta">
+    <div class="invoice-meta-item">
+      <strong>Invoice Number</strong>
+      <span>{{ invoiceNumber }}</span>
+    </div>
+    <div class="invoice-meta-item">
+      <strong>Date Issued</strong>
+      <span>{{ dateIssued }}</span>
+    </div>
+    <div class="invoice-meta-item">
+      <strong>Due Date</strong>
+      <span>{{ dueDate }}</span>
     </div>
   </div>
 
@@ -89,7 +227,6 @@
     <h3>Totals Summary</h3>
     <table>
       <tr><th>Branch Total Income</th><td>{{ branchTotalIncome }}</td></tr>
-      <tr><th>Total VAT</th><td>{{ totalVAT }}</td></tr>
       <tr><th>Branch Total VAT</th><td>{{ branchTotalVAT }}</td></tr>
       <tr><th>Branch Total Earnings</th><td>{{ branchTotalEarnings }}</td></tr>
       <tr><th>Our Total Share</th><td>{{ ourTotalShare }}</td></tr>
@@ -99,7 +236,7 @@
 
   <!-- Footer -->
   <div class="footer">
-    <p>Due Date: {{ dueDate }}</p>
+    <p>Thank you for your business! | Due Date: {{ dueDate }} | Questions? finance@naeeman.com</p>
   </div>
 </body>
 </html>

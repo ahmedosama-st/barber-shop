@@ -9,15 +9,14 @@ import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
-<<<<<<< HEAD
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { PassThrough } from 'stream';
 import { PdfService } from '@common/pdf.service';
-=======
 import dayjs from 'dayjs';
->>>>>>> master
+import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
+import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 
 @Injectable()
 export class AnalyticsService {
@@ -122,6 +121,7 @@ export class AnalyticsService {
     const branch = await this.entityManager
       .getRepository(BranchEntity)
       .createQueryBuilder('branch')
+      .leftJoinAndSelect('branch.shop', 'shop')
       .innerJoinAndSelect('branch.bookings', 'booking')
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('branch.id = :branchId AND branch.isActive = true', { branchId })
@@ -183,31 +183,82 @@ export class AnalyticsService {
       }
     });
 
+    // Get all booking IDs to fetch discounts
+    const bookingIds = branch.bookings.map((booking) => booking.id);
+
+    // Fetch discounts for all bookings in one query
+    const discounts = await this.entityManager
+      .getRepository(PointsTransactionsEntity)
+      .createQueryBuilder('pointsTransaction')
+      .select('pointsTransaction.booking', 'bookingId')
+      .addSelect('ABS(pointsTransaction.pointsChange)', 'discount')
+      .where('pointsTransaction.booking IN (:...bookingIds)', { bookingIds })
+      .andWhere('pointsTransaction.type = :type', {
+        type: PointsTransactionEnum.Withdrawn,
+      })
+      .getRawMany();
+
+    const rate = parseFloat(
+      await this.settingsService.getSettingsByKey(
+        'pointsToMoneyConversionRate',
+      ),
+    );
+
+    // Create a map of booking ID to discount amount for easy lookup
+    const discountMap = new Map<string, number>();
+    discounts.forEach((discount) => {
+      discountMap.set(
+        discount.bookingId,
+        parseFloat(discount.discount) * rate || 0,
+      );
+    });
+
     // Calculate invoices for each interval
     const intervalInvoices: { [key: string]: any[] } = {};
     for (const [intervalStart, bookings] of Object.entries(twoWeekIntervals)) {
       if (bookings.length > 0) {
+        // Calculate interval period
+        const intervalEnd = new Date(intervalStart);
+        intervalEnd.setDate(intervalEnd.getDate() + 13);
+        const fromDate = new Date(intervalStart).toISOString().split('T')[0];
+        const toDate = intervalEnd.toISOString().split('T')[0];
+
         intervalInvoices[intervalStart] = bookings.map((booking) => {
-          const bookingAmount = booking.totalAmount;
-          const totalVAT = bookingAmount * 0.15;
-          const amountAfterVAT = bookingAmount - totalVAT;
-          const amountAfterFees = amountAfterVAT - myFatoorahFee - transferFee;
+          const discount = discountMap.get(booking.id) || 0;
+          const bookingAmount = booking.totalAmount + discount;
           const ourCommission = bookingAmount * commissionRateDecimal;
-          const vatOnOurCommission = ourCommission * 0.15;
+          const ourCommissionAfterDiscount = Math.max(
+            0,
+            ourCommission - discount,
+          );
+          const vatOnOurCommission = ourCommissionAfterDiscount * 0.15;
+          const vatOnTransferFee = transferFee * 0.15;
+          const totalVAT = bookingAmount * 0.15;
           const vatOnMerchant = totalVAT - vatOnOurCommission;
-          const netMerchantAmount = amountAfterFees - ourCommission;
+          const ourNetCommission =
+            ourCommissionAfterDiscount - vatOnOurCommission;
+          const netMerchantAmount =
+            bookingAmount -
+            (ourCommissionAfterDiscount + vatOnMerchant) -
+            (myFatoorahFee + transferFee + vatOnTransferFee);
 
           return {
             invoiceTotal: bookingAmount,
             invoiceId: booking.audit?.invoiceId || booking.id,
-            ourCommission,
+            ourCommission: ourCommissionAfterDiscount, // Use commission after discount
             vatOnOurCommission,
-            ourNetCommission: ourCommission - vatOnOurCommission,
+            ourNetCommission,
             totalVAT,
             vatOnMerchant,
             myFatoorahFee,
             transferFee,
             netMerchantAmount,
+            discount,
+            timePeriod: {
+              from: fromDate,
+              to: toDate,
+            },
+            taxNumber: branch.taxNumber,
           };
         });
       }
@@ -221,42 +272,47 @@ export class AnalyticsService {
       0,
     );
 
-    const totalVAT = allInvoices.reduce(
-      (sum, invoice) => sum + invoice.totalVAT,
-      0,
-    );
-
-    const branchTotalVAT = allInvoices.reduce(
-      (sum, invoice) => sum + invoice.vatOnMerchant,
-      0,
-    );
-
-    const ourTotalShare = allInvoices.reduce(
-      (sum, invoice) => sum + invoice.ourCommission,
-      0,
-    );
-
-    const totalPaymentGatewayFees = allInvoices.reduce(
-      (sum, invoice) => sum + invoice.myFatoorahFee + invoice.transferFee,
-      0,
-    );
-
-    const branchTotalEarnings = allInvoices.reduce(
-      (sum, invoice) => sum + invoice.netMerchantAmount,
-      0,
-    );
+    const aggregatedTotals = this.getAggregatedTotals(allInvoices);
 
     // Create the final response with invoices split by intervals and single totals
     return {
       invoices: intervalInvoices,
       branchTotalIncome,
-      totalVAT,
-      branchTotalVAT,
-      branchTotalEarnings,
-      ourTotalShare,
-      totalPaymentGatewayFees,
+      ...aggregatedTotals,
+      taxNumber: branch.taxNumber,
+      timePeriod: {
+        from: dateRange.from,
+        to: dateRange.to,
+      },
+      shopName: branch.shop?.name,
+      dateIssued: dayjs().format('YYYY-MM-DD'),
+      invoiceNumber: `INV-${dayjs().format('YYYYMMDDHHmmss')}`,
     };
   }
+
+  private getAggregatedTotals(allInvoices: FlatArray<any[][], 1>[]) {
+    return allInvoices.reduce(
+      (acc, invoice) => {
+        acc.totalVAT += invoice.totalVAT;
+        acc.branchTotalVAT += invoice.vatOnMerchant;
+        acc.ourTotalShare += invoice.ourNetCommission;
+        acc.totalPaymentGatewayFees +=
+          invoice.myFatoorahFee + invoice.transferFee;
+        acc.branchTotalEarnings += invoice.netMerchantAmount;
+        acc.totalDiscounts += invoice.discount;
+        return acc;
+      },
+      {
+        totalVAT: 0,
+        branchTotalVAT: 0,
+        ourTotalShare: 0,
+        totalPaymentGatewayFees: 0,
+        branchTotalEarnings: 0,
+        totalDiscounts: 0,
+      },
+    );
+  }
+
   private async getCustomerMetrics(from: string, to: string) {
     const [totalCustomers, totalBarbers, totalOwners, totalManagers] =
       await Promise.all([
