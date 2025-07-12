@@ -214,7 +214,7 @@ export class BookingController {
   })
   async getBookingDetails(
     @UserId() userId: UUID,
-    @Query('bookingId') bookingId: UUID,
+    @Param('bookingId') bookingId: UUID,
   ) {
     return this.bookingService.getBookingDetails(userId, bookingId);
   }
