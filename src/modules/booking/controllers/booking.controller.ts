@@ -87,11 +87,6 @@ export class BookingController {
     return this.timeslotService.generateTimeSlots();
   }
 
-  @Get('/remove_expired_timeslots')
-  async removeExpiredTimeslots() {
-    return this.timeslotService.removeExpiredTimeslots();
-  }
-
   @Get('/user/history')
   @ApiOperation({ summary: 'Get user booking history' })
   @ApiQuery({

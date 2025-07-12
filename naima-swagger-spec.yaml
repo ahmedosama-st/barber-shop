@@ -755,14 +755,6 @@ paths:
         "200":
           description: ""
       tags: *a8
-  /api/bookings/remove_expired_timeslots:
-    get:
-      operationId: BookingController_removeExpiredTimeslots
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a8
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser

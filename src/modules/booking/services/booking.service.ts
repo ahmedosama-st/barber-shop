@@ -462,10 +462,13 @@ export class BookingService {
       .skip(options.offset ? options.offset : 0)
       .getMany();
 
+    console.log('🚀: getBarberBookings:465 - entities', entities);
     const bookings = plainToInstance(BookingDto, entities, {
       excludeExtraneousValues: true,
       ...options.mapOptions,
     });
+
+    console.log('🚀: getBarberBookings:470 - bookings', bookings);
 
     return chain(bookings)
       .groupBy((booking) => dayjs(booking.bookingDate).format('YYYY-MM-DD'))
