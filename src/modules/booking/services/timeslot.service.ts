@@ -26,6 +26,8 @@ export class TimeSlotService {
     days: number = 7,
     from: Date = dayjs().toDate(),
   ) {
+    await this.cleanupOldSlots();
+
     if (barber) {
       await this.barberQueue.add('createBarberTimeslots', {
         barbers: [barber],
@@ -58,5 +60,19 @@ export class TimeSlotService {
 
       offset += BATCH_SIZE;
     } while (barbersBatch.length === BATCH_SIZE);
+  }
+
+  private async cleanupOldSlots() {
+    const retentionDays = 30;
+    const cutoffDate = dayjs()
+      .subtract(retentionDays, 'day')
+      .format('YYYY-MM-DD');
+
+    await this.timeslotRepository
+      .createQueryBuilder()
+      .delete()
+      .where('date < :cutoffDate', { cutoffDate })
+      .andWhere('id NOT IN (SELECT time_slot_id FROM bookings_time_slots)')
+      .execute();
   }
 }
