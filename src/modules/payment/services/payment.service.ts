@@ -54,8 +54,6 @@ export class PaymentService {
       amount: booking.totalAmount,
     });
 
-    console.log('=>(payment.service.ts:48) auditEntity', auditEntity);
-
     await this.auditRepository.save(auditEntity);
   }
 

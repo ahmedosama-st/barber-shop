@@ -109,8 +109,6 @@ export class BookingService {
           this.userService.findById(userId, { groups: ['internal'] }),
         ]);
 
-        console.log('=>(booking.service.ts:113) barber', barber);
-
         if (
           !barber.available ||
           barber.workingHoursExclusions

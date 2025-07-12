@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
-import { EntityManager } from 'typeorm';
+import { EntityManager, SelectQueryBuilder } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
@@ -10,6 +10,7 @@ import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import dayjs from 'dayjs';
+import { BarberPerformanceResponse } from '@modules/analytics/responses/barber-performance.response';
 
 @Injectable()
 export class AnalyticsService {
@@ -38,15 +39,20 @@ export class AnalyticsService {
     ]);
 
     // Convert barberPerformanceData to the format expected by AnalyticsSummaryDto
-    const barberStats = barberPerformanceData.map((barber) => ({
-      barberId: barber.barberId,
-      completed: barber.bookings.completed,
-      cancelled: barber.bookings.cancelled,
-    }));
+    const barberStats = Array.isArray(barberPerformanceData)
+      ? barberPerformanceData.map((barber) => ({
+          barberId: barber.barberId,
+          completed: barber.bookings.completed,
+          cancelled: barber.bookings.cancelled,
+        }))
+      : [];
 
     // Find the top barber by revenue
     let topBarberByRevenue = { barberId: '', revenue: 0 };
-    if (barberPerformanceData.length > 0) {
+    if (
+      Array.isArray(barberPerformanceData) &&
+      barberPerformanceData.length > 0
+    ) {
       const topBarber = barberPerformanceData.reduce(
         (max, barber) => (barber.revenue > max.revenue ? barber : max),
         barberPerformanceData[0],
@@ -119,177 +125,145 @@ export class AnalyticsService {
     barberId?: UUID,
     from?: string,
     to?: string,
-  ) {
-    // Base query conditions for date range and barber ID
-    const dateRangeCondition = from && to ? { from, to } : {};
-    const barberCondition = barberId ? { barberId } : {};
+  ): Promise<BarberPerformanceResponse> {
+    const applyDateFilter = (query: SelectQueryBuilder<any>) => {
+      if (from && to) {
+        query.andWhere('booking.booking_date BETWEEN :from AND :to', {
+          from,
+          to,
+        });
+      }
+      return query;
+    };
 
-    // Get booking statistics (completed, cancelled, total)
-    const bookingStatsQuery = this.entityManager
-      .getRepository(BookingEntity)
-      .createQueryBuilder('booking')
-      .innerJoin('booking.barber', 'barber')
-      .select('barber.id', 'barberId')
-      .addSelect('COUNT(booking.id)', 'totalBookings')
-      .addSelect(
-        "COUNT(CASE WHEN booking.status = 'Completed' THEN 1 END)",
-        'completed',
-      )
-      .addSelect(
-        "COUNT(CASE WHEN booking.status = 'Cancelled' THEN 1 END)",
-        'cancelled',
-      );
+    const applyBarberFilter = (query: SelectQueryBuilder<any>) => {
+      if (barberId) {
+        query.andWhere('barber.id = :barberId', { barberId });
+      }
+      return query;
+    };
 
-    // Apply date range filter if provided
-    if (from && to) {
-      bookingStatsQuery.andWhere(
-        'booking.booking_date BETWEEN :from AND :to',
-        dateRangeCondition,
-      );
-    }
+    const getBookingStatistics = async () => {
+      const query = this.entityManager
+        .getRepository(BookingEntity)
+        .createQueryBuilder('booking')
+        .where('booking.status != :status', { status: 'Pending' })
+        .innerJoin('booking.barber', 'barber')
+        .innerJoin('barber.user', 'user')
+        .select([
+          'barber.id AS "barberId"',
+          'user.username AS "barberName"',
+          'COUNT(booking.id) AS "totalBookings"',
+          "COUNT(CASE WHEN booking.status = 'Completed' THEN 1 END) AS completed",
+          "COUNT(CASE WHEN booking.status = 'Cancelled' THEN 1 END) AS cancelled",
+        ])
+        .groupBy('barber.id, user.username');
 
-    // Filter by barber ID if provided
-    if (barberId) {
-      bookingStatsQuery.andWhere('barber.id = :barberId', barberCondition);
-    }
+      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+    };
 
-    const bookingStats = await bookingStatsQuery
-      .groupBy('barber.id')
-      .getRawMany();
+    const getRevenueData = async () => {
+      const query = this.entityManager
+        .getRepository(BookingEntity)
+        .createQueryBuilder('booking')
+        .innerJoin('booking.barber', 'barber')
+        .select([
+          'barber.id AS "barberId"',
+          'SUM(booking.total_amount) AS "revenue"',
+        ])
+        .where('booking.status IN (:...statuses)', {
+          statuses: ['Confirmed', 'Completed'],
+        })
+        .groupBy('barber.id');
 
-    // Get revenue information
-    const revenueQuery = this.entityManager
-      .getRepository(BookingEntity)
-      .createQueryBuilder('booking')
-      .innerJoin('booking.barber', 'barber')
-      .select('barber.id', 'barberId')
-      .addSelect('SUM(booking.total_amount)', 'revenue')
-      .where('booking.status IN (:...statuses)', {
-        statuses: ['Confirmed', 'Completed'],
+      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+    };
+
+    const getRatingsData = async () => {
+      const query = this.entityManager
+        .getRepository(ReviewEntity)
+        .createQueryBuilder('review')
+        .innerJoin('review.booking', 'booking')
+        .innerJoin('booking.barber', 'barber')
+        .innerJoin('barber.user', 'user')
+        .select([
+          'barber.id AS "barberId"',
+          'user.username AS "barberName"',
+          'AVG(review.barber_rating) AS "averageRating"',
+          'MAX(review.barber_rating) AS "topRating"',
+          'COUNT(review.id) AS "totalReviews"',
+        ])
+        .where('review.status = :status', { status: 'Filled' })
+        .groupBy('barber.id, user.username');
+
+      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+    };
+
+    const getTopServices = async () => {
+      const query = this.entityManager
+        .createQueryBuilder()
+        .select([
+          'barber.id AS "barberId"',
+          'service.name AS "serviceName"',
+          'COUNT(booking_services.service_id) AS "count"',
+        ])
+        .from('booking_services', 'booking_services')
+        .innerJoin(
+          'services',
+          'service',
+          'service.id = booking_services.service_id',
+        )
+        .innerJoin(
+          'bookings',
+          'booking',
+          'booking.id = booking_services.booking_id',
+        )
+        .innerJoin('barbers', 'barber', 'barber.id = booking.barber_id')
+        .innerJoin('users', 'user', 'user.id = barber.user_id')
+        .where('booking.status IN (:...statuses)', {
+          statuses: ['Confirmed', 'Completed'],
+        })
+        .groupBy('barber.id, service.name')
+        .orderBy('barber.id', 'DESC')
+        .orderBy('count', 'ASC');
+
+      if (from && to) {
+        query.andWhere('booking.booking_date BETWEEN :from AND :to', {
+          from,
+          to,
+        });
+      }
+      if (barberId) {
+        query.andWhere('booking.barber_id = :barberId', { barberId });
+      }
+
+      const results = await query.getRawMany();
+
+      const topServices = {};
+      results.forEach((service) => {
+        if (
+          !topServices[service.barberId] ||
+          topServices[service.barberId].count < service.count
+        ) {
+          topServices[service.barberId] = {
+            serviceName: service.serviceName,
+            count: service.count,
+          };
+        }
       });
+      return topServices;
+    };
 
-    // Apply date range filter if provided
-    if (from && to) {
-      revenueQuery.andWhere(
-        'booking.booking_date BETWEEN :from AND :to',
-        dateRangeCondition,
-      );
-    }
+    const [bookingStats, revenueData, ratingsData, topServices] =
+      await Promise.all([
+        getBookingStatistics(),
+        getRevenueData(),
+        getRatingsData(),
+        getTopServices(),
+      ]);
 
-    // Filter by barber ID if provided
-    if (barberId) {
-      revenueQuery.andWhere('barber.id = :barberId', barberCondition);
-    }
-
-    const revenueData = await revenueQuery.groupBy('barber.id').getRawMany();
-
-    // Get ratings information
-    const ratingsQuery = this.entityManager
-      .getRepository(ReviewEntity)
-      .createQueryBuilder('review')
-      .innerJoin('review.booking', 'booking')
-      .innerJoin('booking.barber', 'barber')
-      .select('barber.id', 'barberId')
-      .addSelect('AVG(review.barber_rating)', 'averageRating')
-      .addSelect('MAX(review.barber_rating)', 'topRating')
-      .addSelect('COUNT(review.id)', 'totalReviews')
-      .where('review.status = :status', { status: 'Filled' });
-
-    // Apply date range filter if provided
-    if (from && to) {
-      ratingsQuery.andWhere(
-        'booking.booking_date BETWEEN :from AND :to',
-        dateRangeCondition,
-      );
-    }
-
-    // Filter by barber ID if provided
-    if (barberId) {
-      ratingsQuery.andWhere('barber.id = :barberId', barberCondition);
-    }
-
-    const ratingsData = await ratingsQuery.groupBy('barber.id').getRawMany();
-
-    // Get top service performed by each barber
-    const topServicesQuery = await this.entityManager.query(`
-        SELECT b.barber_id AS "barberId",
-               s.name      AS "serviceName",
-               COUNT(bs.service_id) AS count
-        FROM booking_services bs
-            JOIN services s
-        ON s.id = bs.service_id
-            JOIN bookings b ON b.id = bs.booking_id
-        WHERE b.status IN ('Confirmed'
-            , 'Completed') ${from && to ? `AND b.booking_date BETWEEN '${from}' AND '${to}'` : ''} ${barberId ? `AND b.barber_id = '${barberId}'` : ''}
-        GROUP BY b.barber_id, s.name
-        ORDER BY b.barber_id, count DESC
-    `);
-
-    // Process top services to get only the top service for each barber
-    const topServicesByBarber = {};
-    topServicesQuery.forEach((service) => {
-      if (
-        !topServicesByBarber[service.barberId] ||
-        topServicesByBarber[service.barberId].count < service.count
-      ) {
-        topServicesByBarber[service.barberId] = {
-          serviceName: service.serviceName,
-          count: service.count,
-        };
-      }
-    });
-
-    // Get highest rated booking for each barber
-    const highestRatedBookingsQuery = this.entityManager
-      .getRepository(ReviewEntity)
-      .createQueryBuilder('review')
-      .innerJoin('review.booking', 'booking')
-      .innerJoin('booking.barber', 'barber')
-      .select('barber.id', 'barberId')
-      .addSelect('booking.id', 'bookingId')
-      .addSelect('review.barber_rating', 'rating')
-      .addSelect('booking.booking_date', 'bookingDate')
-      .where('review.status = :status', { status: 'Filled' });
-
-    // Apply date range filter if provided
-    if (from && to) {
-      highestRatedBookingsQuery.andWhere(
-        'booking.booking_date BETWEEN :from AND :to',
-        dateRangeCondition,
-      );
-    }
-
-    // Filter by barber ID if provided
-    if (barberId) {
-      highestRatedBookingsQuery.andWhere(
-        'barber.id = :barberId',
-        barberCondition,
-      );
-    }
-
-    const highestRatedBookings = await highestRatedBookingsQuery
-      .orderBy('review.barber_rating', 'DESC')
-      .addOrderBy('booking.booking_date', 'DESC')
-      .getRawMany();
-
-    // Process highest rated bookings to get only the highest rated booking for each barber
-    const highestRatedBookingsByBarber = {};
-    highestRatedBookings.forEach((booking) => {
-      if (
-        !highestRatedBookingsByBarber[booking.barberId] ||
-        highestRatedBookingsByBarber[booking.barberId].rating < booking.rating
-      ) {
-        highestRatedBookingsByBarber[booking.barberId] = {
-          bookingId: booking.bookingId,
-          rating: booking.rating,
-          bookingDate: booking.bookingDate,
-        };
-      }
-    });
-
-    // Combine all data into a comprehensive result
-    const result = bookingStats.map((barberStat) => {
-      const barberId = barberStat.barberId;
+    const result = bookingStats.map((stat) => {
+      const barberId = stat.barberId;
       const revenue =
         revenueData.find((r) => r.barberId === barberId)?.revenue || 0;
       const ratings = ratingsData.find((r) => r.barberId === barberId) || {
@@ -297,23 +271,28 @@ export class AnalyticsService {
         topRating: 0,
         totalReviews: 0,
       };
-      const topService = topServicesByBarber[barberId] || {
+      const topService = topServices[barberId] || {
         serviceName: 'None',
         count: 0,
       };
-      const highestRatedBooking = highestRatedBookingsByBarber[barberId] || {
-        bookingId: null,
-        rating: 0,
-        bookingDate: null,
-      };
+
+      const completed = parseInt(stat.completed) || 0;
+      const cancelled = parseInt(stat.cancelled) || 0;
+      const completedToCancelledRatio =
+        cancelled > 0
+          ? (completed / cancelled).toFixed(2)
+          : completed > 0
+            ? '∞'
+            : '0';
 
       return {
         barberId: barberId,
-        barberName: barberStat.barberName,
+        barberName: stat.barberName,
         bookings: {
-          total: parseInt(barberStat.totalBookings) || 0,
-          completed: parseInt(barberStat.completed) || 0,
-          cancelled: parseInt(barberStat.cancelled) || 0,
+          total: parseInt(stat.totalBookings) || 0,
+          completed: completed,
+          cancelled: cancelled,
+          completedToCancelledRatio: completedToCancelledRatio,
         },
         revenue: parseFloat(revenue) || 0,
         ratings: {
@@ -325,15 +304,10 @@ export class AnalyticsService {
           name: topService.serviceName,
           count: parseInt(topService.count) || 0,
         },
-        highestRatedBooking: {
-          bookingId: highestRatedBooking.bookingId,
-          rating: parseFloat(highestRatedBooking.rating) || 0,
-          date: highestRatedBooking.bookingDate,
-        },
       };
     });
 
-    return result;
+    return barberId ? result[0] || null : result;
   }
 
   private async getBookingMetrics(from: string, to: string) {
