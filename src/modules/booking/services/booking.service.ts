@@ -42,6 +42,7 @@ import { LoggerService } from '@common/logger.service';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
+import { ms } from '@common/helpers/helper-fns';
 
 @Injectable()
 export class BookingService {
@@ -235,13 +236,21 @@ export class BookingService {
         await entityManager.update(
           TimeSlotEntity,
           { id: In(timeSlots.map((slot: TimeSlotEntity) => slot.id)) },
-          { status: SlotAvailabilityEnum.Booked },
+          { status: SlotAvailabilityEnum.OnHold },
         );
         const delayMs = Math.max(
           0,
           dayjs(
             `${timeslot.date} ${timeSlots[timeSlots.length - 1].endTime}`,
           ).diff(dayjs(), 'milliseconds'),
+        );
+
+        await this.bookingQueue.add(
+          'checkBookingTimeout',
+          {
+            bookingEntity,
+          },
+          { delay: ms('5m') },
         );
 
         await this.bookingQueue.add(
@@ -626,5 +635,110 @@ export class BookingService {
       },
       { delay: reminderDate.getTime() - Date.now() },
     );
+  }
+
+  async checkBookingTimeout(booking: BookingEntity) {
+    if (booking.status === BookingStatusEnum.Confirmed) {
+      this.logger.warn(
+        `Booking with ID ${booking.id} is confirmed, skipping timeout check.`,
+      );
+      return;
+    }
+
+    // If booking is not confirmed after timeout, it's no longer valid
+    return await this.bookingRepository.manager.transaction(
+      async (entityManager) => {
+        try {
+          this.logger.log(
+            `Booking with ID ${booking.id} has timed out and will be cancelled.`,
+          );
+
+          // Update booking status to cancelled
+          await entityManager.update(
+            BookingEntity,
+            { id: booking.id },
+            {
+              status: BookingStatusEnum.Cancelled,
+              cancellationReason: 'Payment timeout',
+              cancelledAt: dayjs().toDate(),
+            },
+          );
+
+          // Release the time slots for future bookings
+          await entityManager.update(
+            TimeSlotEntity,
+            {
+              id: In(booking.timeSlots.map((slot) => slot.id)),
+              status: SlotAvailabilityEnum.OnHold,
+            },
+            { status: SlotAvailabilityEnum.Available },
+          );
+
+          this.logger.log(
+            `Booking with ID ${booking.id} has been cancelled due to payment timeout. Time slots have been released.`,
+          );
+
+          return { message: 'Booking cancelled due to payment timeout' };
+        } catch (error) {
+          this.logger.error(
+            `Error cancelling timed out booking with ID ${booking.id}: ${error.message}`,
+            error.stack,
+          );
+          throw error;
+        }
+      },
+    );
+  }
+
+  confirmBooking(userId: UUID, bookingId: UUID) {
+    return this.bookingRepository.manager.transaction(async (entityManager) => {
+      const booking = await entityManager.findOne(BookingEntity, {
+        where: { id: bookingId, user: { id: userId } },
+        relations: ['timeSlots'],
+      });
+
+      if (!booking) {
+        throw new NotFoundException('Booking not found');
+      }
+
+      if (booking.status !== BookingStatusEnum.Pending) {
+        throw new BadRequestException('Booking is not pending confirmation');
+      }
+
+      // Check if all time slots are available
+      const timeSlots = await entityManager.find(TimeSlotEntity, {
+        where: {
+          id: In(booking.timeSlots.map((slot) => slot.id)),
+          status: SlotAvailabilityEnum.OnHold,
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (
+        timeSlots.some((slot) => slot.status !== SlotAvailabilityEnum.OnHold)
+      ) {
+        throw new BadRequestException(
+          'One or more time slots are not available',
+        );
+      }
+
+      // Update booking status to confirmed
+      await entityManager.update(
+        BookingEntity,
+        { id: bookingId },
+        { status: BookingStatusEnum.Confirmed },
+      );
+
+      // Mark time slots as booked
+      await entityManager.update(
+        TimeSlotEntity,
+        { id: In(timeSlots.map((slot) => slot.id)) },
+        { status: SlotAvailabilityEnum.Booked },
+      );
+
+      this.logger.log(`Booking with ID ${bookingId} has been confirmed.`);
+
+      return { message: 'Booking confirmed successfully' };
+    });
   }
 }

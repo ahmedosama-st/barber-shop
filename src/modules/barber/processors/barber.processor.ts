@@ -104,6 +104,7 @@ export class BarberProcessor extends WorkerHost {
       }
 
       if (isCreateBarberTimeslotsJob(job)) {
+        console.log('=>(barber.processor.ts:108) job', job);
         if (job.name === 'createBarberTimeslots') {
           await this.createBarberTimeslots(
             job.data.barbers,
@@ -211,6 +212,10 @@ export class BarberProcessor extends WorkerHost {
 
     for (const barber of barbers) {
       const workingHours = barber.workingHours;
+
+      if (workingHours.length === 0) {
+        throw new Error('No working hours found for the given barber');
+      }
       barber.workingHoursExclusions = await this.exclusionRepository.find({
         where: {
           entityType: 'BarberEntity',

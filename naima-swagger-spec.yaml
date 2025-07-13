@@ -728,6 +728,19 @@ paths:
         "201":
           description: ""
       tags: *a8
+  /api/bookings/{bookingId}/confirm:
+    post:
+      operationId: BookingController_confirmBooking
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags: *a8
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -768,6 +781,7 @@ paths:
               - Confirmed
               - Cancelled
               - Completed
+              - Pending
             type: string
         - name: limit
           required: false
@@ -833,6 +847,7 @@ paths:
               - Confirmed
               - Cancelled
               - Completed
+              - Pending
             type: string
       responses:
         "200":
@@ -1486,6 +1501,7 @@ components:
             - Confirmed
             - Cancelled
             - Completed
+            - Pending
           example: Confirmed
         barber:
           type: object
