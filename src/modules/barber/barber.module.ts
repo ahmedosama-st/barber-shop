@@ -14,6 +14,7 @@ import { QUEUES } from '@common/constants';
 import { BarberProcessor } from '@modules/barber/processors/barber.processor';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
+import { AnalyticsModule } from '@modules/analytics/analytics.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { TimeSlotService } from '@modules/booking/services/timeslot.service';
     CommonModule,
     WorkingHoursModule,
     forwardRef(() => BookingModule),
+    AnalyticsModule,
   ],
   providers: [BarberService, BarberProcessor, TimeSlotService],
   controllers: [BarberController],

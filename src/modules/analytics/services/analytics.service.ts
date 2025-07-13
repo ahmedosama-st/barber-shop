@@ -8,9 +8,11 @@ import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
-import { DateRangeQuery } from '@common/requests/date-range.query';
 import dayjs from 'dayjs';
 import { BarberPerformanceResponse } from '@modules/analytics/responses/barber-performance.response';
+import { BarberStatsQuery } from '@modules/analytics/dtos/barber-stats.query';
+import { BarberStatsResponse } from '@modules/analytics/responses/barber-stats.response';
+import { GroupByEnum } from '@common/enums/group-by.enum';
 
 @Injectable()
 export class AnalyticsService {
@@ -18,6 +20,21 @@ export class AnalyticsService {
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
   ) {}
+
+  async getBarberStats(
+    barberId: UUID,
+    query: BarberStatsQuery,
+  ): Promise<BarberStatsResponse | any> {
+    const { from, to, groupBy } = query;
+    const fromDate = dayjs(from);
+    const toDate = dayjs(to);
+
+    if (!groupBy) {
+      return this.getBarberReport(barberId, fromDate, toDate);
+    }
+
+    return this.getBarberGroupedReport(barberId, fromDate, toDate, groupBy);
+  }
 
   async summary(from: string, to: string): Promise<AnalyticsSummaryDto> {
     const [
@@ -30,7 +47,7 @@ export class AnalyticsService {
       operationalEfficiency,
     ] = await Promise.all([
       this.getCustomerMetrics(from, to),
-      this.getBarberPerformance(undefined, from, to),
+      this.getBarberPerformance(from, to),
       this.getBookingMetrics(from, to),
       this.getRevenueMetrics(),
       this.getServicePopularity(),
@@ -38,16 +55,12 @@ export class AnalyticsService {
       this.getOperationalEfficiency(),
     ]);
 
-    // Convert barberPerformanceData to the format expected by AnalyticsSummaryDto
-    const barberStats = Array.isArray(barberPerformanceData)
-      ? barberPerformanceData.map((barber) => ({
-          barberId: barber.barberId,
-          completed: barber.bookings.completed,
-          cancelled: barber.bookings.cancelled,
-        }))
-      : [];
+    const barberStats = barberPerformanceData.map((barber) => ({
+      barberId: barber.barberId,
+      completed: barber.bookings.completed,
+      cancelled: barber.bookings.cancelled,
+    }));
 
-    // Find the top barber by revenue
     let topBarberByRevenue = { barberId: '', revenue: 0 };
     if (
       Array.isArray(barberPerformanceData) &&
@@ -75,13 +88,262 @@ export class AnalyticsService {
     };
   }
 
-  barberAnalytics(barberId: UUID, getBarberAnalyticsRequest: DateRangeQuery) {
-    const { from, to } = getBarberAnalyticsRequest;
-    return this.getBarberPerformance(
-      barberId,
-      dayjs(from).toDate().toDateString(),
-      dayjs(to).toDate().toDateString(),
+  private async getBarberReport(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ) {
+    const [hasBookings, hasRatings, revenue] = await Promise.all([
+      this.hasBookingsForPeriod(barberId, fromDate, toDate),
+      this.hasRatingsForPeriod(barberId, fromDate, toDate),
+      this.getRevenue(barberId, fromDate, toDate),
+    ]);
+
+    const [bookingsStats, ratingsStats] = await Promise.all([
+      hasBookings
+        ? this.getBookingsStats(barberId, fromDate, toDate)
+        : Promise.resolve({}),
+      hasRatings
+        ? this.getRatingsStats(barberId, fromDate, toDate)
+        : Promise.resolve({}),
+    ]);
+
+    return {
+      bookings: bookingsStats,
+      ratings: ratingsStats,
+      revenue,
+    };
+  }
+
+  private async getBarberGroupedReport(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+    groupBy: GroupByEnum,
+  ) {
+    const periods = this.generateDatePeriods(fromDate, toDate, groupBy);
+    const response: BarberStatsResponse = {};
+
+    await Promise.all(
+      periods.map(async (period) => {
+        const periodKey = period.start.format('YYYY-MM-DD');
+
+        const [hasBookings, hasRatings, revenue] = await Promise.all([
+          this.hasBookingsForPeriod(barberId, period.start, period.end),
+          this.hasRatingsForPeriod(barberId, period.start, period.end),
+          this.getRevenue(barberId, period.start, period.end),
+        ]);
+
+        const [bookingsStats, ratingsStats] = await Promise.all([
+          hasBookings
+            ? this.getBookingsStats(barberId, period.start, period.end)
+            : Promise.resolve({}),
+          hasRatings
+            ? this.getRatingsStats(barberId, period.start, period.end)
+            : Promise.resolve({}),
+        ]);
+
+        response[periodKey] = {
+          bookings: bookingsStats,
+          ratings: ratingsStats,
+          revenue,
+        };
+      }),
     );
+
+    return response;
+  }
+
+  private generateDatePeriods(
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+    groupBy: GroupByEnum,
+  ) {
+    const periods = [];
+    let currentStart = fromDate;
+
+    while (
+      currentStart.isBefore(toDate) ||
+      currentStart.isSame(toDate, 'day')
+    ) {
+      let currentEnd = currentStart.endOf(
+        groupBy === GroupByEnum.Day
+          ? 'day'
+          : groupBy === GroupByEnum.Week
+            ? 'week'
+            : 'month',
+      );
+
+      if (currentEnd.isAfter(toDate)) {
+        currentEnd = toDate;
+      }
+
+      periods.push({ start: currentStart, end: currentEnd });
+
+      currentStart = currentStart.add(
+        1,
+        groupBy === GroupByEnum.Day
+          ? 'day'
+          : groupBy === GroupByEnum.Week
+            ? 'week'
+            : 'month',
+      );
+    }
+
+    return periods;
+  }
+
+  private async getBookingsStats(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ) {
+    // Use a single query with conditional aggregation
+    const result = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .select([
+        'COUNT(*) as "totalBookings"',
+        'SUM(CASE WHEN booking.status = :completedStatus THEN 1 ELSE 0 END) as "completedBookings"',
+        'SUM(CASE WHEN booking.status = :cancelledStatus THEN 1 ELSE 0 END) as "cancelledBookings"',
+      ])
+      .where('booking.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: fromDate.toDate(),
+        to: toDate.toDate(),
+      })
+      .setParameters({
+        completedStatus: 'Completed',
+        cancelledStatus: 'Cancelled',
+      })
+      .getRawOne();
+
+    const completedToCancelledRatio =
+      result.cancelledBookings > 0
+        ? Math.round(
+            (result.completedBookings / result.cancelledBookings) * 100,
+          )
+        : result.completedBookings > 0
+          ? 100
+          : 0;
+
+    return {
+      totalBookings: parseInt(result.totalBookings) || 0,
+      completedBookings: parseInt(result.completedBookings) || 0,
+      cancelledBookings: parseInt(result.cancelledBookings) || 0,
+      completedToCancelledRatio,
+    };
+  }
+
+  private async getRatingsStats(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ) {
+    const ratings = await this.entityManager
+      .getRepository(ReviewEntity)
+      .createQueryBuilder('review')
+      .innerJoin('review.booking', 'booking')
+      .select([
+        'review.barber_rating AS rating',
+        'review.barber_comment AS comment',
+      ])
+      .where('review.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: fromDate.toDate(),
+        to: toDate.toDate(),
+      })
+      .andWhere('review.status = :status', { status: 'Filled' })
+      .orderBy('review.barber_rating', 'DESC')
+      .getRawMany();
+
+    if (ratings.length === 0) {
+      return {
+        topRating: 0,
+        topComment: '',
+        averageRating: 0,
+        lowestRating: 0,
+        lowestComment: '',
+      };
+    }
+
+    const sum = ratings.reduce(
+      (acc, { rating }) => acc + parseFloat(rating),
+      0,
+    );
+    const averageRating = sum / ratings.length;
+
+    return {
+      topRating: ratings[0].rating,
+      topComment: ratings[0].comment || '',
+      averageRating,
+      lowestRating: ratings[ratings.length - 1].rating,
+      lowestComment: ratings[ratings.length - 1].comment || '',
+    };
+  }
+
+  private async hasBookingsForPeriod(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ): Promise<boolean> {
+    const result = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .select('1')
+      .where('booking.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: fromDate.toDate(),
+        to: toDate.toDate(),
+      })
+      .limit(1)
+      .getRawOne();
+
+    return !!result;
+  }
+
+  private async hasRatingsForPeriod(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ): Promise<boolean> {
+    const result = await this.entityManager
+      .getRepository(ReviewEntity)
+      .createQueryBuilder('review')
+      .innerJoin('review.booking', 'booking')
+      .select('1')
+      .where('review.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: fromDate.toDate(),
+        to: toDate.toDate(),
+      })
+      .andWhere('review.status = :status', { status: 'Filled' })
+      .limit(1)
+      .getRawOne();
+
+    return !!result;
+  }
+
+  private async getRevenue(
+    barberId: UUID,
+    fromDate: dayjs.Dayjs,
+    toDate: dayjs.Dayjs,
+  ) {
+    const result = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .select('COALESCE(SUM(booking.total_amount), 0)', 'revenue')
+      .where('booking.barber_id = :barberId', { barberId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+        from: fromDate.toDate(),
+        to: toDate.toDate(),
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: ['Confirmed', 'Completed'],
+      })
+      .getRawOne();
+
+    return parseFloat(result.revenue);
   }
 
   private async getCustomerMetrics(from: string, to: string) {
@@ -122,7 +384,6 @@ export class AnalyticsService {
   }
 
   private async getBarberPerformance(
-    barberId?: UUID,
     from?: string,
     to?: string,
   ): Promise<BarberPerformanceResponse> {
@@ -132,13 +393,6 @@ export class AnalyticsService {
           from,
           to,
         });
-      }
-      return query;
-    };
-
-    const applyBarberFilter = (query: SelectQueryBuilder<any>) => {
-      if (barberId) {
-        query.andWhere('barber.id = :barberId', { barberId });
       }
       return query;
     };
@@ -159,7 +413,7 @@ export class AnalyticsService {
         ])
         .groupBy('barber.id, user.username');
 
-      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+      return applyDateFilter(query).getRawMany();
     };
 
     const getRevenueData = async () => {
@@ -176,7 +430,7 @@ export class AnalyticsService {
         })
         .groupBy('barber.id');
 
-      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+      return applyDateFilter(query).getRawMany();
     };
 
     const getRatingsData = async () => {
@@ -196,7 +450,7 @@ export class AnalyticsService {
         .where('review.status = :status', { status: 'Filled' })
         .groupBy('barber.id, user.username');
 
-      return applyBarberFilter(applyDateFilter(query)).getRawMany();
+      return applyDateFilter(query).getRawMany();
     };
 
     const getTopServices = async () => {
@@ -233,9 +487,6 @@ export class AnalyticsService {
           to,
         });
       }
-      if (barberId) {
-        query.andWhere('booking.barber_id = :barberId', { barberId });
-      }
 
       const results = await query.getRawMany();
 
@@ -262,7 +513,7 @@ export class AnalyticsService {
         getTopServices(),
       ]);
 
-    const result = bookingStats.map((stat) => {
+    return bookingStats.map((stat) => {
       const barberId = stat.barberId;
       const revenue =
         revenueData.find((r) => r.barberId === barberId)?.revenue || 0;
@@ -306,8 +557,6 @@ export class AnalyticsService {
         },
       };
     });
-
-    return barberId ? result[0] || null : result;
   }
 
   private async getBookingMetrics(from: string, to: string) {

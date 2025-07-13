@@ -19,4 +19,4 @@ type BarberPerformance = {
   };
 };
 
-export type BarberPerformanceResponse = BarberPerformance | BarberPerformance[];
+export type BarberPerformanceResponse = BarberPerformance[];
