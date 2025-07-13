@@ -65,8 +65,6 @@ export class PaymentService {
       amount: booking.totalAmount,
     });
 
-    console.log('=>(payment.service.ts:48) auditEntity', auditEntity);
-
     await this.auditRepository.save(auditEntity);
 
     // Check if this is the user's first purchase and award referral bonus

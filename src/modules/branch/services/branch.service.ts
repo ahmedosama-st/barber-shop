@@ -149,7 +149,7 @@ export class BranchService {
     await this.shopService.findById(shopId);
     const branch = await this.branchRepository.findOne({
       where: { id: branchId },
-      relations: ['shop', 'services', 'workingHours', 'users'],
+      relations: ['shop', 'services', 'workingHours', 'users', 'barbers'],
     });
 
     if (!branch) {
@@ -158,13 +158,6 @@ export class BranchService {
         `Branch with id ${branchId} not found`,
       );
     }
-
-    branch.services = [];
-    branch.workingHours = [];
-    branch.shop = null;
-    branch.users = [];
-
-    await this.branchRepository.save(branch);
 
     await this.branchRepository.delete(branchId);
   }

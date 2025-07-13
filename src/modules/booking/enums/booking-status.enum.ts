@@ -2,6 +2,7 @@ export enum BookingStatusEnum {
   Confirmed = 'Confirmed',
   Cancelled = 'Cancelled',
   Completed = 'Completed',
+  Pending = 'Pending',
 }
 
 export function isValidTransition(
@@ -11,6 +12,10 @@ export function isValidTransition(
   const transitions = {
     [BookingStatusEnum.Confirmed]: [
       BookingStatusEnum.Completed,
+      BookingStatusEnum.Cancelled,
+    ],
+    [BookingStatusEnum.Pending]: [
+      BookingStatusEnum.Confirmed,
       BookingStatusEnum.Cancelled,
     ],
     [BookingStatusEnum.Completed]: [],

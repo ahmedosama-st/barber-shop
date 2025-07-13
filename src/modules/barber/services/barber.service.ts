@@ -559,7 +559,7 @@ export class BarberService {
     }
 
     // Step 5: Save updated barber
-    await this.branchRepository.save(barber);
+    await this.barberRepository.save(barber);
   }
 
   async findServicesByBarberId(barberId: UUID) {

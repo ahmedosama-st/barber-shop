@@ -2,14 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
-import { IsNull, LessThan, Not, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { QUEUES } from '@common/constants';
 import dayjs from 'dayjs';
 import { LoggerService } from '@common/logger.service';
 import { Queue } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
-import { SlotAvailabilityEnum } from '@modules/booking/enums/slot-availability.enum';
 
 @Injectable()
 export class TimeSlotService {
@@ -27,6 +26,8 @@ export class TimeSlotService {
     days: number = 7,
     from: Date = dayjs().toDate(),
   ) {
+    await this.cleanupOldSlots();
+
     if (barber) {
       await this.barberQueue.add('createBarberTimeslots', {
         barbers: [barber],
@@ -60,17 +61,18 @@ export class TimeSlotService {
       offset += BATCH_SIZE;
     } while (barbersBatch.length === BATCH_SIZE);
   }
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
-  async removeExpiredTimeslots() {
-    await this.timeslotRepository.softDelete({
-      date: LessThan(dayjs().subtract(1, 'day').toDate()),
-    });
 
-    await this.timeslotRepository.update(
-      {
-        deletedAt: Not(IsNull()),
-      },
-      { status: SlotAvailabilityEnum.Closed },
-    );
+  private async cleanupOldSlots() {
+    const retentionDays = 30;
+    const cutoffDate = dayjs()
+      .subtract(retentionDays, 'day')
+      .format('YYYY-MM-DD');
+
+    await this.timeslotRepository
+      .createQueryBuilder()
+      .delete()
+      .where('date < :cutoffDate', { cutoffDate })
+      .andWhere('id NOT IN (SELECT time_slot_id FROM bookings_time_slots)')
+      .execute();
   }
 }
