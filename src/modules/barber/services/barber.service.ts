@@ -310,58 +310,59 @@ export class BarberService {
     );
   }
 
-  async create(createBarberRequest: CreateBarberRequest) {
-    await this.barberRepository.manager.transaction(async (manager) => {
-      // Use the transactional manager within this callback function
-      const branch = await manager.findOne(this.branchRepository.target, {
-        where: { id: createBarberRequest.branchId },
-      });
+    async create(createBarberRequest: CreateBarberRequest): Promise<BarberEntity> {
+      let createdBarber: BarberEntity;
 
-      if (!branch) {
-        throw new NotFoundException('Branch not found');
-      }
+      await this.barberRepository.manager.transaction(async (manager) => {
+        const branch = await manager.findOne(this.branchRepository.target, {
+          where: { id: createBarberRequest.branchId },
+        });
 
-      if (
-        await manager.exists(UserEntity, {
+        if (!branch) {
+          throw new NotFoundException('Branch not found');
+        }
+
+        const userExists = await manager.exists(UserEntity, {
           where: [
             { email: createBarberRequest.email },
             { phoneNumber: createBarberRequest.phoneNumber },
           ],
-        })
-      ) {
-        throw new ConflictException('User already exists');
-      }
-      const user = await manager.save(
-        UserEntity,
-        UserMapper.toEntity({
-          email: createBarberRequest.email,
-          phoneNumber: createBarberRequest.phoneNumber,
-          countryCode: createBarberRequest.countryCode,
-          password: await bcrypt.hash(createBarberRequest.password, 10),
-          username: createBarberRequest.name,
-          role: createBarberRequest.role,
-          isActive: true,
-        }),
-      );
+        });
 
-      await manager.save(PointsEntity, user.points);
+        if (userExists) {
+          throw new ConflictException('User already exists');
+        }
 
-      const barberEntity = BarberMapper.toEntity({
-        yearsOfExperience: createBarberRequest.yearsOfExperience,
-        rating: 0,
-        name: createBarberRequest.name,
-        available: true,
-        user,
-        branch: plainToInstance(BranchDto, branch),
+        const user = await manager.save(
+          UserEntity,
+          UserMapper.toEntity({
+            email: createBarberRequest.email,
+            phoneNumber: createBarberRequest.phoneNumber,
+            countryCode: createBarberRequest.countryCode,
+            password: await bcrypt.hash(createBarberRequest.password, 10),
+            username: createBarberRequest.name,
+            role: createBarberRequest.role,
+            isActive: true,
+          }),
+        );
+
+        await manager.save(PointsEntity, user.points);
+
+        const barberEntity = BarberMapper.toEntity({
+          yearsOfExperience: createBarberRequest.yearsOfExperience,
+          rating: 0,
+          name: createBarberRequest.name,
+          available: true,
+          user,
+          branch: plainToInstance(BranchDto, branch),
+        });
+
+        createdBarber = await manager.save(BarberEntity, barberEntity);
+        await this.timeslotService.generateTimeSlots(createdBarber);
       });
 
-      // Save barberEntity using EntityManager to stay within the transaction
-      const barber = await manager.save(BarberEntity, barberEntity);
-
-      await this.timeslotService.generateTimeSlots(barber);
-    });
-  }
-
+      return createdBarber;
+    }
   async findAll() {
     return plainToInstance(
       BarberDto,
