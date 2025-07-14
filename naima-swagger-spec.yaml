@@ -202,6 +202,72 @@ paths:
       security:
         - bearer: []
       tags: *a2
+  /api/users/managers-owners:
+    post:
+      description: Creates a new user with Owner or Manager role. Only existing admins
+        can use this endpoint.
+      operationId: UserController_createOwnerOrManager
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOwnerManagerRequest"
+      responses:
+        "201":
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+      security:
+        - bearer: []
+      summary: Create Owner or Manager User
+      tags: *a2
+    get:
+      description: Retrieves all users with Manager or Owner roles. Only existing
+        admins can use this endpoint. Supports filtering by name and role.
+      operationId: UserController_getManagersAndOwners
+      parameters:
+        - name: name
+          required: false
+          in: query
+          description: Filter by user name (partial match)
+          schema:
+            example: John
+            type: string
+        - name: role
+          required: false
+          in: query
+          description: Filter by user role
+          schema:
+            example: Owner
+            enum:
+              - Owner
+              - Manager
+            type: string
+      responses:
+        "200":
+          description: List of managers and owners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserDto"
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+      security:
+        - bearer: []
+      summary: Get Managers and Owners
+      tags: *a2
   /api/settings:
     get:
       operationId: SettingsController_getSettings
@@ -1856,6 +1922,49 @@ components:
         - barbers
         - isOpen
         - isFavorite
+    CreateOwnerManagerRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+        username:
+          type: string
+          description: User full name
+          example: John Doe
+        deviceToken:
+          type: string
+          description: User device token
+        referralCode:
+          type: string
+          description: Referral code
+        role:
+          type: string
+          description: User role - Owner or Manager
+          enum:
+            - Owner
+            - Manager
+          example: Owner
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
+        - username
+        - role
     BonusPercentageDto:
       type: object
       properties: {}

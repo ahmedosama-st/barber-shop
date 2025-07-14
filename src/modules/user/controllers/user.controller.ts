@@ -5,7 +5,8 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  Body
+  Body,
+  Query
 } from '@nestjs/common';
 import { UserService } from '@modules/user/services/user.service';
 import { UUID } from '@common/types/uuid.type';
@@ -14,10 +15,13 @@ import {
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiResponse,
+  ApiOperation,
 } from '@nestjs/swagger';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
+import { CreateOwnerManagerRequest } from '@modules/user/requests/create-owner-manager.request';
+import { GetUsersQueryDto } from '@modules/user/dto/get-users-query.dto';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
 
@@ -76,5 +80,62 @@ export class UserController {
       null, // no picture
       RolesEnum.Admin // specify admin role
     );
+  }
+
+  @Post('managers-owners')
+  @ApiOperation({
+    summary: 'Create Owner or Manager User',
+    description: 'Creates a new user with Owner or Manager role. Only existing admins can use this endpoint.',
+  })
+  @ApiResponse({
+    type: UserDto,
+    description: 'User created successfully',
+    status: HttpStatus.CREATED,
+  })
+  @ApiResponse({
+    description: 'Unauthorized - Admin role required',
+    status: HttpStatus.UNAUTHORIZED,
+  })
+  @ApiResponse({
+    description: 'Forbidden - Insufficient permissions',
+    status: HttpStatus.FORBIDDEN,
+  })
+  @Roles(RolesEnum.Admin) // Only existing admins can create owners and managers
+  @ApiBearerAuth()
+  async createOwnerOrManager(
+    @Body() createUserRequest: CreateOwnerManagerRequest
+  ) {
+    const { role, ...userRequest } = createUserRequest;
+    return this.userService.create(
+      userRequest,
+      null, // no picture
+      role // specify owner or manager role
+    );
+  }
+
+  @Get('managers-owners')
+  @ApiOperation({
+    summary: 'Get Managers and Owners',
+    description: 'Retrieves all users with Manager or Owner roles. Only existing admins can use this endpoint. Supports filtering by name and role.',
+  })
+  @ApiResponse({
+    type: [UserDto],
+    description: 'List of managers and owners',
+    status: HttpStatus.OK,
+  })
+  @ApiResponse({
+    description: 'Unauthorized - Admin role required',
+    status: HttpStatus.UNAUTHORIZED,
+  })
+  @ApiResponse({
+    description: 'Forbidden - Insufficient permissions',
+    status: HttpStatus.FORBIDDEN,
+  })
+  @Roles(RolesEnum.Admin) // Only existing admins can access this endpoint
+  @ApiBearerAuth()
+  async getManagersAndOwners(
+    @Query() query: GetUsersQueryDto
+  ) {
+    return this.userService.getManagersAndOwners(query);
   }
 }

@@ -23,6 +23,8 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
 import { RolesEnum } from '@common/enums/roles.enum';
+import { GetUsersQueryDto } from '@modules/user/dto/get-users-query.dto';
+import { Like, In } from 'typeorm';
 
 @Injectable()
 export class UserService {
@@ -93,6 +95,8 @@ export class UserService {
     this.logger.log('User created successfully', user);
     return { ...user, id: createdEntity.id };
   }
+  
+ 
 
   async createUserDeviceTokens(
     user: UserEntity,
@@ -242,6 +246,31 @@ export class UserService {
     }
 
     return user;
+  }
+
+  async getManagersAndOwners(query: GetUsersQueryDto): Promise<UserDto[]> {
+    const whereConditions: any = {
+      role: In([RolesEnum.Manager, RolesEnum.Owner]),
+    };
+
+    // Add name filter if provided
+    if (query.name) {
+      whereConditions.username = Like(`%${query.name}%`);
+    }
+
+    // Add role filter if provided
+    if (query.role) {
+      whereConditions.role = query.role;
+    }
+
+    const users = await this.userRepository.find({
+      where: whereConditions,
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    return users.map(user => plainToInstance(UserDto, user, { groups: ['admin'] }));
   }
 
   private async generateUniqueReferralCode(): Promise<string> {
