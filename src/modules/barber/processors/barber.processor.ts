@@ -104,7 +104,6 @@ export class BarberProcessor extends WorkerHost {
       }
 
       if (isCreateBarberTimeslotsJob(job)) {
-        console.log('=>(barber.processor.ts:108) job', job);
         if (job.name === 'createBarberTimeslots') {
           await this.createBarberTimeslots(
             job.data.barbers,
@@ -112,6 +111,7 @@ export class BarberProcessor extends WorkerHost {
             job.data.from,
           );
         }
+        return;
       }
 
       throw new Error(`Unknown job name or invalid job data: ${job.name}`);
