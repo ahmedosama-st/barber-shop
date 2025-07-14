@@ -68,6 +68,13 @@ export class BookingController {
   ) {
     return this.bookingService.createReminder(userId, bookingId);
   }
+  @Post('/:bookingId/confirm')
+  confirmBooking(
+    @UserId() userId: UUID,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: UUID,
+  ) {
+    return this.bookingService.confirmBooking(userId, bookingId);
+  }
 
   @Patch('/:bookingId/cancel')
   async cancelBooking(
@@ -85,11 +92,6 @@ export class BookingController {
   @Get('/generate_timeslots')
   async generateTimeslots() {
     return this.timeslotService.generateTimeSlots();
-  }
-
-  @Get('/remove_expired_timeslots')
-  async removeExpiredTimeslots() {
-    return this.timeslotService.removeExpiredTimeslots();
   }
 
   @Get('/user/history')
@@ -219,7 +221,7 @@ export class BookingController {
   })
   async getBookingDetails(
     @UserId() userId: UUID,
-    @Query('bookingId') bookingId: UUID,
+    @Param('bookingId') bookingId: UUID,
   ) {
     return this.bookingService.getBookingDetails(userId, bookingId);
   }

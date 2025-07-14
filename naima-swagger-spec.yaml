@@ -728,6 +728,19 @@ paths:
         "201":
           description: ""
       tags: *a8
+  /api/bookings/{bookingId}/confirm:
+    post:
+      operationId: BookingController_confirmBooking
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags: *a8
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -755,14 +768,6 @@ paths:
         "200":
           description: ""
       tags: *a8
-  /api/bookings/remove_expired_timeslots:
-    get:
-      operationId: BookingController_removeExpiredTimeslots
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a8
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -776,6 +781,7 @@ paths:
               - Confirmed
               - Cancelled
               - Completed
+              - Pending
             type: string
         - name: limit
           required: false
@@ -841,6 +847,7 @@ paths:
               - Confirmed
               - Cancelled
               - Completed
+              - Pending
             type: string
       responses:
         "200":
@@ -869,6 +876,31 @@ paths:
           description: Booking not found
       summary: Get booking details for a user
       tags: *a8
+  /api/analytics/summary:
+    get:
+      operationId: AnalyticsController_getSummary
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: &a9
+        - Analytics
+  /api/analytics/{barberId}/stats:
+    get:
+      description: Fetches statistics for a specific barber by their ID, grouped by
+        day, week, or month.
+      operationId: AnalyticsController_getBarberStats
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The barber statistics
+      summary: Get barber statistics
+      tags: *a9
   /api/shops:
     post:
       operationId: ShopController_create
@@ -888,7 +920,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: &a9
+      tags: &a10
         - Shop
     get:
       operationId: ShopController_findAll
@@ -904,7 +936,7 @@ paths:
                   $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a9
+      tags: *a10
   /api/shops/{id}:
     patch:
       operationId: ShopController_update
@@ -929,7 +961,7 @@ paths:
                 $ref: "#/components/schemas/ShopDto"
       security:
         - bearer: []
-      tags: *a9
+      tags: *a10
     delete:
       operationId: ShopController_delete
       parameters:
@@ -943,7 +975,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a9
+      tags: *a10
   /api/services:
     post:
       operationId: ServiceController_create
@@ -957,7 +989,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: &a10
+      tags: &a11
         - Service
     get:
       operationId: ServiceController_findAll
@@ -965,7 +997,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
   /api/services/{serviceId}:
     patch:
       operationId: ServiceController_update
@@ -984,7 +1016,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
     delete:
       operationId: ServiceController_delete
       parameters:
@@ -996,7 +1028,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
     get:
       operationId: ServiceController_findById
       parameters:
@@ -1008,7 +1040,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a10
+      tags: *a11
   /api/points/claims:
     get:
       operationId: PointsController_getFinancialClaims
@@ -1018,7 +1050,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: &a11
+      tags: &a12
         - Points
   /api/points/redeem:
     post:
@@ -1035,7 +1067,7 @@ paths:
           description: ""
       security:
         - bearer: []
-      tags: *a11
+      tags: *a12
   /api/points/claims/review:
     get:
       operationId: PointsController_listClaimsForReview
@@ -1043,7 +1075,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a11
+      tags: *a12
   /api/points/claims/{id}/approve:
     patch:
       operationId: PointsController_approveRedemption
@@ -1056,7 +1088,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a11
+      tags: *a12
   /api/points/claims/{id}/reject:
     patch:
       operationId: PointsController_rejectRedemption
@@ -1075,7 +1107,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a11
+      tags: *a12
   /api/payments/successful:
     post:
       operationId: PaymentController_handleSuccess
@@ -1089,7 +1121,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: &a12
+      tags: &a13
         - Payment
   /api/payments/failure:
     post:
@@ -1104,7 +1136,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a12
+      tags: *a13
   /api/payments/audits:
     get:
       operationId: PaymentController_getAudits
@@ -1112,7 +1144,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a12
+      tags: *a13
   /api/reviews:
     get:
       operationId: ReviewController_getReviews
@@ -1120,7 +1152,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a13
+      tags: &a14
         - Review
     post:
       operationId: ReviewController_createReview
@@ -1134,7 +1166,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a13
+      tags: *a14
   /api/reviews/branch/{branchId}:
     get:
       operationId: ReviewController_getBranchReviews
@@ -1147,7 +1179,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a13
+      tags: *a14
   /api/reviews/barber/{barberId}:
     get:
       operationId: ReviewController_getBarberReviews
@@ -1160,7 +1192,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a13
+      tags: *a14
   /api/reviews/{reviewId}/dismiss:
     post:
       operationId: ReviewController_dismissReview
@@ -1174,15 +1206,7 @@ paths:
         "201":
           description: ""
       tags: *a13
-  /api/analytics/summary:
-    get:
-      operationId: AnalyticsController_getSummary
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: &a14
-        - Analytics
+
   /api/analytics/branches/{branchId}/finance:
     get:
       operationId: AnalyticsController_getBranchFinance
@@ -1533,6 +1557,7 @@ components:
             - Confirmed
             - Cancelled
             - Completed
+            - Pending
           example: Confirmed
         barber:
           type: object

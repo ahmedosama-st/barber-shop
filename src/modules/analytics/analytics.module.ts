@@ -8,6 +8,7 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { CommonModule } from '@common/common.module';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { CommonModule } from '@common/common.module';
       UserEntity,
       BranchEntity,
       ShopEntity,
+      ReviewEntity,
     ]),
     CommonModule,
   ],

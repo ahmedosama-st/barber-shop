@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Query,
@@ -13,17 +14,20 @@ import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
 import { Response } from 'express';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { BarberStatsQuery } from '@modules/analytics/dtos/barber-stats.query';
+import dayjs from 'dayjs';
 
 @Controller('analytics')
 export class AnalyticsController {
-  constructor(private readonly analyticsService: AnalyticsService) {}
+  constructor(private readonly statisticsService: AnalyticsService) {}
 
   @Get('summary')
-  @Roles(RolesEnum.Admin, RolesEnum.Owner)
+  @Roles(RolesEnum.Admin, RolesEnum.Barber)
   getSummary(@Query() getAnalyticsSummaryRequest: DateRangeQuery) {
-    return this.analyticsService.summary(
-      getAnalyticsSummaryRequest.from.toDateString(),
-      getAnalyticsSummaryRequest.to.toDateString(),
+    return this.statisticsService.summary(
+      dayjs(getAnalyticsSummaryRequest.from).format('YYYY-MM-DD'),
+      dayjs(getAnalyticsSummaryRequest.to).format('YYYY-MM-DD'),
     );
   }
 
@@ -33,31 +37,28 @@ export class AnalyticsController {
     @Param('branchId') branchId: UUID,
     @Query() getBranchFinanceRequest: DateRangeQuery,
   ) {
-    return this.analyticsService.branchFinance(
+    return this.statisticsService.branchFinance(
       branchId,
       getBranchFinanceRequest,
     );
   }
 
-  @Get('barber/:barberId')
+  @Get('/:barberId/stats')
+  @ApiOperation({
+    summary: 'Get barber statistics',
+    description:
+      'Fetches statistics for a specific barber by their ID, grouped by day, week, or month.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'The barber statistics',
+  })
   @Roles(RolesEnum.Barber, RolesEnum.Admin)
-  getBarberAnalytics(
-    @Param('barberId') barberId: UUID,
-    @Query() getBarberAnalyticsRequest: DateRangeQuery,
+  async getBarberStats(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+    @Query() query: BarberStatsQuery,
   ) {
-    return this.analyticsService.barberAnalytics(
-      barberId,
-      getBarberAnalyticsRequest,
-    );
-  }
-
-  @Get('barber')
-  @Roles(RolesEnum.Barber, RolesEnum.Admin)
-  getAllBarbersAnalytics(@Query() getBarberAnalyticsRequest: DateRangeQuery) {
-    return this.analyticsService.barberAnalytics(
-      undefined,
-      getBarberAnalyticsRequest,
-    );
+    return this.statisticsService.getBarberStats(barberId, query);
   }
 
   @Get('invoice-breakdown/:branchId')
@@ -67,7 +68,10 @@ export class AnalyticsController {
     @Query()
     dateRange: DateRangeQuery,
   ): Promise<InvoiceBreakdownResponse> {
-    return this.analyticsService.calculateInvoiceBreakdown(branchId, dateRange);
+    return this.statisticsService.calculateInvoiceBreakdown(
+      branchId,
+      dateRange,
+    );
   }
 
   @Get('invoice-breakdown/:branchId/pdf')
@@ -76,13 +80,13 @@ export class AnalyticsController {
     @Query() dateRange: DateRangeQuery,
     @Res() res: Response,
   ) {
-    const breakdown = await this.analyticsService.calculateInvoiceBreakdown(
+    const breakdown = await this.statisticsService.calculateInvoiceBreakdown(
       branchId,
       dateRange,
     );
 
     const pdfStream =
-      await this.analyticsService.exportInvoiceBreakdownToPdf(breakdown);
+      await this.statisticsService.exportInvoiceBreakdownToPdf(breakdown);
 
     res.setHeader(
       'Content-disposition',

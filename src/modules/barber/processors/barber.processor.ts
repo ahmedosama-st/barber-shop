@@ -111,6 +111,7 @@ export class BarberProcessor extends WorkerHost {
             job.data.from,
           );
         }
+        return;
       }
 
       throw new Error(`Unknown job name or invalid job data: ${job.name}`);
@@ -211,6 +212,10 @@ export class BarberProcessor extends WorkerHost {
 
     for (const barber of barbers) {
       const workingHours = barber.workingHours;
+
+      if (workingHours.length === 0) {
+        throw new Error('No working hours found for the given barber');
+      }
       barber.workingHoursExclusions = await this.exclusionRepository.find({
         where: {
           entityType: 'BarberEntity',

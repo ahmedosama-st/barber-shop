@@ -33,8 +33,8 @@ import { PdfService } from '@common/pdf.service';
           },
           defaultJobOptions: {
             attempts: 3,
-            removeOnComplete: true,
-            removeOnFail: true,
+            removeOnComplete: 500,
+            removeOnFail: 500,
             backoff: {
               type: 'fixed',
               delay: 2000,
