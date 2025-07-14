@@ -1205,6 +1205,67 @@ paths:
       responses:
         "201":
           description: ""
+      tags: *a13
+
+  /api/analytics/branches/{branchId}/finance:
+    get:
+      operationId: AnalyticsController_getBranchFinance
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/barber/{barberId}:
+    get:
+      operationId: AnalyticsController_getBarberAnalytics
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/barber:
+    get:
+      operationId: AnalyticsController_getAllBarbersAnalytics
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/invoice-breakdown/{branchId}:
+    get:
+      operationId: AnalyticsController_calculateInvoiceBreakdown
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/invoice-breakdown/{branchId}/pdf:
+    get:
+      operationId: AnalyticsController_getInvoiceBreakdownPdf
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
       tags: *a14
 info:
   title: Naima API service API
@@ -1718,6 +1779,10 @@ components:
           type: boolean
           description: Indicates whether the branch is marked as favorite by the user
           example: false
+        commissionPercentage:
+          type: number
+          description: Commission percentage for the branch
+          example: 10
       required:
         - id
         - latitude
@@ -1734,6 +1799,7 @@ components:
         - barbers
         - isOpen
         - isFavorite
+        - commissionPercentage
     SettingsDto:
       type: object
       properties: {}
@@ -1800,6 +1866,10 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
       required:
         - longitude
         - countryCode
@@ -1809,6 +1879,7 @@ components:
         - city
         - buildingNumber
         - postalCode
+        - taxNumber
     UpdateBranchRequest:
       type: object
       properties:
@@ -1844,6 +1915,10 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
     CreateWorkingHourRequest:
       type: object
       properties: {}

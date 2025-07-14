@@ -57,4 +57,14 @@ export class SettingsDto {
   @Min(0)
   @Max(1) // Customer bonus percentage (0-1)
   pointsToMoneyConversionRate: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  myFatoorahFee: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  transferFee: number;
 }

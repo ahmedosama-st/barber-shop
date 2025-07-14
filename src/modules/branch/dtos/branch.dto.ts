@@ -136,4 +136,12 @@ export class BranchDto {
   })
   @Expose()
   isFavorite: boolean;
+
+  @Expose()
+  @ApiProperty({
+    description: 'Commission percentage for the branch',
+    example: 10,
+  })
+  @Transform(({ value }) => (value ? parseFloat(value) : value))
+  commissionPercentage: number;
 }

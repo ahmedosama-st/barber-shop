@@ -99,4 +99,13 @@ export class UpdateBranchRequest {
     description: 'Building number at which the shop resides',
   })
   postalCode: string;
+
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: 'VAT123456789',
+    type: String,
+    description: 'Tax number of the branch',
+  })
+  taxNumber: string;
 }
