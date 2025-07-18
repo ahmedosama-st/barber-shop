@@ -181,6 +181,10 @@ export class BookingService {
           );
         }
 
+        // Step 1: Handle points usage and calculate totalAmount
+        let actualPointsUsed = 0;
+        let discount = 0;
+
         if (usePoints) {
           const pointsEntity = await entityManager.findOne(PointsEntity, {
             where: { user: { id: userId } },
@@ -190,7 +194,8 @@ export class BookingService {
           if (!pointsEntity) {
             throw new NotFoundException('User points not found');
           }
-          const userPoints = Number(user.points) || 0;
+
+          const userPoints = Number(pointsEntity.points) || 0;
           const pointsToUse = Math.floor(userPoints / 100) * 100;
 
           const rate = parseFloat(
@@ -203,7 +208,7 @@ export class BookingService {
             throw new InternalServerErrorException('Invalid conversion rate');
           }
 
-          const discount = pointsToUse * rate;
+          discount = pointsToUse * rate;
 
           // Cap the discount to the booking total to prevent negative amounts
           totalAmount = Math.max(
@@ -211,8 +216,9 @@ export class BookingService {
             parseFloat((totalAmount - discount).toFixed(2)),
           );
 
-          const actualPointsUsed = Math.floor(discount / rate);
+          actualPointsUsed = Math.floor(discount / rate);
 
+          // Update user's points balance
           await entityManager.update(
             PointsEntity,
             { id: pointsEntity.id },
@@ -220,6 +226,7 @@ export class BookingService {
           );
         }
 
+        // Step 2: Create the booking entity
         const bookingEntity = BookingMapper.toEntity({
           ...createBookingRequest,
           totalAmount,
@@ -232,12 +239,26 @@ export class BookingService {
           services,
         });
 
+        const savedBooking = await entityManager.save(bookingEntity);
+
+        // Step 3: Create PointsTransactionsEntity after booking is saved
+        if (usePoints && actualPointsUsed > 0) {
+          await entityManager.save(PointsTransactionsEntity, {
+            user: { id: userId },
+            pointsChange: -actualPointsUsed,
+            type: PointsTransactionEnum.Withdrawn,
+            booking: { id: savedBooking.id }, // Now we have the booking id
+            description: `Booking with ID ${savedBooking.id} used ${actualPointsUsed} points for a discount of ${discount}`,
+          });
+        }
+
         await entityManager.save(bookingEntity);
         await entityManager.update(
           TimeSlotEntity,
           { id: In(timeSlots.map((slot: TimeSlotEntity) => slot.id)) },
           { status: SlotAvailabilityEnum.OnHold },
         );
+
         const delayMs = Math.max(
           0,
           dayjs(

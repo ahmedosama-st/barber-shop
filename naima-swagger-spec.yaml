@@ -1364,6 +1364,67 @@ paths:
       responses:
         "201":
           description: ""
+      tags: *a13
+
+  /api/analytics/branches/{branchId}/finance:
+    get:
+      operationId: AnalyticsController_getBranchFinance
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/barber/{barberId}:
+    get:
+      operationId: AnalyticsController_getBarberAnalytics
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/barber:
+    get:
+      operationId: AnalyticsController_getAllBarbersAnalytics
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/invoice-breakdown/{branchId}:
+    get:
+      operationId: AnalyticsController_calculateInvoiceBreakdown
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a14
+  /api/analytics/invoice-breakdown/{branchId}/pdf:
+    get:
+      operationId: AnalyticsController_getInvoiceBreakdownPdf
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
       tags: *a14
 info:
   title: Naima API service API
@@ -1906,6 +1967,10 @@ components:
           type: boolean
           description: Indicates whether the branch is marked as favorite by the user
           example: false
+        commissionPercentage:
+          type: number
+          description: Commission percentage for the branch
+          example: 10
       required:
         - id
         - latitude
@@ -1922,50 +1987,8 @@ components:
         - barbers
         - isOpen
         - isFavorite
-    CreateOwnerManagerRequest:
-      type: object
-      properties:
-        email:
-          type: string
-          description: User email
-          example: johnDoe@gmail.com
-        password:
-          type: string
-          description: User password
-          example: password
-        phoneNumber:
-          type: string
-          description: Phone Number without country code
-          example: "552121221"
-        countryCode:
-          type: string
-          description: Country code
-          example: "+966"
-        username:
-          type: string
-          description: User full name
-          example: John Doe
-        deviceToken:
-          type: string
-          description: User device token
-        referralCode:
-          type: string
-          description: Referral code
-        role:
-          type: string
-          description: User role - Owner or Manager
-          enum:
-            - Owner
-            - Manager
-          example: Owner
-      required:
-        - email
-        - password
-        - phoneNumber
-        - countryCode
-        - username
-        - role
-    BonusPercentageDto:
+        - commissionPercentage
+    SettingsDto:
       type: object
       properties: {}
     SettingsDto:
@@ -2095,6 +2118,10 @@ components:
           type: number
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
       required:
         - longitude
         - countryCode
@@ -2104,6 +2131,7 @@ components:
         - city
         - buildingNumber
         - postalCode
+        - taxNumber
     UpdateBranchRequest:
       type: object
       properties:
@@ -2139,6 +2167,10 @@ components:
           type: string
           example: "12345"
           description: Building number at which the shop resides
+        taxNumber:
+          type: string
+          example: VAT123456789
+          description: Tax number of the branch
     CreateWorkingHourRequest:
       type: object
       properties:

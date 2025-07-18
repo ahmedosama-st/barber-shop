@@ -117,4 +117,14 @@ export class SettingsDto {
   @Max(1) // Referral bonus percentage (0-1)
   @IsOptional()
   referralBonusPercentage?: number; // Points percentage awarded when someone uses your referral code
+  
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  myFatoorahFee: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  transferFee: number;
 }

@@ -14,6 +14,7 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { Expose } from 'class-transformer';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { WorkingHourExclusionEntity } from '@modules/working-hours/entities/working-hour-exclusion.entity';
 import { PolymorphicChildren } from 'typeorm-polymorphic';
 
@@ -74,6 +75,9 @@ export class BranchEntity extends AbstractEntity {
   @PolymorphicChildren(() => WorkingHourExclusionEntity)
   workingHoursExclusions: WorkingHourExclusionEntity[];
 
+  @OneToMany(() => BookingEntity, (booking) => booking.branch)
+  bookings: BookingEntity[];
+
   @OneToMany(() => BarberEntity, (barber) => barber.branch)
   barbers: BarberEntity[];
 
@@ -91,4 +95,19 @@ export class BranchEntity extends AbstractEntity {
 
   @Column({ type: 'text', nullable: true })
   qrcode: string;
+
+  @Column({ type: 'boolean', default: false })
+  isActive: boolean;
+
+  @Column({
+    type: 'decimal',
+    transformer: {
+      from: (value: number) => Number(value),
+      to: (value: number) => Number(value),
+    },
+  })
+  commission: number;
+
+  @Column({ type: 'varchar', unique: true })
+  taxNumber: string;
 }

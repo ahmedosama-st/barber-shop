@@ -18,6 +18,7 @@ import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { UUID } from '@common/types/uuid.type';
+import { AuditEntity } from '@modules/payment/entities/audit.entity';
 
 @Entity('bookings')
 export class BookingEntity extends AbstractEntity {
@@ -60,7 +61,20 @@ export class BookingEntity extends AbstractEntity {
   })
   status: BookingStatusEnum;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: {
+      from(value: string): number {
+        return parseFloat(value);
+      },
+      to(value: number): string {
+        return value.toFixed(2);
+      },
+    },
+  })
   totalAmount: number;
 
   @Column({ type: 'timestamp', nullable: true })
@@ -89,4 +103,7 @@ export class BookingEntity extends AbstractEntity {
 
   @Column({ type: 'timestamp', nullable: true })
   completedAt: Date;
+
+  @OneToOne(() => AuditEntity, (audit) => audit.booking)
+  audit: AuditEntity;
 }

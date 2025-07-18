@@ -5,12 +5,15 @@ import {
   Param,
   ParseUUIDPipe,
   Query,
+  Res,
 } from '@nestjs/common';
 import { AnalyticsService } from '@modules/analytics/services/analytics.service';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import { UUID } from '@common/types/uuid.type';
+import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
+import { Response } from 'express';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BarberStatsQuery } from '@modules/analytics/dtos/barber-stats.query';
 import dayjs from 'dayjs';
@@ -25,6 +28,18 @@ export class AnalyticsController {
     return this.statisticsService.summary(
       dayjs(getAnalyticsSummaryRequest.from).format('YYYY-MM-DD'),
       dayjs(getAnalyticsSummaryRequest.to).format('YYYY-MM-DD'),
+    );
+  }
+
+  @Get('branches/:branchId/finance')
+  @Roles(RolesEnum.Admin)
+  getBranchFinance(
+    @Param('branchId') branchId: UUID,
+    @Query() getBranchFinanceRequest: DateRangeQuery,
+  ) {
+    return this.statisticsService.branchFinance(
+      branchId,
+      getBranchFinanceRequest,
     );
   }
 
@@ -44,5 +59,41 @@ export class AnalyticsController {
     @Query() query: BarberStatsQuery,
   ) {
     return this.statisticsService.getBarberStats(barberId, query);
+  }
+
+  @Get('invoice-breakdown/:branchId')
+  @Roles(RolesEnum.Admin, RolesEnum.Owner)
+  calculateInvoiceBreakdown(
+    @Param('branchId', ParseUUIDPipe) branchId: UUID,
+    @Query()
+    dateRange: DateRangeQuery,
+  ): Promise<InvoiceBreakdownResponse> {
+    return this.statisticsService.calculateInvoiceBreakdown(
+      branchId,
+      dateRange,
+    );
+  }
+
+  @Get('invoice-breakdown/:branchId/pdf')
+  async getInvoiceBreakdownPdf(
+    @Param('branchId') branchId: UUID,
+    @Query() dateRange: DateRangeQuery,
+    @Res() res: Response,
+  ) {
+    const breakdown = await this.statisticsService.calculateInvoiceBreakdown(
+      branchId,
+      dateRange,
+    );
+
+    const pdfStream =
+      await this.statisticsService.exportInvoiceBreakdownToPdf(breakdown);
+
+    res.setHeader(
+      'Content-disposition',
+      `attachment; filename=invoice-${dateRange.from}-${dateRange.to}.pdf`,
+    );
+    res.setHeader('Content-type', 'application/pdf');
+
+    pdfStream.pipe(res);
   }
 }

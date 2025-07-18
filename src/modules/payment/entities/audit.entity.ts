@@ -16,7 +16,7 @@ import { PaymentMethodEnum } from '@modules/payment/enums/payment-method.enum';
 @Entity('audits')
 @Unique(['booking', 'invoiceId'])
 export class AuditEntity extends AbstractEntity {
-  @OneToOne(() => BookingEntity, {
+  @OneToOne(() => BookingEntity, (booking) => booking.audit, {
     cascade: true,
   })
   @JoinColumn()
