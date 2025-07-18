@@ -1,7 +1,6 @@
-import { ServiceDto } from '@modules/service/dtos/service.dto';
+import { UUID } from '@common/types/uuid.type';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, ValidateNested } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsUUID } from 'class-validator';
 
 export enum SpecializationOperation {
   ADD = 'add',
@@ -36,11 +35,11 @@ export class UpdateBarberSpecializationRequest {
   priceOverride?: number | null;
 
   @ApiProperty({
-    description: 'Service details for the specialization',
-    type: ServiceDto,
+    description: 'Service ID for the specialization',
+    format: 'uuid',
+    example: 'feadab48-0157-4228-917b-e65c2c455ba0',
   })
-  @ValidateNested()
-  @Type(() => ServiceDto)
+  @IsUUID()
   @IsNotEmpty()
-  service: ServiceDto;
+  serviceId: UUID;
 }

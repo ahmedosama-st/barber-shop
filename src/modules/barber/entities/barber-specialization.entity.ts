@@ -12,7 +12,7 @@ export class BarberSpecializationEntity extends AbstractEntity {
   @JoinColumn({ name: 'barber_id' })
   barber: BarberEntity;
 
-  @OneToOne(() => ServiceEntity, { eager: true, nullable: false })
+  @ManyToOne(() => ServiceEntity, { eager: true, nullable: false })
   @JoinColumn({ name: 'service_id' })
   service: ServiceEntity;
 

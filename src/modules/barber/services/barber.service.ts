@@ -595,7 +595,7 @@ export class BarberService {
     barberId: UUID,
     updateBarberSpecializationRequest: UpdateBarberSpecializationRequest,
   ) {
-    const { operation, yearsOfExperience, priceOverride, service } = updateBarberSpecializationRequest;
+    const { operation, yearsOfExperience, priceOverride, serviceId } = updateBarberSpecializationRequest;
 
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
@@ -614,34 +614,34 @@ export class BarberService {
 
         // Verify service exists
         const serviceEntity = await entityManager.findOne(ServiceEntity, {
-          where: { id: service.id },
+          where: { id: serviceId },
         });
 
         if (!serviceEntity) {
           throw new NotFoundException(
             'Service Not Found',
-            `Service with id ${service.id} not found`,
+            `Service with id ${serviceId} not found`,
           );
         }
 
         if (operation === SpecializationOperation.ADD) {
           // Check if specialization already exists
           const existingSpecialization = await entityManager.findOne(
-            BarberSpecializationEntity,
-            {
-              where: {
-                barber: { id: barberId },
-                service: { id: service.id },
-              },
-            },
-          );
+             BarberSpecializationEntity,
+             {
+               where: {
+                 barber: { id: barberId },
+                 service: { id: serviceId },
+               },
+             },
+           );
 
-          if (existingSpecialization) {
-            throw new BadRequestException(
-              'Specialization already exists',
-              `Barber already has specialization for service ${service.id}`,
-            );
-          }
+           if (existingSpecialization) {
+             throw new BadRequestException(
+               'Specialization already exists',
+               `Barber already has specialization for service ${serviceId}`,
+             );
+           }
 
           // Create new specialization
           const newSpecialization = BarberSpecializationMapper.toEntity({
@@ -664,21 +664,21 @@ export class BarberService {
         } else if (operation === SpecializationOperation.DELETE) {
           // Find existing specialization to remove
           const specializationToRemove = await entityManager.findOne(
-            BarberSpecializationEntity,
-            {
-              where: {
-                barber: { id: barberId },
-                service: { id: service.id },
-              },
-            },
-          );
+             BarberSpecializationEntity,
+             {
+               where: {
+                 barber: { id: barberId },
+                 service: { id: serviceId },
+               },
+             },
+           );
 
-          if (!specializationToRemove) {
-            throw new NotFoundException(
-              'Specialization not found',
-              `No specialization found for barber ${barberId} and service ${service.id}`,
-            );
-          }
+           if (!specializationToRemove) {
+             throw new NotFoundException(
+               'Specialization not found',
+               `No specialization found for barber ${barberId} and service ${serviceId}`,
+             );
+           }
 
           await entityManager.remove(
             BarberSpecializationEntity,

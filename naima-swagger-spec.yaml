@@ -1957,14 +1957,15 @@ components:
           type: number
           description: Price override for the specialization (optional)
           example: null
-        service:
-          description: Service details for the specialization
-          allOf:
-            - $ref: "#/components/schemas/ServiceDto"
+        serviceId:
+          type: string
+          description: Service ID for the specialization
+          format: uuid
+          example: feadab48-0157-4228-917b-e65c2c455ba0
       required:
         - operation
         - yearsOfExperience
-        - service
+        - serviceId
     GetBarberScheduleRequest:
       type: object
       properties: {}
