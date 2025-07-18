@@ -736,7 +736,7 @@ paths:
       security:
         - bearer: []
       tags: *a7
-  /api/barbers/{barberId}/services:
+  /api/barbers/{barberId}/specialization:
     get:
       operationId: BarberController_findServicesByBarberId
       parameters:
@@ -758,8 +758,8 @@ paths:
         - bearer: []
       tags: *a7
     post:
-      description: Allows attaching or detaching services to/from a specific barber.
-      operationId: BarberController_updateBarberServices
+      description: Allows adding or deleting specialization for a specific barber.
+      operationId: BarberController_updateBarberSpecialization
       parameters:
         - name: barberId
           required: true
@@ -771,13 +771,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateBarberServicesRequest"
+              $ref: "#/components/schemas/UpdateBarberSpecializationRequest"
       responses:
         "200":
-          description: Services successfully attached or detached
+          description: Specialization successfully added or deleted
       security:
         - bearer: []
-      summary: Attach or detach services to/from a barber
+      summary: Add or delete specialization for a barber
       tags: *a7
   /api/barbers/{barberId}/schedule:
     post:
@@ -2297,26 +2297,33 @@ components:
             format: uuid
       required:
         - workingHourIds
-    UpdateBarberServicesRequest:
+    UpdateBarberSpecializationRequest:
       type: object
       properties:
         operation:
           type: string
-          description: Operation to perform on services
+          description: Operation to perform on specialization
           enum:
-            - attach
-            - detach
-          example: attach
-        serviceIds:
-          description: Array of service IDs to attach or detach
-          example:
-            - 5a047dc9-5bd4-485f-a5a0-89b337b7ff11
-          type: array
-          items:
-            type: string
+            - add
+            - delete
+          example: add
+        yearsOfExperience:
+          type: number
+          description: Years of experience for the specialization
+          example: 1
+        priceOverride:
+          type: number
+          description: Price override for the specialization (optional)
+          example: null
+        serviceId:
+          type: string
+          description: Service ID for the specialization
+          format: uuid
+          example: feadab48-0157-4228-917b-e65c2c455ba0
       required:
         - operation
-        - serviceIds
+        - yearsOfExperience
+        - serviceId
     GetBarberScheduleRequest:
       type: object
       properties: {}
