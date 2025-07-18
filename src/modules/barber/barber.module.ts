@@ -15,6 +15,7 @@ import { BarberProcessor } from '@modules/barber/processors/barber.processor';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { AnalyticsModule } from '@modules/analytics/analytics.module';
+import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AnalyticsModule } from '@modules/analytics/analytics.module';
       ServiceEntity,
       BookingEntity,
       BranchEntity,
+      BarberSpecializationEntity,
     ]),
     CommonModule,
     WorkingHoursModule,
