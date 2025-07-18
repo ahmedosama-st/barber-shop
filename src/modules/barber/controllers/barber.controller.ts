@@ -31,6 +31,7 @@ import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update-barber-working-hours.request';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
+import { UpdateBarberServicesRequest } from '@modules/barber/requests/update-barber-services.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -81,6 +82,23 @@ export class BarberController {
     @Param('barberId', ParseUUIDPipe) barberId: UUID,
   ): Promise<BarberSpecializationDto[]> {
     return this.barberService.findServicesByBarberId(barberId);
+  }
+
+  @Post(':barberId/services')
+  @ApiOperation({
+    summary: 'Attach or detach services to/from a barber',
+    description: 'Allows attaching or detaching services to/from a specific barber.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Services successfully attached or detached',
+  })
+  @ApiBearerAuth()
+  async updateBarberServices(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+    @Body() updateBarberServicesRequest: UpdateBarberServicesRequest,
+  ) {
+    return this.barberService.updateBarberServices(barberId, updateBarberServicesRequest);
   }
 
   @Post('/:barberId/schedule')
