@@ -757,6 +757,28 @@ paths:
       security:
         - bearer: []
       tags: *a7
+    post:
+      description: Allows attaching or detaching services to/from a specific barber.
+      operationId: BarberController_updateBarberServices
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarberServicesRequest"
+      responses:
+        "200":
+          description: Services successfully attached or detached
+      security:
+        - bearer: []
+      summary: Attach or detach services to/from a barber
+      tags: *a7
   /api/barbers/{barberId}/schedule:
     post:
       description: Fetches the schedule for a specific barber by their ID.
@@ -2275,6 +2297,26 @@ components:
             format: uuid
       required:
         - workingHourIds
+    UpdateBarberServicesRequest:
+      type: object
+      properties:
+        operation:
+          type: string
+          description: Operation to perform on services
+          enum:
+            - attach
+            - detach
+          example: attach
+        serviceIds:
+          description: Array of service IDs to attach or detach
+          example:
+            - 5a047dc9-5bd4-485f-a5a0-89b337b7ff11
+          type: array
+          items:
+            type: string
+      required:
+        - operation
+        - serviceIds
     GetBarberScheduleRequest:
       type: object
       properties: {}
