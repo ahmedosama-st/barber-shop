@@ -59,7 +59,7 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 import { WorkingHoursService } from '@modules/working-hours/services/working-hours.service';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
-import { UpdateBarberServicesRequest } from '@modules/barber/requests/update-barber-services.request';
+import { UpdateBarberSpecializationRequest, SpecializationOperation } from '@modules/barber/requests/update-barber-specialization.request';
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
 
@@ -591,11 +591,11 @@ export class BarberService {
     });
   }
 
-  async updateBarberServices(
+  async updateBarberSpecialization(
     barberId: UUID,
-    updateBarberServicesRequest: UpdateBarberServicesRequest,
+    updateBarberSpecializationRequest: UpdateBarberSpecializationRequest,
   ) {
-    const { operation, serviceIds } = updateBarberServicesRequest;
+    const { operation, yearsOfExperience, priceOverride, service } = updateBarberSpecializationRequest;
 
     return await this.barberRepository.manager.transaction(
       async (entityManager: EntityManager) => {
@@ -612,96 +612,81 @@ export class BarberService {
           );
         }
 
-        // Verify all services exist
-        const services = await entityManager.findBy(ServiceEntity, {
-          id: In(serviceIds),
+        // Verify service exists
+        const serviceEntity = await entityManager.findOne(ServiceEntity, {
+          where: { id: service.id },
         });
 
-        if (services.length !== serviceIds.length) {
-          const foundServiceIds = new Set(services.map((s) => s.id));
-          const missingIds = serviceIds.filter(
-            (id) => !foundServiceIds.has(id),
-          );
+        if (!serviceEntity) {
           throw new NotFoundException(
-            'Some services not found',
-            `Services with IDs [${missingIds.join(', ')}] not found.`,
+            'Service Not Found',
+            `Service with id ${service.id} not found`,
           );
         }
 
-        if (operation === 'attach') {
-          // Check for existing specializations to avoid duplicates
-          const existingSpecializations = await entityManager.find(
+        if (operation === SpecializationOperation.ADD) {
+          // Check if specialization already exists
+          const existingSpecialization = await entityManager.findOne(
             BarberSpecializationEntity,
             {
               where: {
                 barber: { id: barberId },
-                service: { id: In(serviceIds) },
+                service: { id: service.id },
               },
-              relations: ['service'],
             },
           );
 
-          const existingServiceIds = new Set(
-            existingSpecializations.map((spec) => spec.service.id),
-          );
-          const newServiceIds = serviceIds.filter(
-            (id) => !existingServiceIds.has(id),
-          );
-
-          if (newServiceIds.length === 0) {
-            return {
-              message: 'All services are already attached to this barber',
-            };
+          if (existingSpecialization) {
+            throw new BadRequestException(
+              'Specialization already exists',
+              `Barber already has specialization for service ${service.id}`,
+            );
           }
 
-          // Create new specializations for services not already attached
-          const newSpecializations = newServiceIds.map((serviceId) => {
-            const service = services.find((s) => s.id === serviceId);
-            return BarberSpecializationMapper.toEntity({
-              yearsOfExperience: 1, // Default value
-              priceOverride: null,
-              service: plainToInstance(ServiceDto, service),
-            } as BarberSpecializationDto);
-          });
+          // Create new specialization
+          const newSpecialization = BarberSpecializationMapper.toEntity({
+            yearsOfExperience,
+            priceOverride,
+            service: plainToInstance(ServiceDto, serviceEntity),
+          } as BarberSpecializationDto);
 
-          // Set barber reference for each specialization
-          newSpecializations.forEach((spec) => {
-            (spec as BarberSpecializationEntity).barber = barber;
-          });
+          // Set barber reference
+          (newSpecialization as BarberSpecializationEntity).barber = barber;
 
           await entityManager.save(
             BarberSpecializationEntity,
-            newSpecializations,
+            newSpecialization,
           );
 
           return {
-            message: `Successfully attached ${newServiceIds.length} service(s) to barber`,
+            message: 'Successfully added specialization to barber',
           };
-        } else if (operation === 'detach') {
-          // Find existing specializations to remove
-          const specializationsToRemove = await entityManager.find(
+        } else if (operation === SpecializationOperation.DELETE) {
+          // Find existing specialization to remove
+          const specializationToRemove = await entityManager.findOne(
             BarberSpecializationEntity,
             {
               where: {
                 barber: { id: barberId },
-                service: { id: In(serviceIds) },
+                service: { id: service.id },
               },
             },
           );
 
-          if (specializationsToRemove.length === 0) {
-            return {
-              message: 'No services found to detach from this barber',
-            };
+          if (!specializationToRemove) {
+            throw new NotFoundException(
+              'Specialization not found',
+              `No specialization found for barber ${barberId} and service ${service.id}`,
+            );
           }
 
           await entityManager.remove(
             BarberSpecializationEntity,
-            specializationsToRemove,
+            specializationToRemove,
           );
 
           return {
-            message: `Successfully detached ${specializationsToRemove.length} service(s) from barber`,
+            message: 'Successfully deleted specialization from barber',
           };
         } else {
           throw new BadRequestException(`Invalid operation: ${operation}`);

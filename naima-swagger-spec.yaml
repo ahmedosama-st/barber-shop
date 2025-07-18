@@ -577,7 +577,7 @@ paths:
       security:
         - bearer: []
       tags: *a7
-  /api/barbers/{barberId}/services:
+  /api/barbers/{barberId}/specialization:
     get:
       operationId: BarberController_findServicesByBarberId
       parameters:
@@ -597,6 +597,28 @@ paths:
                   $ref: "#/components/schemas/BarberDto"
       security:
         - bearer: []
+      tags: *a7
+    post:
+      description: Allows adding or deleting specialization for a specific barber.
+      operationId: BarberController_updateBarberSpecialization
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarberSpecializationRequest"
+      responses:
+        "200":
+          description: Specialization successfully added or deleted
+      security:
+        - bearer: []
+      summary: Add or delete specialization for a barber
       tags: *a7
   /api/barbers/{barberId}/schedule:
     post:
@@ -885,6 +907,19 @@ paths:
           description: ""
       tags: &a9
         - Analytics
+  /api/analytics/branches/{branchId}/finance:
+    get:
+      operationId: AnalyticsController_getBranchFinance
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a9
   /api/analytics/{barberId}/stats:
     get:
       description: Fetches statistics for a specific barber by their ID, grouped by
@@ -900,6 +935,32 @@ paths:
         "200":
           description: The barber statistics
       summary: Get barber statistics
+      tags: *a9
+  /api/analytics/invoice-breakdown/{branchId}:
+    get:
+      operationId: AnalyticsController_calculateInvoiceBreakdown
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a9
+  /api/analytics/invoice-breakdown/{branchId}/pdf:
+    get:
+      operationId: AnalyticsController_getInvoiceBreakdownPdf
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
       tags: *a9
   /api/shops:
     post:
@@ -1204,67 +1265,6 @@ paths:
             type: string
       responses:
         "201":
-          description: ""
-      tags: *a13
-
-  /api/analytics/branches/{branchId}/finance:
-    get:
-      operationId: AnalyticsController_getBranchFinance
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/barber/{barberId}:
-    get:
-      operationId: AnalyticsController_getBarberAnalytics
-      parameters:
-        - name: barberId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/barber:
-    get:
-      operationId: AnalyticsController_getAllBarbersAnalytics
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/invoice-breakdown/{branchId}:
-    get:
-      operationId: AnalyticsController_calculateInvoiceBreakdown
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/invoice-breakdown/{branchId}/pdf:
-    get:
-      operationId: AnalyticsController_getInvoiceBreakdownPdf
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
           description: ""
       tags: *a14
 info:
@@ -1939,6 +1939,32 @@ components:
             format: uuid
       required:
         - workingHourIds
+    UpdateBarberSpecializationRequest:
+      type: object
+      properties:
+        operation:
+          type: string
+          description: Operation to perform on specialization
+          enum:
+            - add
+            - delete
+          example: add
+        yearsOfExperience:
+          type: number
+          description: Years of experience for the specialization
+          example: 1
+        priceOverride:
+          type: number
+          description: Price override for the specialization (optional)
+          example: null
+        service:
+          description: Service details for the specialization
+          allOf:
+            - $ref: "#/components/schemas/ServiceDto"
+      required:
+        - operation
+        - yearsOfExperience
+        - service
     GetBarberScheduleRequest:
       type: object
       properties: {}

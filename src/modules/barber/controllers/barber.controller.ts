@@ -31,7 +31,7 @@ import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update-barber-working-hours.request';
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
-import { UpdateBarberServicesRequest } from '@modules/barber/requests/update-barber-services.request';
+import { UpdateBarberSpecializationRequest } from '@modules/barber/requests/update-barber-specialization.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -75,7 +75,7 @@ export class BarberController {
     );
   }
 
-  @Get(':barberId/services')
+  @Get(':barberId/specialization')
   @ApiResponse({ status: HttpStatus.OK, type: [BarberDto] })
   @ApiBearerAuth()
   async findServicesByBarberId(
@@ -84,21 +84,21 @@ export class BarberController {
     return this.barberService.findServicesByBarberId(barberId);
   }
 
-  @Post(':barberId/services')
+  @Post(':barberId/specialization')
   @ApiOperation({
-    summary: 'Attach or detach services to/from a barber',
-    description: 'Allows attaching or detaching services to/from a specific barber.',
+    summary: 'Add or delete specialization for a barber',
+    description: 'Allows adding or deleting specialization for a specific barber.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Services successfully attached or detached',
+    description: 'Specialization successfully added or deleted',
   })
   @ApiBearerAuth()
-  async updateBarberServices(
+  async updateBarberSpecialization(
     @Param('barberId', ParseUUIDPipe) barberId: UUID,
-    @Body() updateBarberServicesRequest: UpdateBarberServicesRequest,
+    @Body() updateBarberSpecializationRequest: UpdateBarberSpecializationRequest,
   ) {
-    return this.barberService.updateBarberServices(barberId, updateBarberServicesRequest);
+    return this.barberService.updateBarberSpecialization(barberId, updateBarberSpecializationRequest);
   }
 
   @Post('/:barberId/schedule')
