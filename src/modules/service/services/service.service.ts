@@ -8,6 +8,7 @@ import { ServiceMapper } from '@modules/service/mappers/service.mapper';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
 import { plainToInstance } from 'class-transformer';
 import { UpdateServiceRequest } from '@modules/service/requests/update-service.request';
+import { FilterServiceRequest } from '@modules/service/requests/filter-service.request';
 
 @Injectable()
 export class ServiceService {
@@ -78,11 +79,48 @@ export class ServiceService {
     return plainToInstance(ServiceDto, serviceEntity);
   }
 
-  async findAll() {
-    const services = await this.serviceRepository.find();
-    if (!services || services.length === 0) {
-      throw new NotFoundException('No services found');
+  async findAll(filters?: FilterServiceRequest) {
+    const queryBuilder = this.serviceRepository.createQueryBuilder('service');
+
+    // Apply name filter (partial match, case-insensitive)
+    if (filters?.name) {
+      queryBuilder.andWhere('LOWER(service.name) LIKE LOWER(:name)', {
+        name: `%${filters.name}%`,
+      });
     }
+
+    // Apply price range filters
+    if (filters?.minPrice !== undefined) {
+      queryBuilder.andWhere('service.price >= :minPrice', {
+        minPrice: filters.minPrice,
+      });
+    }
+
+    if (filters?.maxPrice !== undefined) {
+      queryBuilder.andWhere('service.price <= :maxPrice', {
+        maxPrice: filters.maxPrice,
+      });
+    }
+
+    // Apply duration range filters
+    if (filters?.minDuration !== undefined) {
+      queryBuilder.andWhere('service.averageDuration >= :minDuration', {
+        minDuration: filters.minDuration,
+      });
+    }
+
+    if (filters?.maxDuration !== undefined) {
+      queryBuilder.andWhere('service.averageDuration <= :maxDuration', {
+        maxDuration: filters.maxDuration,
+      });
+    }
+
+    const services = await queryBuilder.getMany();
+    
+    // if (!services || services.length === 0) {
+    //   throw new NotFoundException('No services found');
+    // }
+    
     return plainToInstance(ServiceDto, services, {
       excludeExtraneousValues: true,
     });

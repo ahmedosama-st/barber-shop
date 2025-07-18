@@ -1210,13 +1210,57 @@ paths:
         "201":
           description: ""
       tags: &a11
-        - Service
+        - Services
     get:
+      description: Retrieve all services with optional filtering by name, price range,
+        and duration range
       operationId: ServiceController_findAll
-      parameters: []
+      parameters:
+        - name: name
+          required: false
+          in: query
+          description: Filter by service name (partial match)
+          schema:
+            example: Haircut
+            type: string
+        - name: minPrice
+          required: false
+          in: query
+          description: Minimum price filter
+          schema:
+            minimum: 0
+            example: 10
+            type: number
+        - name: maxPrice
+          required: false
+          in: query
+          description: Maximum price filter
+          schema:
+            minimum: 0
+            example: 100
+            type: number
+        - name: minDuration
+          required: false
+          in: query
+          description: Minimum duration filter in minutes
+          schema:
+            minimum: 0
+            example: 15
+            type: number
+        - name: maxDuration
+          required: false
+          in: query
+          description: Maximum duration filter in minutes
+          schema:
+            minimum: 0
+            example: 60
+            type: number
       responses:
         "200":
-          description: ""
+          description: Services retrieved successfully
+        "404":
+          description: No services found
+      summary: Get all services with optional filters
       tags: *a11
   /api/services/{serviceId}:
     patch:
