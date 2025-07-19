@@ -885,6 +885,19 @@ paths:
           description: ""
       tags: &a9
         - Analytics
+  /api/analytics/branches/{branchId}/finance:
+    get:
+      operationId: AnalyticsController_getBranchFinance
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a9
   /api/analytics/{barberId}/stats:
     get:
       description: Fetches statistics for a specific barber by their ID, grouped by
@@ -900,6 +913,32 @@ paths:
         "200":
           description: The barber statistics
       summary: Get barber statistics
+      tags: *a9
+  /api/analytics/invoice-breakdown/{branchId}:
+    get:
+      operationId: AnalyticsController_calculateInvoiceBreakdown
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags: *a9
+  /api/analytics/invoice-breakdown/{branchId}/pdf:
+    get:
+      operationId: AnalyticsController_getInvoiceBreakdownPdf
+      parameters:
+        - name: branchId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
       tags: *a9
   /api/shops:
     post:
@@ -1204,67 +1243,6 @@ paths:
             type: string
       responses:
         "201":
-          description: ""
-      tags: *a13
-
-  /api/analytics/branches/{branchId}/finance:
-    get:
-      operationId: AnalyticsController_getBranchFinance
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/barber/{barberId}:
-    get:
-      operationId: AnalyticsController_getBarberAnalytics
-      parameters:
-        - name: barberId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/barber:
-    get:
-      operationId: AnalyticsController_getAllBarbersAnalytics
-      parameters: []
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/invoice-breakdown/{branchId}:
-    get:
-      operationId: AnalyticsController_calculateInvoiceBreakdown
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
-          description: ""
-      tags: *a14
-  /api/analytics/invoice-breakdown/{branchId}/pdf:
-    get:
-      operationId: AnalyticsController_getInvoiceBreakdownPdf
-      parameters:
-        - name: branchId
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "200":
           description: ""
       tags: *a14
 info:

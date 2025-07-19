@@ -21,7 +21,7 @@ export class CreateServiceRequest {
 
   @IsNotEmpty()
   @IsNumber()
-  @Min(10)
+  @Min(15)
   @Max(60)
   averageDuration: number;
 }
