@@ -1,7 +1,6 @@
 import {
   IsArray,
   IsBoolean,
-  IsEnum,
   IsNumber,
   IsOptional,
   IsString,
@@ -10,11 +9,6 @@ import {
   Min,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-
-export enum BarberStatus {
-  AVAILABLE = 'Available',
-  UNAVAILABLE = 'Unavailable',
-}
 
 export class FilterBranchesRequest {
   @IsOptional()
@@ -52,14 +46,6 @@ export class FilterBranchesRequest {
   @IsOptional()
   @IsString()
   barberName?: string;
-
-  @IsOptional()
-  @IsArray()
-  @IsEnum(BarberStatus, { each: true })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.split(',') : value,
-  )
-  barberStatus?: BarberStatus[];
 
   @IsOptional()
   @IsArray()
