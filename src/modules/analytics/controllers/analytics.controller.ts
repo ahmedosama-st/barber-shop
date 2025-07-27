@@ -75,6 +75,7 @@ export class AnalyticsController {
   }
 
   @Get('invoice-breakdown/:branchId/pdf')
+  @Roles(RolesEnum.Admin)
   async getInvoiceBreakdownPdf(
     @Param('branchId') branchId: UUID,
     @Query() dateRange: DateRangeQuery,
