@@ -1245,6 +1245,21 @@ paths:
         "201":
           description: ""
       tags: *a14
+  /api/dashboard/barbers:
+    post:
+      operationId: DashboardController_getBarbers
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FilterBarbersRequest"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Dashboard
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -2150,5 +2165,8 @@ components:
       type: object
       properties: {}
     CreateReviewRequest:
+      type: object
+      properties: {}
+    FilterBarbersRequest:
       type: object
       properties: {}

@@ -175,7 +175,7 @@ export class AnalyticsService {
     while (
       currentStart.isBefore(toDate) ||
       currentStart.isSame(toDate, 'day')
-      ) {
+    ) {
       let currentEnd = currentStart.endOf(
         groupBy === GroupByEnum.Day
           ? 'day'
@@ -231,8 +231,8 @@ export class AnalyticsService {
     const completedToCancelledRatio =
       result.cancelledBookings > 0
         ? Math.round(
-          (result.completedBookings / result.cancelledBookings) * 100,
-        )
+            (result.completedBookings / result.cancelledBookings) * 100,
+          )
         : result.completedBookings > 0
           ? 100
           : 0;
