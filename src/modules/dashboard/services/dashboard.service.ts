@@ -3,9 +3,9 @@ import { FilterBarbersRequest } from '@modules/dashboard/requests/filter-barbers
 import { Repository } from 'typeorm';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { plainToInstance } from 'class-transformer';
-import { BarberDto } from '@modules/barber/dtos/barber.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { getComparisonOperatorValue } from '@common/enums/comparison-operator.enum';
+import { GetBarbersResponse } from '@modules/dashboard/responses/get-barbers.response';
 
 @Injectable()
 export class DashboardService {
@@ -13,13 +13,14 @@ export class DashboardService {
     @InjectRepository(BarberEntity)
     private readonly barberRepository: Repository<BarberEntity>,
   ) {}
-  async getBarbers(query: FilterBarbersRequest) {
+  async getBarbers(query: FilterBarbersRequest): Promise<GetBarbersResponse[]> {
     const queryBuilder = this.barberRepository
       .createQueryBuilder('barber')
       .leftJoinAndSelect('barber.branch', 'branch')
       .leftJoinAndSelect('barber.user', 'user')
       .leftJoinAndSelect('barber.workingHours', 'workingHours')
       .leftJoinAndSelect('barber.specializations', 'specializations')
+      .leftJoinAndSelect('specializations.service', 'service')
       .where('barber.available = :isAvailable', {
         isAvailable: query.isAvailable ?? true,
       })
@@ -49,7 +50,7 @@ export class DashboardService {
 
     const entities = await queryBuilder.getMany();
 
-    return plainToInstance(BarberDto, entities, {
+    return plainToInstance(GetBarbersResponse, entities, {
       excludeExtraneousValues: true,
     });
   }
