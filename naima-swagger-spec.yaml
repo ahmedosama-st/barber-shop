@@ -667,6 +667,81 @@ paths:
               schema:
                 $ref: "#/components/schemas/WorkingHourDto"
       tags: *a6
+  /api/shops:
+    post:
+      operationId: ShopController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShopRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: &a7
+        - Shop
+    get:
+      operationId: ShopController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: *a7
+  /api/shops/{id}:
+    patch:
+      operationId: ShopController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShopRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: *a7
+    delete:
+      operationId: ShopController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a7
   /api/barbers/vacation:
     get:
       operationId: BarberController_applyForVacation
@@ -674,7 +749,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a7
+      tags: &a8
         - Barbers
   /api/barbers/{barberId}/working-hours:
     get:
@@ -696,7 +771,7 @@ paths:
                   $ref: "#/components/schemas/WorkingHourDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
     post:
       operationId: BarberController_updateBarberWorkingHours
       parameters:
@@ -714,7 +789,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}/working-hours/exclusions:
     get:
       operationId: BarberController_findBarberWorkingHourExclusions
@@ -735,7 +810,7 @@ paths:
                   $ref: "#/components/schemas/WorkingHourExclusionDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}/specialization:
     get:
       operationId: BarberController_findServicesByBarberId
@@ -756,7 +831,7 @@ paths:
                   $ref: "#/components/schemas/BarberDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
     post:
       description: Allows adding or deleting specialization for a specific barber.
       operationId: BarberController_updateBarberSpecialization
@@ -778,7 +853,7 @@ paths:
       security:
         - bearer: []
       summary: Add or delete specialization for a barber
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}/schedule:
     post:
       description: Fetches the schedule for a specific barber by their ID.
@@ -805,7 +880,7 @@ paths:
       security:
         - bearer: []
       summary: Get the schedule of a barber
-      tags: *a7
+      tags: *a8
   /api/barbers/shift:
     get:
       description: Fetches shift details for the currently authenticated barber.
@@ -821,7 +896,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkingHourDto"
       summary: Get shift details for a barber
-      tags: *a7
+      tags: *a8
   /api/barbers/create:
     post:
       operationId: BarberController_create
@@ -835,7 +910,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers:
     get:
       operationId: BarberController_findAll
@@ -843,7 +918,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}:
     delete:
       operationId: BarberController_delete
@@ -856,7 +931,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
     patch:
       operationId: BarberController_update
       parameters:
@@ -874,7 +949,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -894,7 +969,7 @@ paths:
         "404":
           description: User history not found
       summary: Create a new booking
-      tags: &a8
+      tags: &a9
         - Bookings
   /api/bookings/{bookingId}/remind:
     post:
@@ -908,7 +983,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/{bookingId}/confirm:
     post:
       operationId: BookingController_confirmBooking
@@ -921,7 +996,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -940,7 +1015,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/generate_timeslots:
     get:
       operationId: BookingController_generateTimeslots
@@ -948,7 +1023,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -986,7 +1061,7 @@ paths:
         "404":
           description: User history not found
       summary: Get user booking history
-      tags: *a8
+      tags: *a9
   /api/bookings/barber:
     get:
       operationId: BookingController_getBarberBookings
@@ -1036,7 +1111,7 @@ paths:
         "400":
           description: Validation failed or invalid query parameters
       summary: Get barber bookings
-      tags: *a8
+      tags: *a9
   /api/bookings/user/booking/{bookingId}:
     get:
       operationId: BookingController_getBookingDetails
@@ -1056,7 +1131,7 @@ paths:
         "404":
           description: Booking not found
       summary: Get booking details for a user
-      tags: *a8
+      tags: *a9
   /api/analytics/summary:
     get:
       operationId: AnalyticsController_getSummary
@@ -1064,7 +1139,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a9
+      tags: &a10
         - Analytics
   /api/analytics/branches/{branchId}/finance:
     get:
@@ -1078,7 +1153,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a10
   /api/analytics/{barberId}/stats:
     get:
       description: Fetches statistics for a specific barber by their ID, grouped by
@@ -1094,7 +1169,7 @@ paths:
         "200":
           description: The barber statistics
       summary: Get barber statistics
-      tags: *a9
+      tags: *a10
   /api/analytics/invoice-breakdown/{branchId}:
     get:
       operationId: AnalyticsController_calculateInvoiceBreakdown
@@ -1107,7 +1182,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a10
   /api/analytics/invoice-breakdown/{branchId}/pdf:
     get:
       operationId: AnalyticsController_getInvoiceBreakdownPdf
@@ -1120,81 +1195,6 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
-  /api/shops:
-    post:
-      operationId: ShopController_create
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateShopRequest"
-      responses:
-        "201":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: &a10
-        - Shop
-    get:
-      operationId: ShopController_findAll
-      parameters: []
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a10
-  /api/shops/{id}:
-    patch:
-      operationId: ShopController_update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateShopRequest"
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a10
-    delete:
-      operationId: ShopController_delete
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "204":
-          description: ""
-      security:
-        - bearer: []
       tags: *a10
   /api/services:
     post:
@@ -2068,6 +2068,10 @@ components:
             - Owner
             - Manager
           example: Owner
+        shopId:
+          type: string
+          description: Shop ID to assign the owner or manager to
+          example: 123e4567-e89b-12d3-a456-426614174000
       required:
         - email
         - password
@@ -2075,6 +2079,7 @@ components:
         - countryCode
         - username
         - role
+        - shopId
     BonusPercentageDto:
       type: object
       properties: {}
@@ -2327,6 +2332,101 @@ components:
         - entityType
         - from
         - to
+    CreateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Shop Name
+        description:
+          type: string
+          example: Description
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: number
+          example: "3.9"
+      required:
+        - name
+        - description
+        - category
+        - rate
+    ShopDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the shop
+          format: uuid
+          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+        name:
+          type: string
+          description: Name of the shop
+          example: The Fresh Mart
+        rate:
+          type: number
+          description: Rating of the shop
+          example: 4.5
+        category:
+          type: string
+          description: Category of the shop
+          example: Grocery
+        description:
+          type: string
+          description: Detailed description of the shop
+          example: A one-stop grocery store offering fresh produce and everyday items.
+        branches:
+          description: Branches associated with the shop
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchDto"
+        createdAt:
+          type: string
+          description: Created date of the shop (for internal purposes)
+          format: date-time
+          example: 2023-01-15T08:30:00Z
+        deletedAt:
+          type: string
+          description: Deleted date of the shop (if applicable, for internal purposes)
+          format: date-time
+          nullable: true
+          example: 2023-06-01T10:15:00Z
+        updatedAt:
+          type: string
+          description: Last update timestamp of the shop (for internal purposes)
+          format: date-time
+          example: 2023-07-10T14:45:00Z
+      required:
+        - id
+        - name
+        - rate
+        - category
+        - description
+        - branches
+        - createdAt
+        - deletedAt
+        - updatedAt
+    UpdateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Shop Name
+        description:
+          type: string
+          example: Description
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: string
+          example: "3.9"
+      required:
+        - name
+        - description
+        - category
+        - rate
     UpdateBarberWorkingHoursRequest:
       type: object
       properties:
@@ -2495,101 +2595,6 @@ components:
           description: The reason for cancellation
       required:
         - reason
-    CreateShopRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Shop Name
-        description:
-          type: string
-          example: Description
-        category:
-          type: string
-          example: Shop Category
-        rate:
-          type: number
-          example: "3.9"
-      required:
-        - name
-        - description
-        - category
-        - rate
-    ShopDto:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier for the shop
-          format: uuid
-          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
-        name:
-          type: string
-          description: Name of the shop
-          example: The Fresh Mart
-        rate:
-          type: number
-          description: Rating of the shop
-          example: 4.5
-        category:
-          type: string
-          description: Category of the shop
-          example: Grocery
-        description:
-          type: string
-          description: Detailed description of the shop
-          example: A one-stop grocery store offering fresh produce and everyday items.
-        branches:
-          description: Branches associated with the shop
-          type: array
-          items:
-            $ref: "#/components/schemas/BranchDto"
-        createdAt:
-          type: string
-          description: Created date of the shop (for internal purposes)
-          format: date-time
-          example: 2023-01-15T08:30:00Z
-        deletedAt:
-          type: string
-          description: Deleted date of the shop (if applicable, for internal purposes)
-          format: date-time
-          nullable: true
-          example: 2023-06-01T10:15:00Z
-        updatedAt:
-          type: string
-          description: Last update timestamp of the shop (for internal purposes)
-          format: date-time
-          example: 2023-07-10T14:45:00Z
-      required:
-        - id
-        - name
-        - rate
-        - category
-        - description
-        - branches
-        - createdAt
-        - deletedAt
-        - updatedAt
-    UpdateShopRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Shop Name
-        description:
-          type: string
-          example: Description
-        category:
-          type: string
-          example: Shop Category
-        rate:
-          type: string
-          example: "3.9"
-      required:
-        - name
-        - description
-        - category
-        - rate
     CreateServiceRequest:
       type: object
       properties:

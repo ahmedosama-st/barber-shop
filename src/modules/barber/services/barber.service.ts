@@ -45,6 +45,7 @@ import { BarberMapper } from '@modules/barber/mappers/barber.mapper';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
+import { UserDto } from '@modules/user/dto/user.dto';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { TimeSlotService } from '@modules/booking/services/timeslot.service';
@@ -358,7 +359,7 @@ export class BarberService {
           rating: 0,
           name: createBarberRequest.name,
           available: true,
-          user,
+          user: user,
           branch: plainToInstance(BranchDto, branch),
         });
 

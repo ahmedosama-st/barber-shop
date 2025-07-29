@@ -105,11 +105,12 @@ export class UserController {
   async createOwnerOrManager(
     @Body() createUserRequest: CreateOwnerManagerRequest
   ) {
-    const { role, ...userRequest } = createUserRequest;
-    return this.userService.create(
+    const { role, shopId, ...userRequest } = createUserRequest;
+    return this.userService.createOwnerOrManager(
       userRequest,
       null, // no picture
-      role // specify owner or manager role
+      role, // specify owner or manager role
+      shopId // shop to assign to
     );
   }
 

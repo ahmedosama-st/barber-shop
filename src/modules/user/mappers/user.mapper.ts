@@ -4,6 +4,7 @@ import { v4 } from 'uuid';
 import { UUID } from '@common/types/uuid.type';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { RolesEnum } from '@common/enums/roles.enum';
+import { ShopEntity } from '@modules/shop/entities/shop.entity';
 
 export class UserMapper {
   static toEntity(dto: Partial<UserDto>): Partial<UserEntity> {
@@ -32,6 +33,18 @@ export class UserMapper {
         const referredByEntity = new UserEntity();
         referredByEntity.id = dto.referredBy.id;
         entity.referredBy = referredByEntity;
+      }
+    }
+
+    // Handle shop relationship
+    if (dto.shop) {
+      if (dto.shop instanceof ShopEntity) {
+        entity.shop = dto.shop;
+      } else if (typeof dto.shop === 'object' && dto.shop.id) {
+        // Create a partial ShopEntity with just the ID
+        const shopEntity = new ShopEntity();
+        shopEntity.id = dto.shop.id;
+        entity.shop = shopEntity;
       }
     }
     if (dto.role !== RolesEnum.Admin) {

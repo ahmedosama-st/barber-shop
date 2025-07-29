@@ -1,6 +1,7 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
 import { Column, Entity, Index, OneToMany } from 'typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
+import { UserEntity } from '@modules/user/entities/user.entity';
 
 @Entity('shops')
 export class ShopEntity extends AbstractEntity {
@@ -19,4 +20,7 @@ export class ShopEntity extends AbstractEntity {
 
   @OneToMany(() => BranchEntity, (branch) => branch.shop)
   branches: BranchEntity[];
+
+  @OneToMany(() => UserEntity, (user) => user.shop)
+  users: UserEntity[];
 }

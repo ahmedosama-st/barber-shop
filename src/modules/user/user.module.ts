@@ -5,6 +5,7 @@ import { UserService } from './services/user.service';
 import { UserController } from './controllers/user.controller';
 import { CommonModule } from '@common/common.module';
 import { BranchModule } from '@modules/branch/branch.module';
+import { ShopModule } from '@modules/shop/shop.module';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 
@@ -13,6 +14,7 @@ import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.
     TypeOrmModule.forFeature([UserEntity, PointsEntity, UserDeviceTokenEntity]),
     CommonModule,
     BranchModule,
+    ShopModule,
   ],
   providers: [UserService],
   controllers: [UserController],

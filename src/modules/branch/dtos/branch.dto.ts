@@ -49,7 +49,7 @@ export class BranchDto {
 
   @Expose()
   @Type(() => UserDto)
-  user: UserDto;
+  user: Omit<UserDto, 'shop'>;
 
   @ApiProperty({
     description: 'Thumbnail URL of the branch',

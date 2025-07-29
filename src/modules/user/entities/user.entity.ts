@@ -17,6 +17,7 @@ import { PointsEntity } from '@modules/points/entities/points.entity';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.entity';
 import { ClaimsEntity } from '@modules/points/entities/claims.entity';
+import { ShopEntity } from '@modules/shop/entities/shop.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
@@ -63,6 +64,10 @@ export class UserEntity extends AbstractEntity {
 
   @OneToMany(() => UserEntity, (user) => user.referredBy)
   referrals: UserEntity[];
+
+  @ManyToOne(() => ShopEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'shop_id' })
+  shop: ShopEntity;
   
   @ManyToMany(() => BranchEntity, (branch) => branch.users)
   @JoinTable({

@@ -5,6 +5,7 @@ import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { PointsDto } from '@modules/points/dtos/points.dto';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
+// import { ShopDto } from '@modules/shop/dtos/shop.dto';
 
 export class UserDto {
   @ApiProperty({
@@ -51,6 +52,9 @@ export class UserDto {
   @Expose({ groups: ['internal'] })
   @Type(() => UserDto)
   referredBy?: UserDto;
+
+  @Exclude()
+  shop?: any;
 
   @ApiProperty({
     description: 'Points accumulated by the user',

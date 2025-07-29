@@ -15,6 +15,7 @@ import { LoggerService } from '@common/logger.service';
 import { UpdateUserRequest } from '@modules/auth/requests/update-user.request';
 import { UUID } from '@common/types/uuid.type';
 import { BranchService } from '@modules/branch/services/branch.service';
+import { ShopService } from '@modules/shop/services/shop.service';
 import { BranchMapper } from '@modules/branch/mappers/branch.mapper';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
@@ -33,6 +34,7 @@ export class UserService {
     protected readonly userRepository: Repository<UserEntity>,
     protected readonly logger: LoggerService,
     protected readonly branchService: BranchService,
+    protected readonly shopService: ShopService,
     @InjectRepository(PointsEntity)
     protected readonly pointsRepository: Repository<PointsEntity>,
     @InjectRepository(UserDeviceTokenEntity)
@@ -95,8 +97,78 @@ export class UserService {
     this.logger.log('User created successfully', user);
     return { ...user, id: createdEntity.id };
   }
-  
- 
+
+  async createOwnerOrManager(
+    createUserRequest: CreateUserRequest,
+    pictureUrl: string | null,
+    role: RolesEnum.Owner | RolesEnum.Manager,
+    shopId: UUID,
+  ): Promise<UserDto> {
+    // Validate shop exists
+    const shop = await this.shopService.findById(shopId);
+    if (!shop) {
+      throw new NotFoundException('Shop not found');
+    }
+
+    // Check if email already exists
+    const existingEmailUser = await this.userRepository.findOne({
+      where: { email: createUserRequest.email },
+    });
+
+    if (existingEmailUser) {
+      throw new BadRequestException('A user with this email already exists');
+    }
+
+    // Check if shop already has an owner or manager of the same role
+    const existingUser = await this.userRepository.findOne({
+      where: {
+        shop: { id: shopId },
+        role: role,
+      },
+    });
+
+    if (existingUser) {
+      const roleText = role === RolesEnum.Owner ? 'owner' : 'manager';
+      throw new BadRequestException(`This shop already has an ${roleText}`);
+    }
+
+    let hashedPassword;
+    if (createUserRequest.password) {
+      hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
+    }
+
+    // Generate unique referral code
+    const referralCode = await this.generateUniqueReferralCode();
+
+    // Handle referral code if provided
+    let referredBy = null;
+    if (createUserRequest.referralCode) {
+      referredBy = await this.userRepository.findOne({
+        where: { referralCode: createUserRequest.referralCode },
+      });
+      if (!referredBy) {
+        throw new NotFoundException('Invalid referral code');
+      }
+    }
+
+    const entity = UserMapper.toEntity({
+      ...createUserRequest,
+      pictureUrl,
+      password: hashedPassword || null,
+      isActive: true, // Owners and managers are active by default
+      role: role,
+      referralCode: referralCode,
+      referredBy: referredBy,
+      shop: { id: shopId } as any, // Add shop reference
+    });
+
+    const createdEntity = await this.userRepository.save(entity);
+    await this.pointsRepository.save(entity.points);
+    await this.tokensRepository.save(entity.deviceTokens);
+    const user = plainToInstance(UserDto, createdEntity);
+    this.logger.log('Owner/Manager created successfully', user);
+    return { ...user, id: createdEntity.id };
+  }
 
   async createUserDeviceTokens(
     user: UserEntity,
