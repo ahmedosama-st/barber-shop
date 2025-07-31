@@ -251,6 +251,13 @@ paths:
               - Owner
               - Manager
             type: string
+        - name: shopId
+          required: false
+          in: query
+          description: Filter by shop ID
+          schema:
+            example: 123e4567-e89b-12d3-a456-426614174000
+            type: string
       responses:
         "200":
           description: List of managers and owners
@@ -267,6 +274,43 @@ paths:
       security:
         - bearer: []
       summary: Get Managers and Owners
+      tags: *a2
+  /api/users/managers-owners/{id}:
+    put:
+      description: Updates an existing user with Manager or Owner role. Only existing
+        admins can use this endpoint. Password updates are not allowed through
+        this endpoint.
+      operationId: UserController_updateManagerOrOwner
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateManagerOwnerRequest"
+      responses:
+        "200":
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+        "400":
+          description: Bad Request - User is not a manager or owner
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+        "404":
+          description: User not found
+      security:
+        - bearer: []
+      summary: Update Manager or Owner User
       tags: *a2
   /api/settings:
     get:
@@ -744,6 +788,26 @@ paths:
       responses:
         "204":
           description: ""
+      security:
+        - bearer: []
+      tags: *a7
+  /api/shops/owner/company-profile:
+    get:
+      operationId: ShopController_getCompanyProfile
+      parameters:
+        - name: owner_id
+          required: false
+          in: query
+          description: Optional owner ID, defaults to authenticated user
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyProfileDto"
       security:
         - bearer: []
       tags: *a7
@@ -1716,6 +1780,9 @@ components:
           description: User who referred this user
           allOf:
             - $ref: "#/components/schemas/UserDto"
+        shop:
+          type: object
+          description: Shop associated with the user
         points:
           type: number
           description: Points accumulated by the user
@@ -1724,6 +1791,20 @@ components:
           type: string
           description: The profile picture URL of the user
           example: https://example.com/profile-picture.jpg
+        id:
+          type: string
+          description: The unique identifier of the user
+          example: 123e4567-e89b-12d3-a456-426614174000
+        role:
+          type: string
+          description: Role of the user
+          enum:
+            - Admin
+            - Owner
+            - Customer
+            - Manager
+            - Barber
+          example: Manager
       required:
         - email
         - phoneNumber
@@ -1732,6 +1813,8 @@ components:
         - referralCode
         - points
         - pictureUrl
+        - id
+        - role
     BarberSpecializationDto:
       type: object
       properties:
@@ -2100,6 +2183,53 @@ components:
         - username
         - role
         - shopId
+    UpdateManagerOwnerRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email address
+          example: manager@example.com
+        username:
+          type: string
+          description: Username
+          example: john_manager
+        phoneNumber:
+          type: string
+          description: Phone number
+          example: "1234567890"
+        countryCode:
+          type: string
+          description: Country code
+          example: US
+        role:
+          type: string
+          description: User role
+          enum:
+            - Owner
+            - Manager
+          example: Manager
+        shopId:
+          type: string
+          description: Shop ID to assign the user to
+          example: 123e4567-e89b-12d3-a456-426614174000
+        isActive:
+          type: boolean
+          description: User active status
+          example: true
+        pictureUrl:
+          type: string
+          description: Profile picture URL
+          example: https://example.com/profile.jpg
+      required:
+        - email
+        - username
+        - phoneNumber
+        - countryCode
+        - role
+        - shopId
+        - isActive
+        - pictureUrl
     BonusPercentageDto:
       type: object
       properties: {}
@@ -2367,11 +2497,23 @@ components:
         rate:
           type: number
           example: "3.9"
+        company_name:
+          type: string
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          example: "1234567890"
+        iban:
+          type: string
+          example: SA1234567890123456789012
       required:
         - name
         - description
         - category
         - rate
+        - company_name
+        - commercial_registration_number
+        - iban
     ShopDto:
       type: object
       properties:
@@ -2396,6 +2538,18 @@ components:
           type: string
           description: Detailed description of the shop
           example: A one-stop grocery store offering fresh produce and everyday items.
+        company_name:
+          type: string
+          description: Company name for registration
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          description: Commercial registration number
+          example: "1234567890"
+        iban:
+          type: string
+          description: International Bank Account Number
+          example: SA1234567890123456789012
         branches:
           description: Branches associated with the shop
           type: array
@@ -2423,6 +2577,9 @@ components:
         - rate
         - category
         - description
+        - company_name
+        - commercial_registration_number
+        - iban
         - branches
         - createdAt
         - deletedAt
@@ -2442,11 +2599,65 @@ components:
         rate:
           type: string
           example: "3.9"
+        company_name:
+          type: string
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          example: "1234567890"
+        iban:
+          type: string
+          example: SA1234567890123456789012
       required:
         - name
         - description
         - category
         - rate
+        - company_name
+        - commercial_registration_number
+        - iban
+    CompanyDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: شركة شورى للخدمات التجميلية
+        commercial_registration_number:
+          type: string
+          example: "1010123456789"
+        iban:
+          type: string
+          example: SA0380000000608010167519
+      required:
+        - name
+        - commercial_registration_number
+        - iban
+    SummaryDto:
+      type: object
+      properties:
+        active_branches:
+          type: number
+          example: 5
+        active_employees:
+          type: number
+          example: 4
+        inactive_employees:
+          type: number
+          example: 1
+      required:
+        - active_branches
+        - active_employees
+        - inactive_employees
+    CompanyProfileDto:
+      type: object
+      properties:
+        company:
+          $ref: "#/components/schemas/CompanyDto"
+        summary:
+          $ref: "#/components/schemas/SummaryDto"
+      required:
+        - company
+        - summary
     UpdateBarberWorkingHoursRequest:
       type: object
       properties:

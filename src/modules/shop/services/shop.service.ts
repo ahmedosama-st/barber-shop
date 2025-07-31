@@ -15,6 +15,8 @@ import { ShopCreatedResponse } from '@modules/shop/responses/shop-created.respon
 import { ShopMapper } from '@modules/shop/mappers/shop.mapper';
 import { instanceToPlain, plainToInstance } from 'class-transformer';
 import { LoggerService } from '@common/logger.service';
+import { CompanyProfileDto } from '@modules/shop/dtos/company-profile.dto';
+import { RolesEnum } from '@common/enums/roles.enum';
 
 @Injectable()
 export class ShopService {
@@ -110,6 +112,53 @@ export class ShopService {
     }
 
     return plainToInstance(ShopDto, shops, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getCompanyProfile(ownerId?: UUID): Promise<CompanyProfileDto> {
+    let shopQuery = this.shopRepository
+      .createQueryBuilder('shop')
+      .leftJoinAndSelect('shop.branches', 'branch')
+      .leftJoinAndSelect('shop.users', 'user');
+
+    if (ownerId) {
+      shopQuery = shopQuery
+        .innerJoin('shop.users', 'owner')
+        .where('owner.id = :ownerId', { ownerId });
+    }
+
+    const shop = await shopQuery.getOne();
+
+    if (!shop) {
+      throw new NotFoundException('Shop not found');
+    }
+
+    // Count active branches
+    const activeBranches = shop.branches?.filter(branch => branch.isActive).length || 0;
+
+    // Count active and inactive employees (excluding customers)
+    const employees = shop.users?.filter(user => 
+      user.role !== RolesEnum.Customer
+    ) || [];
+    
+    const activeEmployees = employees.filter(user => user.isActive).length;
+    const inactiveEmployees = employees.filter(user => !user.isActive).length;
+
+    const companyProfile: CompanyProfileDto = {
+      company: {
+        name: shop.company_name || shop.name,
+        commercial_registration_number: shop.commercial_registration_number || '',
+        iban: shop.iban || ''
+      },
+      summary: {
+        active_branches: activeBranches,
+        active_employees: activeEmployees,
+        inactive_employees: inactiveEmployees
+      }
+    };
+
+    return plainToInstance(CompanyProfileDto, companyProfile, {
       excludeExtraneousValues: true,
     });
   }

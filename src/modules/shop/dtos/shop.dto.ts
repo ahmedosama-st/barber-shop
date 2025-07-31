@@ -44,6 +44,27 @@ export class ShopDto {
   description: string;
 
   @ApiProperty({
+    description: 'Company name for registration',
+    example: 'ABC Company Ltd',
+  })
+  @Expose()
+  company_name: string;
+
+  @ApiProperty({
+    description: 'Commercial registration number',
+    example: '1234567890',
+  })
+  @Expose()
+  commercial_registration_number: string;
+
+  @ApiProperty({
+    description: 'International Bank Account Number',
+    example: 'SA1234567890123456789012',
+  })
+  @Expose()
+  iban: string;
+
+  @ApiProperty({
     description: 'Branches associated with the shop',
     type: [BranchDto],
   })

@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Body,
   Query
 } from '@nestjs/common';
@@ -21,6 +22,7 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { CreateUserRequest } from '@modules/auth/requests/create-user.request';
 import { CreateOwnerManagerRequest } from '@modules/user/requests/create-owner-manager.request';
+import { UpdateManagerOwnerRequest } from '@modules/user/requests/update-manager-owner.request';
 import { GetUsersQueryDto } from '@modules/user/dto/get-users-query.dto';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { Roles } from '@/decorators/roles.decorator';
@@ -138,5 +140,40 @@ export class UserController {
     @Query() query: GetUsersQueryDto
   ) {
     return this.userService.getManagersAndOwners(query);
+  }
+
+  @Put('managers-owners/:id')
+  @ApiOperation({
+    summary: 'Update Manager or Owner User',
+    description: 'Updates an existing user with Manager or Owner role. Only existing admins can use this endpoint. Password updates are not allowed through this endpoint.',
+  })
+  @ApiResponse({
+    type: UserDto,
+    description: 'User updated successfully',
+    status: HttpStatus.OK,
+  })
+  @ApiResponse({
+    description: 'User not found',
+    status: HttpStatus.NOT_FOUND,
+  })
+  @ApiResponse({
+    description: 'Unauthorized - Admin role required',
+    status: HttpStatus.UNAUTHORIZED,
+  })
+  @ApiResponse({
+    description: 'Forbidden - Insufficient permissions',
+    status: HttpStatus.FORBIDDEN,
+  })
+  @ApiResponse({
+    description: 'Bad Request - User is not a manager or owner',
+    status: HttpStatus.BAD_REQUEST,
+  })
+  @Roles(RolesEnum.Admin) // Only existing admins can update managers and owners
+  @ApiBearerAuth()
+  async updateManagerOrOwner(
+    @Param('id', ParseUUIDPipe) userId: UUID,
+    @Body() updateRequest: UpdateManagerOwnerRequest
+  ) {
+    return this.userService.updateManagerOrOwner(userId, updateRequest);
   }
 }

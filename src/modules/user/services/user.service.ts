@@ -25,6 +25,7 @@ import { UserDeviceTokenEntity } from '@modules/user/entities/user-device-token.
 import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { GetUsersQueryDto } from '@modules/user/dto/get-users-query.dto';
+import { UpdateManagerOwnerRequest } from '@modules/user/requests/update-manager-owner.request';
 import { Like, In } from 'typeorm';
 
 @Injectable()
@@ -335,14 +336,72 @@ export class UserService {
       whereConditions.role = query.role;
     }
 
+    // Add shopId filter if provided
+    if (query.shopId) {
+      whereConditions.shop = { id: query.shopId };
+    }
+
     const users = await this.userRepository.find({
       where: whereConditions,
+      relations: ['shop'],
       order: {
         createdAt: 'DESC',
       },
     });
 
     return users.map(user => plainToInstance(UserDto, user, { groups: ['admin'] }));
+  }
+
+  async updateManagerOrOwner(
+    userId: UUID,
+    updateRequest: UpdateManagerOwnerRequest,
+  ): Promise<UserDto> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['shop'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Verify user is a manager or owner
+    if (![RolesEnum.Manager, RolesEnum.Owner].includes(user.role)) {
+      throw new BadRequestException('User is not a manager or owner');
+    }
+
+    // If shopId is provided, validate the shop exists
+    if (updateRequest.shopId) {
+      const shop = await this.shopService.findById(updateRequest.shopId);
+      if (!shop) {
+        throw new NotFoundException('Shop not found');
+      }
+    }
+
+    // Prepare update data
+    const updateData: any = {};
+    
+    if (updateRequest.email !== undefined) updateData.email = updateRequest.email;
+    if (updateRequest.username !== undefined) updateData.username = updateRequest.username;
+    if (updateRequest.phoneNumber !== undefined) updateData.phoneNumber = updateRequest.phoneNumber;
+    if (updateRequest.countryCode !== undefined) updateData.countryCode = updateRequest.countryCode;
+    if (updateRequest.role !== undefined) updateData.role = updateRequest.role;
+    if (updateRequest.isActive !== undefined) updateData.isActive = updateRequest.isActive;
+    if (updateRequest.pictureUrl !== undefined) updateData.pictureUrl = updateRequest.pictureUrl;
+    if (updateRequest.shopId !== undefined) updateData.shop = { id: updateRequest.shopId };
+
+    const updatedEntity = await this.userRepository.save({
+      ...user,
+      ...updateData,
+    });
+
+    // Fetch the updated user with relations
+    const updatedUser = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['shop'],
+    });
+
+    return plainToInstance(UserDto, updatedUser, { groups: ['admin'] });
   }
 
   private async generateUniqueReferralCode(): Promise<string> {

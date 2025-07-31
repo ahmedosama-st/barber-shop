@@ -53,7 +53,11 @@ export class UserDto {
   @Type(() => UserDto)
   referredBy?: UserDto;
 
-  @Exclude()
+  @ApiProperty({
+    description: 'Shop associated with the user',
+    required: false,
+  })
+  @Expose({ groups: ['admin'] })
   shop?: any;
 
   @ApiProperty({
@@ -73,7 +77,11 @@ export class UserDto {
   @Expose()
   pictureUrl: string;
 
-  @Expose({ groups: ['internal', 'login'] })
+  @ApiProperty({
+    description: 'The unique identifier of the user',
+    example: '123e4567-e89b-12d3-a456-426614174000',
+  })
+  @Expose({ groups: ['internal', 'login', 'admin'] })
   id: UUID;
 
   @Expose({ groups: ['login'] })
@@ -82,7 +90,12 @@ export class UserDto {
   @Expose({ groups: ['internal', 'login'] })
   isActive: boolean;
 
-  @Expose({ groups: ['internal', 'login'] })
+  @ApiProperty({
+    description: 'Role of the user',
+    enum: RolesEnum,
+    example: RolesEnum.Manager,
+  })
+  @Expose({ groups: ['internal', 'login', 'admin'] })
   role: RolesEnum;
 
   @Expose({ groups: ['internal', 'login'] })

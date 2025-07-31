@@ -18,6 +18,17 @@ export class ShopEntity extends AbstractEntity {
   @Column()
   description: string;
 
+  @Column({ nullable: true })
+  company_name: string;
+
+  @Column({ nullable: true })
+  @Index('shop_commercial_registration_number_UNIQUE', { unique: true })
+  commercial_registration_number: string;
+
+  @Column({ nullable: true })
+  @Index('shop_iban_UNIQUE', { unique: true })
+  iban: string;
+
   @OneToMany(() => BranchEntity, (branch) => branch.shop)
   branches: BranchEntity[];
 

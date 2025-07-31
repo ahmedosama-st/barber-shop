@@ -14,9 +14,12 @@ import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { UUID } from '@common/types/uuid.type';
 import { CreateShopRequest } from '@modules/shop/requests/create-shop.request';
 import { UpdateShopRequest } from '@modules/shop/requests/update-shop.request';
-import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { Roles } from '@/decorators/roles.decorator';
 import { RolesEnum } from '@common/enums/roles.enum';
+import { CompanyProfileDto } from '@modules/shop/dtos/company-profile.dto';
+import { UserId } from '@/decorators/user-id.decorator';
+import { Query } from '@nestjs/common';
 
 @Controller('shops')
 export class ShopController {
@@ -56,5 +59,19 @@ export class ShopController {
   @Roles(RolesEnum.Admin, RolesEnum.Manager, RolesEnum.Owner)
   async delete(@Param('id', ParseUUIDPipe) id: UUID): Promise<void> {
     return this.service.deleteShop(id);
+  }
+
+  @Get('owner/company-profile')
+  @Roles(RolesEnum.Owner, RolesEnum.Admin)
+  @ApiResponse({ status: HttpStatus.OK, type: CompanyProfileDto })
+  @ApiQuery({ name: 'owner_id', required: false, type: String, description: 'Optional owner ID, defaults to authenticated user' })
+  @ApiBearerAuth()
+  async getCompanyProfile(
+    @UserId() currentUserId: UUID,
+    @Query('owner_id') ownerId?: UUID,
+  ): Promise<CompanyProfileDto> {
+    // If owner_id is provided and user is admin, use it; otherwise use current user
+    const targetOwnerId = ownerId && currentUserId ? ownerId : currentUserId;
+    return this.service.getCompanyProfile(targetOwnerId);
   }
 }

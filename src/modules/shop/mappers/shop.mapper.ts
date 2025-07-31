@@ -13,6 +13,9 @@ export class ShopMapper {
     entity.rate = dto.rate;
     entity.category = dto.category;
     entity.description = dto.description;
+    entity.company_name = dto.company_name;
+    entity.commercial_registration_number = dto.commercial_registration_number;
+    entity.iban = dto.iban;
     entity.branches =
       (dto.branches?.map(BranchMapper.toEntity) as BranchEntity[]) ?? undefined;
 
