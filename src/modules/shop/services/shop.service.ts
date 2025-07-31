@@ -120,7 +120,9 @@ export class ShopService {
     let shopQuery = this.shopRepository
       .createQueryBuilder('shop')
       .leftJoinAndSelect('shop.branches', 'branch')
-      .leftJoinAndSelect('shop.users', 'user');
+      .leftJoinAndSelect('shop.users', 'user')
+      .leftJoinAndSelect('branch.barbers', 'barber')
+      .leftJoinAndSelect('barber.user', 'barberUser');
 
     if (ownerId) {
       shopQuery = shopQuery
@@ -137,13 +139,24 @@ export class ShopService {
     // Count active branches
     const activeBranches = shop.branches?.filter(branch => branch.isActive).length || 0;
 
-    // Count active and inactive employees (excluding customers)
-    const employees = shop.users?.filter(user => 
+    // Count employees from shop users (excluding customers)
+    const shopEmployees = shop.users?.filter(user => 
       user.role !== RolesEnum.Customer
     ) || [];
     
-    const activeEmployees = employees.filter(user => user.isActive).length;
-    const inactiveEmployees = employees.filter(user => !user.isActive).length;
+    // Count employees from branch barbers
+    const branchEmployees = shop.branches?.flatMap(branch => 
+      branch.barbers?.map(barber => barber.user) || []
+    ) || [];
+    
+    // Combine all employees and remove duplicates by user ID
+    const allEmployees = [...shopEmployees, ...branchEmployees];
+    const uniqueEmployees = allEmployees.filter((user, index, self) => 
+      index === self.findIndex(u => u.id === user.id)
+    );
+    
+    const activeEmployees = uniqueEmployees.filter(user => user.isActive).length;
+    const inactiveEmployees = uniqueEmployees.filter(user => !user.isActive).length;
 
     const companyProfile: CompanyProfileDto = {
       company: {
