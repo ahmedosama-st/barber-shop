@@ -153,7 +153,7 @@ export class BarberController {
   }
 
   @Patch('/:barberId')
-  @Roles(RolesEnum.Barber, RolesEnum.Manager)
+  @Roles(RolesEnum.Admin,RolesEnum.Barber, RolesEnum.Manager)
   async update(
     @Param('barberId') barberId: UUID,
     @Body() updateBarberRequest: UpdateBarberRequest,

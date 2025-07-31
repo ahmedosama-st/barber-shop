@@ -2757,6 +2757,26 @@ components:
           type: boolean
           example: true
           description: Availability status of the barber
+        branchId:
+          type: string
+          example: d230b477-e61d-4b69-9f94-d1fee468534d
+          description: Branch ID where the barber works
+        countryCode:
+          type: string
+          example: "+966"
+          description: Country code for phone number
+        email:
+          type: string
+          example: barber@example.com
+          description: Email address of the barber
+        phoneNumber:
+          type: string
+          example: "503434233"
+          description: Phone number of the barber
+        yearsOfExperience:
+          type: number
+          example: 5
+          description: Years of experience of the barber
     AttachTimeSlotRequest:
       type: object
       properties:

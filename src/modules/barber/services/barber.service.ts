@@ -64,6 +64,7 @@ import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.
 import { UpdateBarberSpecializationRequest, SpecializationOperation } from '@modules/barber/requests/update-barber-specialization.request';
 import { BarberSpecializationEntity } from '@modules/barber/entities/barber-specialization.entity';
 import { BarberSpecializationMapper } from '@modules/barber/mappers/barber-specialization.mapper';
+import { BarberUpdateMapper } from '@modules/barber/mappers/barber-update.mapper';
 
 @Injectable()
 export class BarberService {
@@ -317,58 +318,58 @@ export class BarberService {
     );
   }
 
-    async create(createBarberRequest: CreateBarberRequest): Promise<BarberEntity> {
-      let createdBarber: BarberEntity;
+  async create(createBarberRequest: CreateBarberRequest): Promise<BarberEntity> {
+    let createdBarber: BarberEntity;
 
-      await this.barberRepository.manager.transaction(async (manager) => {
-        const branch = await manager.findOne(this.branchRepository.target, {
-          where: { id: createBarberRequest.branchId },
-        });
-
-        if (!branch) {
-          throw new NotFoundException('Branch not found');
-        }
-
-        const userExists = await manager.exists(UserEntity, {
-          where: [
-            { email: createBarberRequest.email },
-            { phoneNumber: createBarberRequest.phoneNumber },
-          ],
-        });
-
-        if (userExists) {
-          throw new ConflictException('User already exists');
-        }
-
-        const user = await manager.save(
-          UserEntity,
-          UserMapper.toEntity({
-            email: createBarberRequest.email,
-            phoneNumber: createBarberRequest.phoneNumber,
-            countryCode: createBarberRequest.countryCode,
-            password: await bcrypt.hash(createBarberRequest.password, 10),
-            username: createBarberRequest.name,
-            role: createBarberRequest.role,
-            isActive: true,
-          }),
-        );
-
-        await manager.save(PointsEntity, user.points);
-
-        const barberEntity = new BarberEntity();
-        barberEntity.id = v4() as UUID;
-        barberEntity.experience_years = createBarberRequest.yearsOfExperience;
-        barberEntity.rating = 0;
-        barberEntity.available = true;
-        barberEntity.user = user;
-        barberEntity.branch = branch;
-
-        createdBarber = await manager.save(BarberEntity, barberEntity);
-        await this.timeslotService.generateTimeSlots(createdBarber);
+    await this.barberRepository.manager.transaction(async (manager) => {
+      const branch = await manager.findOne(this.branchRepository.target, {
+        where: { id: createBarberRequest.branchId },
       });
 
-      return createdBarber;
-    }
+      if (!branch) {
+        throw new NotFoundException('Branch not found');
+      }
+
+      const userExists = await manager.exists(UserEntity, {
+        where: [
+          { email: createBarberRequest.email },
+          { phoneNumber: createBarberRequest.phoneNumber },
+        ],
+      });
+
+      if (userExists) {
+        throw new ConflictException('User already exists');
+      }
+
+      const user = await manager.save(
+        UserEntity,
+        UserMapper.toEntity({
+          email: createBarberRequest.email,
+          phoneNumber: createBarberRequest.phoneNumber,
+          countryCode: createBarberRequest.countryCode,
+          password: await bcrypt.hash(createBarberRequest.password, 10),
+          username: createBarberRequest.name,
+          role: createBarberRequest.role,
+          isActive: true,
+        }),
+      );
+
+      await manager.save(PointsEntity, user.points);
+
+      const barberEntity = new BarberEntity();
+      barberEntity.id = v4() as UUID;
+      barberEntity.experience_years = createBarberRequest.yearsOfExperience;
+      barberEntity.rating = 0;
+      barberEntity.available = true;
+      barberEntity.user = user;
+      barberEntity.branch = branch;
+
+      createdBarber = await manager.save(BarberEntity, barberEntity);
+      await this.timeslotService.generateTimeSlots(createdBarber);
+    });
+
+    return createdBarber;
+  }
   async findAll() {
     return plainToInstance(
       BarberDto,
@@ -420,40 +421,88 @@ export class BarberService {
   }
 
   async update(barberId: UUID, updateBarberRequest: UpdateBarberRequest) {
-    if (updateBarberRequest.name) {
-      await this.barberRepository.manager.transaction(async (em) => {
-        const barber = await em.findOne(BarberEntity, {
-          where: { id: barberId },
-          relations: ['user'],
-        });
-        return em.update(
-          UserEntity,
-          { id: barber.user.id },
-          {
-            username: updateBarberRequest.name,
-          },
-        );
-      });
-    }
+    return await this.barberRepository.manager.transaction(async (em) => {
+      const barber = await this.findBarberWithRelations(em, barberId);
+      
+      const { userUpdates, barberUpdates } = await this.prepareUpdates(
+        em,
+        updateBarberRequest
+      );
 
-    if (updateBarberRequest.available !== undefined) {
-      await this.barberRepository.manager.transaction(async (em) => {
-        const barber = await em.findOne(BarberEntity, {
-          where: { id: barberId },
-        });
-        if (!barber) {
-          throw new NotFoundException('Barber not found');
-        }
-        barber.available = updateBarberRequest.available;
-        return em.save(barber);
-      });
-    }
+      await this.performUpdates(em, barber, userUpdates, barberUpdates);
 
-    const barber = await this.barberRepository.findOne({
+      return this.getUpdatedBarber(em, barberId);
+    });
+  }
+
+  private async findBarberWithRelations(em: any, barberId: UUID) {
+    const barber = await em.findOne(BarberEntity, {
       where: { id: barberId },
+      relations: ['user', 'branch'],
     });
 
-    return plainToInstance(BarberDto, barber, {
+    if (!barber) {
+      throw new NotFoundException('Barber not found');
+    }
+
+    return barber;
+  }
+
+  private async prepareUpdates(em: any, request: UpdateBarberRequest) {
+    const userUpdates = BarberUpdateMapper.mapToUserUpdates(request);
+    
+    let branch: BranchEntity | undefined;
+    if (request.branchId !== undefined) {
+      branch = await this.findBranch(em, request.branchId);
+    }
+    
+    const barberUpdates = BarberUpdateMapper.mapToBarberUpdates(request, branch);
+
+    return { userUpdates, barberUpdates };
+  }
+
+  private async findBranch(em: any, branchId: UUID) {
+    const branch = await em.findOne(BranchEntity, {
+      where: { id: branchId },
+    });
+
+    if (!branch) {
+      throw new NotFoundException('Branch not found');
+    }
+
+    return branch;
+  }
+
+  private async performUpdates(
+    em: any,
+    barber: BarberEntity,
+    userUpdates: Partial<UserEntity>,
+    barberUpdates: Partial<BarberEntity>
+  ) {
+    const updatePromises = [];
+
+    if (Object.keys(userUpdates).length > 0) {
+      updatePromises.push(
+        em.update(UserEntity, { id: barber.user.id }, userUpdates)
+      );
+    }
+
+    if (Object.keys(barberUpdates).length > 0) {
+      updatePromises.push(
+        em.update(BarberEntity, { id: barber.id }, barberUpdates)
+      );
+    }
+
+    await Promise.all(updatePromises);
+  }
+
+  private async getUpdatedBarber(em: any, barberId: UUID) {
+    const updatedBarber = await em.findOne(BarberEntity, {
+      where: { id: barberId },
+      relations: ['user', 'branch', 'specializations', 'workingHours'],
+    });
+
+    return plainToInstance(BarberDto, updatedBarber, {
       excludeExtraneousValues: true,
     });
   }
