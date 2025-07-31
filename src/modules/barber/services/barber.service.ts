@@ -25,6 +25,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import { plainToInstance } from 'class-transformer';
+import { v4 } from 'uuid';
 import dayjs from 'dayjs';
 import {
   concat,
@@ -354,14 +355,13 @@ export class BarberService {
 
         await manager.save(PointsEntity, user.points);
 
-        const barberEntity = BarberMapper.toEntity({
-          yearsOfExperience: createBarberRequest.yearsOfExperience,
-          rating: 0,
-          name: createBarberRequest.name,
-          available: true,
-          user: user,
-          branch: plainToInstance(BranchDto, branch),
-        });
+        const barberEntity = new BarberEntity();
+        barberEntity.id = v4() as UUID;
+        barberEntity.experience_years = createBarberRequest.yearsOfExperience;
+        barberEntity.rating = 0;
+        barberEntity.available = true;
+        barberEntity.user = user;
+        barberEntity.branch = branch;
 
         createdBarber = await manager.save(BarberEntity, barberEntity);
         await this.timeslotService.generateTimeSlots(createdBarber);
