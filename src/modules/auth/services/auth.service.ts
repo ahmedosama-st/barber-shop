@@ -291,16 +291,18 @@ export class AuthService {
       phoneNumber: user.phoneNumber,
       username: user.username,
     };
-    if (
-      [RolesEnum.Barber, RolesEnum.Manager, RolesEnum.Owner].includes(user.role)
-    ) {
-      const barber = await this.barberService.findOneBy({
-        where: {
-          user: { id: user.id },
-        },
-      });
-
-      payload['barberId'] = barber.id;
+    if (user.role === RolesEnum.Barber) {
+      try {
+        const barber = await this.barberService.findOneBy({
+          where: {
+            user: { id: user.id },
+          },
+        });
+        payload['barberId'] = barber.id;
+      } catch (error) {
+        // Barber record not found, continue without barberId
+        this.logger.warn(`Barber record not found for user ${user.id}`);
+      }
     }
 
     return {
