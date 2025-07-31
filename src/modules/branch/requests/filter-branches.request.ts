@@ -94,6 +94,18 @@ export class FilterBranchesRequest {
     example: 10
   })
   @IsOptional()
+  @IsString()
+  barberName?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.split(',') : value,
+  )
+  branchIds?: string[];
+
+  @IsOptional()
   @IsNumber()
   @Min(1)
   @Max(20)
@@ -112,9 +124,4 @@ export class FilterBranchesRequest {
   @Min(0)
   @Type(() => Number)
   offset: number = 0;
-
-  /*
-   * NOTE
-   * salonSpecialist: string; // Filter by barber
-   * */
 }

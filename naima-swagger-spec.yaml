@@ -466,7 +466,7 @@ paths:
             type: array
             items:
               type: string
-        - name: limit
+        - name: barberName
           required: false
           in: query
           description: Maximum number of results to return
@@ -475,7 +475,7 @@ paths:
             maximum: 20
             default: 10
             example: 10
-            type: number
+            type: string
         - name: offset
           required: false
           in: query
@@ -484,6 +484,11 @@ paths:
             minimum: 0
             default: 0
             example: 0
+            type: number
+        - name: limit
+          required: true
+          in: query
+          schema:
             type: number
       responses:
         "200":
@@ -1470,6 +1475,21 @@ paths:
         "201":
           description: ""
       tags: *a14
+  /api/dashboard/barbers:
+    post:
+      operationId: DashboardController_getBarbers
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FilterBarbersRequest"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Dashboard
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -2763,3 +2783,6 @@ components:
         - barber_comment
         - branch_rating
         - branch_comment
+    FilterBarbersRequest:
+      type: object
+      properties: {}

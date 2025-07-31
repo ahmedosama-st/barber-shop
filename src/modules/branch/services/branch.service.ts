@@ -532,7 +532,21 @@ export class BranchService {
 
     // Filter by "open now" condition
     if (filters?.openNow) {
-      query.andWhere(`isOpen = TRUE`);
+      query.andWhere(
+        `CASE 
+      WHEN EXISTS (
+        SELECT 1 
+        FROM branches_working_hours bw
+        JOIN working_hours workingHour ON workingHour.id = bw.working_hour_id
+        WHERE 
+          bw.branch_id = branch.id AND
+          workingHour.start_time <= :currentTime AND 
+          workingHour.end_time >= :currentTime AND
+          workingHour.day = :currentDay
+      ) THEN TRUE
+      ELSE FALSE
+        END`,
+      );
     }
 
     // Filter by services
@@ -540,6 +554,18 @@ export class BranchService {
       query.leftJoin('branch.services', 'service');
       query.andWhere('service.name IN (:...services)', {
         services: filters.services,
+      });
+    }
+
+    if (filters?.barberName) {
+      query.andWhere('barberUser.username ILIKE :barberName', {
+        barberName: `%${filters.barberName}%`,
+      });
+    }
+
+    if (filters?.branchIds?.length) {
+      query.andWhere('branch.id IN (:...branchIds)', {
+        branchIds: filters.branchIds,
       });
     }
 
