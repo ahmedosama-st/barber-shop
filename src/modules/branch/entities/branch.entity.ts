@@ -81,6 +81,13 @@ export class BranchEntity extends AbstractEntity {
   @OneToMany(() => BarberEntity, (barber) => barber.branch)
   barbers: BarberEntity[];
 
+  @ManyToOne(() => UserEntity, {
+    nullable: false,
+    eager: true,
+    onDelete: 'CASCADE',
+  })
+  owner: UserEntity;
+
   @Expose()
   isOpen?: boolean;
 

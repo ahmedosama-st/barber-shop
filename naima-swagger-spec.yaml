@@ -940,6 +940,23 @@ paths:
         "200":
           description: ""
       tags: *a9
+  /api/analytics/transactions/day/{date}:
+    get:
+      description: Retrieves detailed transaction information for a specific day
+      operationId: AnalyticsController_getDailyTransactions
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Date in YYYY-MM-DD format
+          schema:
+            example: 2023-01-01
+            type: string
+      responses:
+        "400":
+          description: Invalid date format or future date
+      summary: Get daily transactions
+      tags: *a9
   /api/shops:
     post:
       operationId: ShopController_create
