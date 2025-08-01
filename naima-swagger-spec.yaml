@@ -1275,8 +1275,24 @@ paths:
       responses:
         "201":
           description: ""
-      tags:
+      tags: &a15
         - Dashboard
+  /api/dashboard/owner/financial-reports:
+    get:
+      operationId: DashboardController_getFinancialReports
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
+  /api/dashboard/owner/overview:
+    get:
+      operationId: DashboardController_getOverview
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
 info:
   title: Naima API service API
   description: Naima API service API endpoints
