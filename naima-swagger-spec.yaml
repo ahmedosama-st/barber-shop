@@ -957,6 +957,65 @@ paths:
           description: Invalid date format or future date
       summary: Get daily transactions
       tags: *a9
+  /api/analytics/owner/transactions/daily-summary:
+    get:
+      description: Retrieves transactions grouped by day with pagination and filtering
+        options
+      operationId: AnalyticsController_getDailyTransactionSummaries
+      parameters:
+        - name: from_date
+          required: false
+          in: query
+          description: Start date (YYYY-MM-DD)
+          schema:
+            example: 2023-01-01
+            type: string
+        - name: to_date
+          required: false
+          in: query
+          description: End date (YYYY-MM-DD)
+          schema:
+            example: 2023-01-31
+            type: string
+        - name: branch_id
+          required: false
+          in: query
+          description: Branch ID for filtering
+          schema:
+            type: string
+        - name: employee_id
+          required: false
+          in: query
+          description: Employee (barber) ID for filtering
+          schema:
+            type: string
+        - name: service_id
+          required: false
+          in: query
+          description: Service ID for filtering
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: Page number for pagination
+          schema:
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Number of items per page
+          schema:
+            default: 10
+            example: 10
+            type: number
+      responses:
+        "200":
+          description: ""
+      summary: Get daily transaction summaries
+      tags: *a9
   /api/shops:
     post:
       operationId: ShopController_create

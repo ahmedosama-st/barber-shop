@@ -24,11 +24,11 @@ import dayjs from 'dayjs';
 import { User } from '@/decorators/current-user.decorator';
 import { UserDto } from '@modules/user/dto/user.dto';
 
-@Controller()
+@Controller('analytics')
 export class AnalyticsController {
   constructor(private readonly statisticsService: AnalyticsService) {}
 
-  @Get('analytics/summary')
+  @Get('summary')
   @Roles(RolesEnum.Admin, RolesEnum.Barber)
   getSummary(@Query() getAnalyticsSummaryRequest: DateRangeQuery) {
     return this.statisticsService.summary(
@@ -37,7 +37,7 @@ export class AnalyticsController {
     );
   }
 
-  @Get('analytics/branches/:branchId/finance')
+  @Get('/branches/:branchId/finance')
   @Roles(RolesEnum.Admin)
   getBranchFinance(
     @Param('branchId') branchId: UUID,
@@ -49,7 +49,7 @@ export class AnalyticsController {
     );
   }
 
-  @Get('analytics/:barberId/stats')
+  @Get('/:barberId/stats')
   @ApiOperation({
     summary: 'Get barber statistics',
     description:
@@ -67,7 +67,7 @@ export class AnalyticsController {
     return this.statisticsService.getBarberStats(barberId, query);
   }
 
-  @Get('analytics/invoice-breakdown/:branchId')
+  @Get('/invoice-breakdown/:branchId')
   @Roles(RolesEnum.Admin, RolesEnum.Owner)
   calculateInvoiceBreakdown(
     @Param('branchId', ParseUUIDPipe) branchId: UUID,
@@ -80,7 +80,7 @@ export class AnalyticsController {
     );
   }
 
-  @Get('analytics/invoice-breakdown/:branchId/pdf')
+  @Get('/invoice-breakdown/:branchId/pdf')
   @Roles(RolesEnum.Admin)
   async getInvoiceBreakdownPdf(
     @Param('branchId') branchId: UUID,
@@ -104,7 +104,7 @@ export class AnalyticsController {
     pdfStream.pipe(res);
   }
 
-  @Get('api/transactions/day/:date')
+  @Get('transactions/day/:date')
   @ApiOperation({
     summary: 'Get daily transactions',
     description:
@@ -138,20 +138,51 @@ export class AnalyticsController {
   @Get('owner/transactions/daily-summary')
   @ApiOperation({
     summary: 'Get daily transaction summaries',
-    description: 'Retrieves transactions grouped by day with pagination and filtering options',
+    description:
+      'Retrieves transactions grouped by day with pagination and filtering options',
   })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Daily transaction summaries retrieved successfully',
-    type: DailySummaryResponse,
+  @ApiQuery({
+    name: 'from_date',
+    required: false,
+    type: String,
+    description: 'Start date (YYYY-MM-DD)',
   })
-  @ApiQuery({ name: 'from_date', required: false, type: String, description: 'Start date (YYYY-MM-DD)' })
-  @ApiQuery({ name: 'to_date', required: false, type: String, description: 'End date (YYYY-MM-DD)' })
-  @ApiQuery({ name: 'branch_id', required: false, type: String, description: 'Branch ID for filtering' })
-  @ApiQuery({ name: 'employee_id', required: false, type: String, description: 'Employee (barber) ID for filtering' })
-  @ApiQuery({ name: 'service_id', required: false, type: String, description: 'Service ID for filtering' })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number for pagination' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Number of items per page' })
+  @ApiQuery({
+    name: 'to_date',
+    required: false,
+    type: String,
+    description: 'End date (YYYY-MM-DD)',
+  })
+  @ApiQuery({
+    name: 'branch_id',
+    required: false,
+    type: String,
+    description: 'Branch ID for filtering',
+  })
+  @ApiQuery({
+    name: 'employee_id',
+    required: false,
+    type: String,
+    description: 'Employee (barber) ID for filtering',
+  })
+  @ApiQuery({
+    name: 'service_id',
+    required: false,
+    type: String,
+    description: 'Service ID for filtering',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Page number for pagination',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Number of items per page',
+  })
   @Roles(RolesEnum.Owner, RolesEnum.Admin)
   async getDailyTransactionSummaries(
     @Query() query: DailySummaryQuery,

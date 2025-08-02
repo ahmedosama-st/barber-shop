@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
-import { Between, EntityManager, SelectQueryBuilder, In } from 'typeorm';
+import { Between, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
@@ -17,10 +17,10 @@ import {
   TransactionDetails,
 } from '@modules/analytics/responses/daily-transactions.response';
 import { DailySummaryQuery } from '@modules/analytics/dtos/daily-summary.query';
-import { 
-  DailySummaryResponse, 
-  DailySummaryItem, 
-  DailySummaryTransaction 
+import {
+  DailySummaryItem,
+  DailySummaryResponse,
+  DailySummaryTransaction,
 } from '@modules/analytics/responses/daily-summary.response';
 import { PassThrough } from 'stream';
 import { PdfService } from '@common/pdf.service';
@@ -35,7 +35,6 @@ import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { getPaymentMethodName } from '@modules/payment/enums/payment-method.enum';
-import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Injectable()
 export class AnalyticsService {
@@ -319,24 +318,92 @@ export class AnalyticsService {
     date: string,
     user: UserDto,
   ): Promise<DailyTransactionsResponse> {
-    const startOfDay = dayjs(date).startOf('day').toDate();
-    const endOfDay = dayjs(date).endOf('day').toDate();
+    const { startOfDay, endOfDay } = this.getDateRange(date);
+    const bookings = await this.getBookingsForDateRange(
+      startOfDay,
+      endOfDay,
+      user,
+    );
+    return this.processBookingsForResponse(bookings, date);
+  }
 
-    const whereConditions: any = {
-      bookingDate: Between(startOfDay, endOfDay),
-      status: [BookingStatusEnum.Confirmed, BookingStatusEnum.Completed],
+  /**
+   * Get daily transaction summaries with pagination and filtering
+   * @param query Query parameters for filtering and pagination
+   * @param user Current user object
+   * @returns Daily transaction summaries grouped by day
+   */
+  async getDailyTransactionSummaries(
+    query: DailySummaryQuery,
+    user: UserDto,
+  ): Promise<DailySummaryResponse> {
+    const paginationParams = this.getPaginationParams(query);
+    const queryBuilder = await this.buildBookingSummaryQuery(query, user);
+
+    const totalCount = await queryBuilder.getCount();
+    const bookings = await queryBuilder
+      .skip(paginationParams.skip)
+      .take(paginationParams.limit)
+      .getMany();
+
+    const dailySummaryItems = this.formatDailySummaryItems(bookings);
+
+    return {
+      data: dailySummaryItems,
+      meta: {
+        total: totalCount,
+        page: paginationParams.page,
+        limit: paginationParams.limit,
+      },
     };
+  }
+
+  private getDateRange(date: string): { startOfDay: Date; endOfDay: Date } {
+    return {
+      startOfDay: dayjs(date).startOf('day').toDate(),
+      endOfDay: dayjs(date).endOf('day').toDate(),
+    };
+  }
+
+  private getPaginationParams(query: DailySummaryQuery): {
+    page: number;
+    limit: number;
+    skip: number;
+  } {
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const skip = (page - 1) * limit;
+    return { page, limit, skip };
+  }
+
+  private async getOwnedBranchIds(userId: UUID): Promise<UUID[]> {
+    return this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .select('branch.id')
+      .where('branch.owner_id = :ownerId', { ownerId: userId })
+      .getMany()
+      .then((branches) => branches.map((branch) => branch.id));
+  }
+
+  private async getBookingsForDateRange(
+    startOfDay: Date,
+    endOfDay: Date,
+    user: UserDto,
+  ): Promise<BookingEntity[]> {
+    const baseRelations = [
+      'user',
+      'barber',
+      'barber.user',
+      'services',
+      'timeSlots',
+      'audit',
+    ];
 
     if (user.role === RolesEnum.Owner) {
-      const ownedBranchIds = await this.entityManager
-        .getRepository(BranchEntity)
-        .createQueryBuilder('branch')
-        .select('branch.id')
-        .where('branch.owner_id = :ownerId', { ownerId: user.id })
-        .getMany()
-        .then((branches) => branches.map((branch) => branch.id));
+      const ownedBranchIds = await this.getOwnedBranchIds(user.id);
 
-      const bookings = await this.entityManager
+      return this.entityManager
         .getRepository(BookingEntity)
         .createQueryBuilder('booking')
         .leftJoinAndSelect('booking.user', 'user')
@@ -356,26 +423,135 @@ export class AnalyticsService {
           branchIds: ownedBranchIds,
         })
         .getMany();
-
-      return this.processBookingsForResponse(bookings, date);
     }
 
-    // For admin users, show all transactions
-    const bookings = await this.entityManager.find(BookingEntity, {
-      where: whereConditions,
-      relations: [
-        'user',
-        'barber',
-        'barber.user',
-        'services',
-        'timeSlots',
-        'audit',
-      ],
+    return this.entityManager.find(BookingEntity, {
+      where: {
+        bookingDate: Between(startOfDay, endOfDay),
+        status: In([BookingStatusEnum.Confirmed, BookingStatusEnum.Completed]),
+      },
+      relations: baseRelations,
     });
-
-    return this.processBookingsForResponse(bookings, date);
   }
 
+  private async buildBookingSummaryQuery(
+    query: DailySummaryQuery,
+    user: UserDto,
+  ): Promise<SelectQueryBuilder<BookingEntity>> {
+    const queryBuilder = this.entityManager
+      .createQueryBuilder(BookingEntity, 'booking')
+      .leftJoinAndSelect('booking.user', 'user')
+      .leftJoinAndSelect('booking.barber', 'barber')
+      .leftJoinAndSelect('barber.user', 'barberUser')
+      .leftJoinAndSelect('booking.services', 'services')
+      .leftJoinAndSelect('booking.branch', 'branch')
+      .where('booking.status IN (:...statuses)', {
+        statuses: [BookingStatusEnum.Confirmed, BookingStatusEnum.Completed],
+      });
+
+    this.applyDateFilters(queryBuilder, query);
+    this.applyEntityFilters(queryBuilder, query);
+
+    if (user.role === RolesEnum.Owner) {
+      const ownedBranchIds = await this.getOwnedBranchIds(user.id);
+      queryBuilder.andWhere('booking.branch_id IN (:...branchIds)', {
+        branchIds: ownedBranchIds,
+      });
+    }
+
+    return queryBuilder.orderBy('booking.bookingDate', 'DESC');
+  }
+
+  private applyDateFilters(
+    queryBuilder: SelectQueryBuilder<BookingEntity>,
+    query: DailySummaryQuery,
+  ): void {
+    if (query.from_date && query.to_date) {
+      queryBuilder.andWhere('booking.bookingDate BETWEEN :from AND :to', {
+        from: dayjs(query.from_date).startOf('day').toDate(),
+        to: dayjs(query.to_date).endOf('day').toDate(),
+      });
+    } else if (query.from_date) {
+      queryBuilder.andWhere('booking.bookingDate >= :from', {
+        from: dayjs(query.from_date).startOf('day').toDate(),
+      });
+    } else if (query.to_date) {
+      queryBuilder.andWhere('booking.bookingDate <= :to', {
+        to: dayjs(query.to_date).endOf('day').toDate(),
+      });
+    }
+  }
+
+  private applyEntityFilters(
+    queryBuilder: SelectQueryBuilder<BookingEntity>,
+    query: DailySummaryQuery,
+  ): void {
+    if (query.branch_id) {
+      queryBuilder.andWhere('branch.id = :branchId', {
+        branchId: query.branch_id,
+      });
+    }
+
+    if (query.employee_id) {
+      queryBuilder.andWhere('barber.id = :barberId', {
+        barberId: query.employee_id,
+      });
+    }
+
+    if (query.service_id) {
+      queryBuilder.andWhere('services.id = :serviceId', {
+        serviceId: query.service_id,
+      });
+    }
+  }
+
+  private formatDailySummaryItems(
+    bookings: BookingEntity[],
+  ): DailySummaryItem[] {
+    const bookingsByDay = this.groupBookingsByDay(bookings);
+    const arabicDayNames = [
+      'الأحد',
+      'الإثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+    ];
+
+    return Object.entries(bookingsByDay)
+      .map(([date, dayBookings]) => {
+        const dayOfWeek = dayjs(date).day();
+        const arabicDayName = arabicDayNames[dayOfWeek];
+
+        const transactions: DailySummaryTransaction[] = dayBookings.map(
+          (booking) => ({
+            customer_name: booking.user?.username || 'Unknown',
+            service_name: this.getServiceNames(booking.services),
+            time: dayjs(booking.bookingDate).format('HH:mm'),
+            amount: booking.totalAmount,
+          }),
+        );
+
+        return {
+          date,
+          day: arabicDayName,
+          total_transactions: transactions.length,
+          total_amount: transactions.reduce(
+            (sum, transaction) => sum + transaction.amount,
+            0,
+          ),
+          transactions,
+        };
+      })
+      .sort((a, b) => dayjs(b.date).unix() - dayjs(a.date).unix());
+  }
+
+  private getServiceNames(services: any[]): string {
+    return services && services.length > 0
+      ? services.map((service) => service.name).join(', ')
+      : 'Unknown Service';
+  }
   private async getBarberReport(
     barberId: UUID,
     fromDate: dayjs.Dayjs,
@@ -1181,163 +1357,13 @@ export class AnalyticsService {
   }
 
   /**
-   * Get daily transaction summaries with pagination and filtering
-   * @param query Query parameters for filtering and pagination
-   * @param user Current user object
-   * @returns Daily transaction summaries grouped by day
-   */
-  async getDailyTransactionSummaries(
-    query: DailySummaryQuery,
-    user: UserDto,
-  ): Promise<DailySummaryResponse> {
-    // Set default values for pagination
-    const page = query.page || 1;
-    const limit = query.limit || 10;
-    const skip = (page - 1) * limit;
-
-    // Build base query
-    const queryBuilder = this.entityManager
-      .createQueryBuilder(BookingEntity, 'booking')
-      .leftJoinAndSelect('booking.user', 'user')
-      .leftJoinAndSelect('booking.barber', 'barber')
-      .leftJoinAndSelect('barber.user', 'barberUser')
-      .leftJoinAndSelect('booking.services', 'services')
-      .leftJoinAndSelect('booking.branch', 'branch')
-      .where('booking.status IN (:...statuses)', {
-        statuses: [BookingStatusEnum.Confirmed, BookingStatusEnum.Completed],
-      });
-
-    // Apply date filters
-    if (query.from_date && query.to_date) {
-      queryBuilder.andWhere('booking.bookingDate BETWEEN :from AND :to', {
-        from: dayjs(query.from_date).startOf('day').toDate(),
-        to: dayjs(query.to_date).endOf('day').toDate(),
-      });
-    } else if (query.from_date) {
-      queryBuilder.andWhere('booking.bookingDate >= :from', {
-        from: dayjs(query.from_date).startOf('day').toDate(),
-      });
-    } else if (query.to_date) {
-      queryBuilder.andWhere('booking.bookingDate <= :to', {
-        to: dayjs(query.to_date).endOf('day').toDate(),
-      });
-    }
-
-    // Apply branch filter
-    if (query.branch_id) {
-      queryBuilder.andWhere('branch.id = :branchId', {
-        branchId: query.branch_id,
-      });
-    }
-
-    // Apply employee (barber) filter
-    if (query.employee_id) {
-      queryBuilder.andWhere('barber.id = :barberId', {
-        barberId: query.employee_id,
-      });
-    }
-
-    // Apply service filter
-    if (query.service_id) {
-      queryBuilder.andWhere('services.id = :serviceId', {
-        serviceId: query.service_id,
-      });
-    }
-
-    // If user is an owner, filter by branches owned by the user
-    if (user.role === RolesEnum.Owner) {
-      const ownedBranchIds = await this.getUserOwnedBranchIds(user.id);
-      if (ownedBranchIds.length > 0) {
-        queryBuilder.andWhere('branch.id IN (:...branchIds)', {
-          branchIds: ownedBranchIds,
-        });
-      }
-    }
-
-    // Order by booking date descending
-    queryBuilder.orderBy('booking.bookingDate', 'DESC');
-
-    // Get total count for pagination
-    const totalCount = await queryBuilder.getCount();
-
-    // Get bookings with pagination
-    const bookings = await queryBuilder
-      .skip(skip)
-      .take(limit)
-      .getMany();
-
-    // Group bookings by day
-    const bookingsByDay = this.groupBookingsByDay(bookings);
-
-    // Format response
-    const dailySummaryItems: DailySummaryItem[] = Object.entries(bookingsByDay)
-      .map(([date, dayBookings]) => {
-        const dayOfWeek = dayjs(date).day();
-        const arabicDayNames = [
-          'الأحد',
-          'الإثنين',
-          'الثلاثاء',
-          'الأربعاء',
-          'الخميس',
-          'الجمعة',
-          'السبت',
-        ];
-        const arabicDayName = arabicDayNames[dayOfWeek];
-
-        // Format transactions for this day
-        const transactions: DailySummaryTransaction[] = dayBookings.map((booking) => {
-          // Get time from booking date (format: HH:MM)
-          const time = dayjs(booking.bookingDate).format('HH:mm');
-
-          // Get service name
-          const serviceName = booking.services && booking.services.length > 0
-            ? booking.services.map(service => service.name).join(', ')
-            : 'Unknown Service';
-
-          return {
-            customer_name: booking.user?.username || 'Unknown',
-            service_name: serviceName,
-            time,
-            amount: booking.totalAmount,
-          };
-        });
-
-        // Calculate totals for this day
-        const totalTransactions = transactions.length;
-        const totalAmount = transactions.reduce(
-          (sum, transaction) => sum + transaction.amount,
-          0,
-        );
-
-        return {
-          date,
-          day: arabicDayName,
-          total_transactions: totalTransactions,
-          total_amount: totalAmount,
-          transactions,
-        };
-      })
-      .sort((a, b) => {
-        // Sort by date descending
-        return dayjs(b.date).unix() - dayjs(a.date).unix();
-      });
-
-    return {
-      data: dailySummaryItems,
-      meta: {
-        total: totalCount,
-        page,
-        limit,
-      },
-    };
-  }
-
-  /**
    * Group bookings by day (date string)
    * @param bookings Array of booking entities
    * @returns Object with date strings as keys and arrays of bookings as values
    */
-  private groupBookingsByDay(bookings: BookingEntity[]): Record<string, BookingEntity[]> {
+  private groupBookingsByDay(
+    bookings: BookingEntity[],
+  ): Record<string, BookingEntity[]> {
     const bookingsByDay: Record<string, BookingEntity[]> = {};
 
     bookings.forEach((booking) => {
