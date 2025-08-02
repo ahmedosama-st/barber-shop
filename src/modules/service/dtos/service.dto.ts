@@ -15,6 +15,10 @@ export class ServiceDto {
   @Expose()
   name: string;
 
+  @ApiProperty({ description: 'Description of the service' })
+  @Expose()
+  description?: string;
+
   @ApiProperty({ description: 'Price of the service' })
   @Expose()
   @Transform(({ value }) => (isString(value) ? parseInt(value) : value))

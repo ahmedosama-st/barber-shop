@@ -80,9 +80,8 @@ export class BranchService {
     query.where('branch.id = :branchId', { branchId });
     query.leftJoinAndSelect('branch.workingHours', 'workingHours');
     query.leftJoinAndSelect('branch.services', 'services');
-    query.leftJoinAndSelect('branch.barbers', 'barbers');
     query.groupBy(
-      'shop.id, branch.id, workingHours.id, services.id, barbers.id',
+      'shop.id, branch.id, workingHours.id, services.id, barbers.id, barberUser.id',
     );
 
     const { entities, raw } = await query.getRawAndEntities();
@@ -170,8 +169,6 @@ export class BranchService {
   ) {
     let query = this.buildBaseQuery(userId);
     query = await this.applyFilters(query, filters);
-    query.leftJoinAndSelect('branch.barbers', 'barbers');
-    query.leftJoinAndSelect('barbers.user', 'barberUser');
     query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
     const branches = await query.getRawAndEntities();
@@ -428,6 +425,8 @@ export class BranchService {
 
     // Join branches table
     query.leftJoinAndSelect('branch.shop', 'shop');
+    query.leftJoinAndSelect('branch.barbers', 'barbers');
+    query.leftJoinAndSelect('barbers.user', 'barberUser');
 
     // Add `isOpen` column
     query.addSelect(

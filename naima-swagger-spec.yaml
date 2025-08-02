@@ -1520,6 +1520,9 @@ components:
         name:
           type: string
           description: Name of the service
+        description:
+          type: string
+          description: Description of the service
         price:
           type: number
           description: Price of the service
@@ -1529,6 +1532,7 @@ components:
       required:
         - id
         - name
+        - description
         - price
         - averageDuration
     UserDto:
