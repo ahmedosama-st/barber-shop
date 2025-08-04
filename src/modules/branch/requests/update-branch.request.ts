@@ -84,21 +84,22 @@ export class UpdateBranchRequest {
   @Min(1)
   @Max(999)
   @ApiPropertyOptional({
-    example: '18',
-    type: String,
+    example: 18,
+    type: Number,
     description: 'Building number at which the shop resides',
   })
   buildingNumber: number;
 
   @IsNumber()
   @IsOptional()
-  @Length(4, 6)
+  @Min(1000)
+  @Max(999999)
   @ApiPropertyOptional({
-    example: '12345',
-    type: String,
-    description: 'Building number at which the shop resides',
+    example: 12345,
+    type: Number,
+    description: 'Postal code of the branch',
   })
-  postalCode: string;
+  postalCode: number;
 
   @IsString()
   @IsOptional()

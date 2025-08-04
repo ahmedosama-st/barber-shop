@@ -62,6 +62,9 @@ async function bootstrap() {
       transform: true,
       forbidNonWhitelisted: true,
       whitelist: true,
+      skipMissingProperties: false,
+      skipNullProperties: true,
+      skipUndefinedProperties: true,
     }),
   );
 

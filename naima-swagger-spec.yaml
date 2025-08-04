@@ -2181,9 +2181,9 @@ components:
           description: Building number of the branch
           example: 123
         postalCode:
-          type: string
+          type: number
           description: Postal code of the branch
-          example: "11511"
+          example: 11511
         shop:
           type: object
           description: Shop associated with the branch
@@ -2449,13 +2449,13 @@ components:
           example: Riyadh
           description: City of the branch location
         buildingNumber:
-          type: string
-          example: "18"
+          type: number
+          example: 18
           description: Building number at which the shop resides
         postalCode:
           type: number
-          example: "12345"
-          description: Building number at which the shop resides
+          example: 12345
+          description: Postal code of the branch
         taxNumber:
           type: string
           example: VAT123456789
@@ -2498,13 +2498,13 @@ components:
           example: Riyadh
           description: City of the branch location
         buildingNumber:
-          type: string
-          example: "18"
+          type: number
+          example: 18
           description: Building number at which the shop resides
         postalCode:
-          type: string
-          example: "12345"
-          description: Building number at which the shop resides
+          type: number
+          example: 12345
+          description: Postal code of the branch
         taxNumber:
           type: string
           example: VAT123456789

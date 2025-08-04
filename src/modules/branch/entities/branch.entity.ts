@@ -44,8 +44,8 @@ export class BranchEntity extends AbstractEntity {
   @Column({ type: 'integer', nullable: true })
   buildingNumber: number;
 
-  @Column({ type: 'varchar', nullable: true })
-  postalCode: string;
+  @Column({ type: 'integer', nullable: true })
+  postalCode: number;
 
   @ManyToOne(() => ShopEntity, (shop) => shop.branches, {
     cascade: true,
@@ -82,7 +82,7 @@ export class BranchEntity extends AbstractEntity {
   barbers: BarberEntity[];
 
   @ManyToOne(() => UserEntity, {
-    nullable: false,
+    nullable: true,
     eager: true,
     onDelete: 'CASCADE',
   })
@@ -115,6 +115,6 @@ export class BranchEntity extends AbstractEntity {
   })
   commission: number;
 
-  @Column({ type: 'varchar', unique: true })
+  @Column({ type: 'varchar', unique: true, nullable: true })
   taxNumber: string;
 }

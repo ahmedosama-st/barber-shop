@@ -78,10 +78,10 @@ export class BranchDto {
 
   @ApiPropertyOptional({
     description: 'Postal code of the branch',
-    example: '11511',
+    example: 11511,
   })
   @Expose()
-  postalCode?: string;
+  postalCode?: number;
 
   @ApiProperty({
     description: 'Shop associated with the branch',

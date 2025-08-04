@@ -169,8 +169,6 @@ export class BranchService {
   ) {
     let query = this.buildBaseQuery(userId);
     query = await this.applyFilters(query, filters);
-    query.leftJoinAndSelect('branch.barbers', 'barbers');
-    query.leftJoinAndSelect('barbers.user', 'barberUser');
     query.leftJoinAndSelect('branch.services', 'services');
     query.limit(limit).offset(offset).addOrderBy('shop.rate', 'DESC');
 
