@@ -1,3 +1,5 @@
+import { get, invert } from 'lodash';
+
 export enum PaymentMethodEnum {
   QPay = 7, // QPay
   MADA = 6, // MADA
@@ -13,3 +15,7 @@ export enum PaymentMethodEnum {
   GooglePay = 32, // GooglePay
   Benefit = 5, // Benefit
 }
+
+export const getPaymentMethodName = (method: PaymentMethodEnum): string => {
+  return get(invert(PaymentMethodEnum), method, String(method));
+};

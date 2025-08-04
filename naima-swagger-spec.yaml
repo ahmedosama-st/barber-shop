@@ -1265,6 +1265,82 @@ paths:
         "200":
           description: ""
       tags: *a10
+  /api/analytics/transactions/day/{date}:
+    get:
+      description: Retrieves detailed transaction information for a specific day
+      operationId: AnalyticsController_getDailyTransactions
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Date in YYYY-MM-DD format
+          schema:
+            example: 2023-01-01
+            type: string
+      responses:
+        "400":
+          description: Invalid date format or future date
+      summary: Get daily transactions
+      tags: *a10
+  /api/analytics/owner/transactions/daily-summary:
+    get:
+      description: Retrieves transactions grouped by day with pagination and filtering
+        options
+      operationId: AnalyticsController_getDailyTransactionSummaries
+      parameters:
+        - name: from_date
+          required: false
+          in: query
+          description: Start date (YYYY-MM-DD)
+          schema:
+            example: 2023-01-01
+            type: string
+        - name: to_date
+          required: false
+          in: query
+          description: End date (YYYY-MM-DD)
+          schema:
+            example: 2023-01-31
+            type: string
+        - name: branch_id
+          required: false
+          in: query
+          description: Branch ID for filtering
+          schema:
+            type: string
+        - name: employee_id
+          required: false
+          in: query
+          description: Employee (barber) ID for filtering
+          schema:
+            type: string
+        - name: service_id
+          required: false
+          in: query
+          description: Service ID for filtering
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: Page number for pagination
+          schema:
+            default: 1
+            example: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Number of items per page
+          schema:
+            default: 10
+            example: 10
+            type: number
+      responses:
+        "200":
+          description: ""
+      summary: Get daily transaction summaries
+      tags: *a10
   /api/services:
     post:
       operationId: ServiceController_create
@@ -1552,8 +1628,24 @@ paths:
       responses:
         "201":
           description: ""
-      tags:
+      tags: &a15
         - Dashboard
+  /api/dashboard/owner/financial-reports:
+    get:
+      operationId: DashboardController_getFinancialReports
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
+  /api/dashboard/owner/overview:
+    get:
+      operationId: DashboardController_getOverview
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
 info:
   title: Naima API service API
   description: Naima API service API endpoints
@@ -1742,6 +1834,9 @@ components:
         name:
           type: string
           description: Name of the service
+        description:
+          type: string
+          description: Description of the service
         price:
           type: number
           description: Price of the service
@@ -1751,6 +1846,7 @@ components:
       required:
         - id
         - name
+        - description
         - price
         - averageDuration
     UserDto:

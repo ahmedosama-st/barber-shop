@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
-import { EntityManager, SelectQueryBuilder } from 'typeorm';
+import { Between, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { AnalyticsSummaryDto } from '@modules/analytics/dtos/analytics-summary.dto';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
@@ -12,6 +12,16 @@ import { DateRangeQuery } from '@common/requests/date-range.query';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { SettingsService } from '@modules/settings/services/settings.service';
 import { InvoiceBreakdownResponse } from '@modules/analytics/responses/invoice-breakdown.response';
+import {
+  DailyTransactionsResponse,
+  TransactionDetails,
+} from '@modules/analytics/responses/daily-transactions.response';
+import { DailySummaryQuery } from '@modules/analytics/dtos/daily-summary.query';
+import {
+  DailySummaryItem,
+  DailySummaryResponse,
+  DailySummaryTransaction,
+} from '@modules/analytics/responses/daily-summary.response';
 import { PassThrough } from 'stream';
 import { PdfService } from '@common/pdf.service';
 import dayjs from 'dayjs';
@@ -21,6 +31,10 @@ import { BarberStatsResponse } from '@modules/analytics/responses/barber-stats.r
 import { GroupByEnum } from '@common/enums/group-by.enum';
 import { PointsTransactionsEntity } from '@modules/points/entities/points-transactions.entity';
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
+import { RolesEnum } from '@common/enums/roles.enum';
+import { UserDto } from '@modules/user/dto/user.dto';
+import { getPaymentMethodName } from '@modules/payment/enums/payment-method.enum';
 
 @Injectable()
 export class AnalyticsService {
@@ -98,6 +112,446 @@ export class AnalyticsService {
     };
   }
 
+  branchFinance(branchId: UUID, getBranchFinanceRequest: DateRangeQuery) {
+    const { from, to } = getBranchFinanceRequest;
+
+    return this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .innerJoin('booking.branch', 'branch')
+      .where('branch.id = :branchId', { branchId })
+      .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+      .select([
+        'SUM(booking.total_amount) AS totalRevenue',
+        'COUNT(booking.id) AS totalBookings',
+        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS completedBookings',
+        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS cancelledBookings',
+      ])
+      .setParameters({
+        status: 'Completed',
+      })
+      .getOne();
+  }
+
+  async exportInvoiceBreakdownToPdf(
+    data: InvoiceBreakdownResponse,
+  ): Promise<PassThrough> {
+    return await this.pdfService.exportInvoiceBreakdownToPdf(data);
+  }
+
+  async calculateInvoiceBreakdown(
+    branchId: UUID,
+    dateRange: DateRangeQuery,
+  ): Promise<InvoiceBreakdownResponse> {
+    const branch = await this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .leftJoinAndSelect('branch.shop', 'shop')
+      .innerJoinAndSelect('branch.bookings', 'booking')
+      .leftJoinAndSelect('booking.audit', 'audit')
+      .where('branch.id = :branchId AND branch.isActive = true', { branchId })
+      .andWhere('booking.bookingDate BETWEEN :from AND :to', {
+        from: dateRange.from,
+        to: dateRange.to,
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: ['Completed', 'Confirmed'],
+      })
+      .andWhere('audit.invoiceId IS NOT NULL AND audit.branch = :branchId', {
+        branchId,
+      })
+      .getOne();
+
+    if (!branch) {
+      throw new NotFoundException(
+        `Branch may not exist or it hasn't had bookings in the last two weeks`,
+      );
+    }
+
+    const myFatoorahFee =
+      await this.settingsService.getSettingsByKey('myFatoorahFee');
+    const transferFee =
+      await this.settingsService.getSettingsByKey('transferFee');
+    const commissionRateDecimal = branch.commission / 100;
+
+    // Group bookings by two-week intervals for invoices
+    const twoWeekIntervals: { [key: string]: BookingEntity[] } = {};
+    const startDate = new Date(dateRange.from);
+    const endDate = new Date(dateRange.to);
+
+    // Initialize two-week intervals
+    const currentInterval = new Date(startDate);
+    while (currentInterval < endDate) {
+      const intervalEnd = new Date(currentInterval);
+      intervalEnd.setDate(intervalEnd.getDate() + 13); // 14 days inclusive
+      const intervalKey = currentInterval.toISOString().split('T')[0];
+      twoWeekIntervals[intervalKey] = [];
+      currentInterval.setDate(currentInterval.getDate() + 14);
+    }
+
+    // Group bookings into their respective intervals
+    branch.bookings.forEach((booking) => {
+      const bookingDate = new Date(booking.bookingDate);
+      for (const [intervalStart, bookings] of Object.entries(
+        twoWeekIntervals,
+      )) {
+        const intervalEnd = new Date(intervalStart);
+        intervalEnd.setDate(intervalEnd.getDate() + 13);
+
+        if (
+          bookingDate >= new Date(intervalStart) &&
+          bookingDate <= intervalEnd
+        ) {
+          bookings.push(booking);
+          break;
+        }
+      }
+    });
+
+    // Get all booking IDs to fetch discounts
+    const bookingIds = branch.bookings.map((booking) => booking.id);
+
+    // Fetch discounts for all bookings in one query
+    const discounts = await this.entityManager
+      .getRepository(PointsTransactionsEntity)
+      .createQueryBuilder('pointsTransaction')
+      .select('pointsTransaction.booking', 'bookingId')
+      .addSelect('ABS(pointsTransaction.pointsChange)', 'discount')
+      .where('pointsTransaction.booking IN (:...bookingIds)', { bookingIds })
+      .andWhere('pointsTransaction.type = :type', {
+        type: PointsTransactionEnum.Withdrawn,
+      })
+      .getRawMany();
+
+    const rate = parseFloat(
+      await this.settingsService.getSettingsByKey(
+        'pointsToMoneyConversionRate',
+      ),
+    );
+
+    const discountMap = new Map<string, number>();
+    discounts.forEach((discount) => {
+      discountMap.set(
+        discount.bookingId,
+        parseFloat(discount.discount) * rate || 0,
+      );
+    });
+
+    // Calculate invoices for each interval
+    const intervalInvoices: { [key: string]: any[] } = {};
+    for (const [intervalStart, bookings] of Object.entries(twoWeekIntervals)) {
+      if (bookings.length > 0) {
+        // Calculate interval period
+        const intervalEnd = new Date(intervalStart);
+        intervalEnd.setDate(intervalEnd.getDate() + 13);
+        const fromDate = new Date(intervalStart).toISOString().split('T')[0];
+        const toDate = intervalEnd.toISOString().split('T')[0];
+
+        intervalInvoices[intervalStart] = bookings.map((booking) => {
+          const discount = discountMap.get(booking.id) || 0;
+          const bookingAmount = booking.totalAmount + discount;
+          const ourCommission = bookingAmount * commissionRateDecimal;
+          const ourCommissionAfterDiscount = Math.max(
+            0,
+            ourCommission - discount,
+          );
+          const vatOnOurCommission = ourCommissionAfterDiscount * 0.15;
+          const vatOnTransferFee = transferFee * 0.15;
+          const totalVAT = bookingAmount * 0.15;
+          const vatOnMerchant = totalVAT - vatOnOurCommission;
+          const ourNetCommission =
+            ourCommissionAfterDiscount - vatOnOurCommission;
+          const netMerchantAmount =
+            bookingAmount -
+            (ourCommissionAfterDiscount + vatOnMerchant) -
+            (myFatoorahFee + transferFee + vatOnTransferFee);
+
+          return {
+            invoiceTotal: bookingAmount,
+            invoiceId: booking.audit?.invoiceId || booking.id,
+            ourCommission: ourCommissionAfterDiscount, // Use commission after discount
+            vatOnOurCommission,
+            ourNetCommission,
+            totalVAT,
+            vatOnMerchant,
+            myFatoorahFee,
+            transferFee,
+            netMerchantAmount,
+            discount,
+            timePeriod: {
+              from: fromDate,
+              to: toDate,
+            },
+            taxNumber: branch.taxNumber,
+          };
+        });
+      }
+    }
+
+    // Calculate totals for the entire period
+    const allInvoices = Object.values(intervalInvoices).flat();
+
+    const branchTotalIncome = branch.bookings.reduce(
+      (sum, booking) => sum + booking.totalAmount,
+      0,
+    );
+
+    const aggregatedTotals = this.getAggregatedTotals(allInvoices);
+
+    // Create the final response with invoices split by intervals and single totals
+    return {
+      invoices: intervalInvoices,
+      branchTotalIncome,
+      ...aggregatedTotals,
+      taxNumber: branch.taxNumber,
+      timePeriod: {
+        from: dateRange.from,
+        to: dateRange.to,
+      },
+      shopName: branch.shop?.name,
+      dateIssued: dayjs().format('YYYY-MM-DD'),
+      invoiceNumber: `INV-${dayjs().format('YYYYMMDDHHmmss')}`,
+    };
+  }
+
+  async getDailyTransactions(
+    date: string,
+    user: UserDto,
+  ): Promise<DailyTransactionsResponse> {
+    const { startOfDay, endOfDay } = this.getDateRange(date);
+    const bookings = await this.getBookingsForDateRange(
+      startOfDay,
+      endOfDay,
+      user,
+    );
+    return this.processBookingsForResponse(bookings, date);
+  }
+
+  /**
+   * Get daily transaction summaries with pagination and filtering
+   * @param query Query parameters for filtering and pagination
+   * @param user Current user object
+   * @returns Daily transaction summaries grouped by day
+   */
+  async getDailyTransactionSummaries(
+    query: DailySummaryQuery,
+    user: UserDto,
+  ): Promise<DailySummaryResponse> {
+    const paginationParams = this.getPaginationParams(query);
+    const queryBuilder = await this.buildBookingSummaryQuery(query, user);
+
+    const totalCount = await queryBuilder.getCount();
+    const bookings = await queryBuilder
+      .skip(paginationParams.skip)
+      .take(paginationParams.limit)
+      .getMany();
+
+    const dailySummaryItems = this.formatDailySummaryItems(bookings);
+
+    return {
+      data: dailySummaryItems,
+      meta: {
+        total: totalCount,
+        page: paginationParams.page,
+        limit: paginationParams.limit,
+      },
+    };
+  }
+
+  private getDateRange(date: string): { startOfDay: Date; endOfDay: Date } {
+    return {
+      startOfDay: dayjs(date).startOf('day').toDate(),
+      endOfDay: dayjs(date).endOf('day').toDate(),
+    };
+  }
+
+  private getPaginationParams(query: DailySummaryQuery): {
+    page: number;
+    limit: number;
+    skip: number;
+  } {
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const skip = (page - 1) * limit;
+    return { page, limit, skip };
+  }
+
+  private async getOwnedBranchIds(userId: UUID): Promise<UUID[]> {
+    return this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .select('branch.id')
+      .where('branch.owner_id = :ownerId', { ownerId: userId })
+      .getMany()
+      .then((branches) => branches.map((branch) => branch.id));
+  }
+
+  private async getBookingsForDateRange(
+    startOfDay: Date,
+    endOfDay: Date,
+    user: UserDto,
+  ): Promise<BookingEntity[]> {
+    const baseRelations = [
+      'user',
+      'barber',
+      'barber.user',
+      'services',
+      'timeSlots',
+      'audit',
+    ];
+
+    if (user.role === RolesEnum.Owner) {
+      const ownedBranchIds = await this.getOwnedBranchIds(user.id);
+
+      return this.entityManager
+        .getRepository(BookingEntity)
+        .createQueryBuilder('booking')
+        .leftJoinAndSelect('booking.user', 'user')
+        .leftJoinAndSelect('booking.barber', 'barber')
+        .leftJoinAndSelect('barber.user', 'barberUser')
+        .leftJoinAndSelect('booking.services', 'services')
+        .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
+        .leftJoinAndSelect('booking.audit', 'audit')
+        .where('booking.bookingDate BETWEEN :start AND :end', {
+          start: startOfDay,
+          end: endOfDay,
+        })
+        .andWhere('booking.status IN (:...statuses)', {
+          statuses: [BookingStatusEnum.Confirmed, BookingStatusEnum.Completed],
+        })
+        .andWhere('booking.branch_id IN (:...branchIds)', {
+          branchIds: ownedBranchIds,
+        })
+        .getMany();
+    }
+
+    return this.entityManager.find(BookingEntity, {
+      where: {
+        bookingDate: Between(startOfDay, endOfDay),
+        status: In([BookingStatusEnum.Confirmed, BookingStatusEnum.Completed]),
+      },
+      relations: baseRelations,
+    });
+  }
+
+  private async buildBookingSummaryQuery(
+    query: DailySummaryQuery,
+    user: UserDto,
+  ): Promise<SelectQueryBuilder<BookingEntity>> {
+    const queryBuilder = this.entityManager
+      .createQueryBuilder(BookingEntity, 'booking')
+      .leftJoinAndSelect('booking.user', 'user')
+      .leftJoinAndSelect('booking.barber', 'barber')
+      .leftJoinAndSelect('barber.user', 'barberUser')
+      .leftJoinAndSelect('booking.services', 'services')
+      .leftJoinAndSelect('booking.branch', 'branch')
+      .where('booking.status IN (:...statuses)', {
+        statuses: [BookingStatusEnum.Confirmed, BookingStatusEnum.Completed],
+      });
+
+    this.applyDateFilters(queryBuilder, query);
+    this.applyEntityFilters(queryBuilder, query);
+
+    if (user.role === RolesEnum.Owner) {
+      const ownedBranchIds = await this.getOwnedBranchIds(user.id);
+      queryBuilder.andWhere('booking.branch_id IN (:...branchIds)', {
+        branchIds: ownedBranchIds,
+      });
+    }
+
+    return queryBuilder.orderBy('booking.bookingDate', 'DESC');
+  }
+
+  private applyDateFilters(
+    queryBuilder: SelectQueryBuilder<BookingEntity>,
+    query: DailySummaryQuery,
+  ): void {
+    if (query.from_date && query.to_date) {
+      queryBuilder.andWhere('booking.bookingDate BETWEEN :from AND :to', {
+        from: dayjs(query.from_date).startOf('day').toDate(),
+        to: dayjs(query.to_date).endOf('day').toDate(),
+      });
+    } else if (query.from_date) {
+      queryBuilder.andWhere('booking.bookingDate >= :from', {
+        from: dayjs(query.from_date).startOf('day').toDate(),
+      });
+    } else if (query.to_date) {
+      queryBuilder.andWhere('booking.bookingDate <= :to', {
+        to: dayjs(query.to_date).endOf('day').toDate(),
+      });
+    }
+  }
+
+  private applyEntityFilters(
+    queryBuilder: SelectQueryBuilder<BookingEntity>,
+    query: DailySummaryQuery,
+  ): void {
+    if (query.branch_id) {
+      queryBuilder.andWhere('branch.id = :branchId', {
+        branchId: query.branch_id,
+      });
+    }
+
+    if (query.employee_id) {
+      queryBuilder.andWhere('barber.id = :barberId', {
+        barberId: query.employee_id,
+      });
+    }
+
+    if (query.service_id) {
+      queryBuilder.andWhere('services.id = :serviceId', {
+        serviceId: query.service_id,
+      });
+    }
+  }
+
+  private formatDailySummaryItems(
+    bookings: BookingEntity[],
+  ): DailySummaryItem[] {
+    const bookingsByDay = this.groupBookingsByDay(bookings);
+    const arabicDayNames = [
+      'الأحد',
+      'الإثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+    ];
+
+    return Object.entries(bookingsByDay)
+      .map(([date, dayBookings]) => {
+        const dayOfWeek = dayjs(date).day();
+        const arabicDayName = arabicDayNames[dayOfWeek];
+
+        const transactions: DailySummaryTransaction[] = dayBookings.map(
+          (booking) => ({
+            customer_name: booking.user?.username || 'Unknown',
+            service_name: this.getServiceNames(booking.services),
+            time: dayjs(booking.bookingDate).format('HH:mm'),
+            amount: booking.totalAmount,
+          }),
+        );
+
+        return {
+          date,
+          day: arabicDayName,
+          total_transactions: transactions.length,
+          total_amount: transactions.reduce(
+            (sum, transaction) => sum + transaction.amount,
+            0,
+          ),
+          transactions,
+        };
+      })
+      .sort((a, b) => dayjs(b.date).unix() - dayjs(a.date).unix());
+  }
+
+  private getServiceNames(services: any[]): string {
+    return services && services.length > 0
+      ? services.map((service) => service.name).join(', ')
+      : 'Unknown Service';
+  }
   private async getBarberReport(
     barberId: UUID,
     fromDate: dayjs.Dayjs,
@@ -354,209 +808,6 @@ export class AnalyticsService {
       .getRawOne();
 
     return parseFloat(result.revenue);
-  }
-
-  branchFinance(branchId: UUID, getBranchFinanceRequest: DateRangeQuery) {
-    const { from, to } = getBranchFinanceRequest;
-
-    return this.entityManager
-      .getRepository(BookingEntity)
-      .createQueryBuilder('booking')
-      .innerJoin('booking.branch', 'branch')
-      .where('branch.id = :branchId', { branchId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
-      .select([
-        'SUM(booking.total_amount) AS totalRevenue',
-        'COUNT(booking.id) AS totalBookings',
-        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS completedBookings',
-        'COUNT(CASE WHEN booking.status = :status THEN 1 END) AS cancelledBookings',
-      ])
-      .setParameters({
-        status: 'Completed',
-      })
-      .getOne();
-  }
-
-  async exportInvoiceBreakdownToPdf(
-    data: InvoiceBreakdownResponse,
-  ): Promise<PassThrough> {
-    return await this.pdfService.exportInvoiceBreakdownToPdf(data);
-  }
-
-  async calculateInvoiceBreakdown(
-    branchId: UUID,
-    dateRange: DateRangeQuery,
-  ): Promise<InvoiceBreakdownResponse> {
-    const branch = await this.entityManager
-      .getRepository(BranchEntity)
-      .createQueryBuilder('branch')
-      .leftJoinAndSelect('branch.shop', 'shop')
-      .innerJoinAndSelect('branch.bookings', 'booking')
-      .leftJoinAndSelect('booking.audit', 'audit')
-      .where('branch.id = :branchId AND branch.isActive = true', { branchId })
-      .andWhere('booking.bookingDate BETWEEN :from AND :to', {
-        from: dateRange.from,
-        to: dateRange.to,
-      })
-      .andWhere('booking.status IN (:...statuses)', {
-        statuses: ['Completed', 'Confirmed'],
-      })
-      .andWhere('audit.invoiceId IS NOT NULL AND audit.branch = :branchId', {
-        branchId,
-      })
-      .getOne();
-
-    if (!branch) {
-      throw new NotFoundException(
-        `Branch may not exist or it hasn't had bookings in the last two weeks`,
-      );
-    }
-
-    const myFatoorahFee =
-      await this.settingsService.getSettingsByKey('myFatoorahFee');
-    const transferFee =
-      await this.settingsService.getSettingsByKey('transferFee');
-    const commissionRateDecimal = branch.commission / 100;
-
-    // Group bookings by two-week intervals for invoices
-    const twoWeekIntervals: { [key: string]: BookingEntity[] } = {};
-    const startDate = new Date(dateRange.from);
-    const endDate = new Date(dateRange.to);
-
-    // Initialize two-week intervals
-    const currentInterval = new Date(startDate);
-    while (currentInterval < endDate) {
-      const intervalEnd = new Date(currentInterval);
-      intervalEnd.setDate(intervalEnd.getDate() + 13); // 14 days inclusive
-      const intervalKey = currentInterval.toISOString().split('T')[0];
-      twoWeekIntervals[intervalKey] = [];
-      currentInterval.setDate(currentInterval.getDate() + 14);
-    }
-
-    // Group bookings into their respective intervals
-    branch.bookings.forEach((booking) => {
-      const bookingDate = new Date(booking.bookingDate);
-      for (const [intervalStart, bookings] of Object.entries(
-        twoWeekIntervals,
-      )) {
-        const intervalEnd = new Date(intervalStart);
-        intervalEnd.setDate(intervalEnd.getDate() + 13);
-
-        if (
-          bookingDate >= new Date(intervalStart) &&
-          bookingDate <= intervalEnd
-        ) {
-          bookings.push(booking);
-          break;
-        }
-      }
-    });
-
-    // Get all booking IDs to fetch discounts
-    const bookingIds = branch.bookings.map((booking) => booking.id);
-
-    // Fetch discounts for all bookings in one query
-    const discounts = await this.entityManager
-      .getRepository(PointsTransactionsEntity)
-      .createQueryBuilder('pointsTransaction')
-      .select('pointsTransaction.booking', 'bookingId')
-      .addSelect('ABS(pointsTransaction.pointsChange)', 'discount')
-      .where('pointsTransaction.booking IN (:...bookingIds)', { bookingIds })
-      .andWhere('pointsTransaction.type = :type', {
-        type: PointsTransactionEnum.Withdrawn,
-      })
-      .getRawMany();
-
-    const rate = parseFloat(
-      await this.settingsService.getSettingsByKey(
-        'pointsToMoneyConversionRate',
-      ),
-    );
-
-    // Create a map of booking ID to discount amount for easy lookup
-    const discountMap = new Map<string, number>();
-    discounts.forEach((discount) => {
-      discountMap.set(
-        discount.bookingId,
-        parseFloat(discount.discount) * rate || 0,
-      );
-    });
-
-    // Calculate invoices for each interval
-    const intervalInvoices: { [key: string]: any[] } = {};
-    for (const [intervalStart, bookings] of Object.entries(twoWeekIntervals)) {
-      if (bookings.length > 0) {
-        // Calculate interval period
-        const intervalEnd = new Date(intervalStart);
-        intervalEnd.setDate(intervalEnd.getDate() + 13);
-        const fromDate = new Date(intervalStart).toISOString().split('T')[0];
-        const toDate = intervalEnd.toISOString().split('T')[0];
-
-        intervalInvoices[intervalStart] = bookings.map((booking) => {
-          const discount = discountMap.get(booking.id) || 0;
-          const bookingAmount = booking.totalAmount + discount;
-          const ourCommission = bookingAmount * commissionRateDecimal;
-          const ourCommissionAfterDiscount = Math.max(
-            0,
-            ourCommission - discount,
-          );
-          const vatOnOurCommission = ourCommissionAfterDiscount * 0.15;
-          const vatOnTransferFee = transferFee * 0.15;
-          const totalVAT = bookingAmount * 0.15;
-          const vatOnMerchant = totalVAT - vatOnOurCommission;
-          const ourNetCommission =
-            ourCommissionAfterDiscount - vatOnOurCommission;
-          const netMerchantAmount =
-            bookingAmount -
-            (ourCommissionAfterDiscount + vatOnMerchant) -
-            (myFatoorahFee + transferFee + vatOnTransferFee);
-
-          return {
-            invoiceTotal: bookingAmount,
-            invoiceId: booking.audit?.invoiceId || booking.id,
-            ourCommission: ourCommissionAfterDiscount, // Use commission after discount
-            vatOnOurCommission,
-            ourNetCommission,
-            totalVAT,
-            vatOnMerchant,
-            myFatoorahFee,
-            transferFee,
-            netMerchantAmount,
-            discount,
-            timePeriod: {
-              from: fromDate,
-              to: toDate,
-            },
-            taxNumber: branch.taxNumber,
-          };
-        });
-      }
-    }
-
-    // Calculate totals for the entire period
-    const allInvoices = Object.values(intervalInvoices).flat();
-
-    const branchTotalIncome = branch.bookings.reduce(
-      (sum, booking) => sum + booking.totalAmount,
-      0,
-    );
-
-    const aggregatedTotals = this.getAggregatedTotals(allInvoices);
-
-    // Create the final response with invoices split by intervals and single totals
-    return {
-      invoices: intervalInvoices,
-      branchTotalIncome,
-      ...aggregatedTotals,
-      taxNumber: branch.taxNumber,
-      timePeriod: {
-        from: dateRange.from,
-        to: dateRange.to,
-      },
-      shopName: branch.shop?.name,
-      dateIssued: dayjs().format('YYYY-MM-DD'),
-      invoiceNumber: `INV-${dayjs().format('YYYYMMDDHHmmss')}`,
-    };
   }
 
   private getAggregatedTotals(allInvoices: FlatArray<any[][], 1>[]) {
@@ -984,5 +1235,147 @@ export class AnalyticsService {
       .createQueryBuilder('user')
       .where('user.role = :role', { role })
       .getCount();
+  }
+
+  private processBookingsForResponse(
+    bookings: BookingEntity[],
+    date: string,
+  ): DailyTransactionsResponse {
+    const arabicDayNames = [
+      'الأحد',
+      'الإثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+    ];
+
+    const dayOfWeek = dayjs(date).day();
+    const arabicDayName = arabicDayNames[dayOfWeek];
+
+    const hijriDate = date;
+
+    const transactions: TransactionDetails[] = bookings.map((booking) => {
+      const timeSlots = booking.timeSlots || [];
+
+      // Helper function to combine booking date with time
+      const combineDateTime = (timeString: string, bookingDate: string) => {
+        if (!timeString) return dayjs(bookingDate);
+
+        // If timeString is already a full datetime, use it directly
+        if (timeString.includes('T') || timeString.includes(' ')) {
+          return dayjs(timeString);
+        }
+
+        // If it's just a time (e.g., "14:30"), combine with booking date
+        const [hours, minutes] = timeString.split(':').map(Number);
+        return dayjs(bookingDate)
+          .hour(hours)
+          .minute(minutes)
+          .second(0)
+          .millisecond(0);
+      };
+
+      const sortedTimeSlots = [...timeSlots].sort((a, b) => {
+        const startTimeA = combineDateTime(
+          a.startTime,
+          booking.bookingDate.toDateString(),
+        );
+        const startTimeB = combineDateTime(
+          b.startTime,
+          booking.bookingDate.toDateString(),
+        );
+        return startTimeA.toDate().getTime() - startTimeB.toDate().getTime();
+      });
+
+      const startTime =
+        sortedTimeSlots.length > 0
+          ? sortedTimeSlots[0].startTime
+          : booking.bookingDate;
+
+      const endTime =
+        sortedTimeSlots.length > 0
+          ? sortedTimeSlots[sortedTimeSlots.length - 1].endTime
+          : booking.bookingDate;
+
+      // Calculate total duration in minutes
+      const totalDuration = sortedTimeSlots.reduce((total, slot) => {
+        const slotStart = combineDateTime(
+          slot.startTime,
+          booking.bookingDate.toDateString(),
+        );
+        const slotEnd = combineDateTime(
+          slot.endTime,
+          booking.bookingDate.toDateString(),
+        );
+
+        if (!slotStart.isValid() || !slotEnd.isValid()) {
+          return total;
+        }
+
+        return total + slotEnd.diff(slotStart, 'minutes');
+      }, 0);
+
+      // Get service names
+      const serviceNames = booking.services
+        ? booking.services.map((service) => service.name).join(', ')
+        : '';
+
+      // Get payment method from audit if available
+      const paymentMethod =
+        getPaymentMethodName(booking.audit?.paymentMethodId) || 'Unknown';
+
+      return {
+        id: booking.id,
+        customerName: booking.user?.username || 'Unknown',
+        serviceName: serviceNames,
+        serviceDuration: totalDuration,
+        startTime: startTime.toString(),
+        endTime: endTime.toString(),
+        amount: booking.totalAmount,
+        paymentMethod: paymentMethod,
+        staffMemberName: booking.barber?.user?.username || 'Unknown',
+        status: booking.status,
+      };
+    });
+
+    // Calculate totals
+    const totalTransactions = transactions.length;
+    const totalAmount = transactions.reduce(
+      (sum, transaction) => sum + transaction.amount,
+      0,
+    );
+
+    return {
+      date: hijriDate,
+      dayName: arabicDayName,
+      totalTransactions,
+      totalAmount,
+      transactions,
+    };
+  }
+
+  /**
+   * Group bookings by day (date string)
+   * @param bookings Array of booking entities
+   * @returns Object with date strings as keys and arrays of bookings as values
+   */
+  private groupBookingsByDay(
+    bookings: BookingEntity[],
+  ): Record<string, BookingEntity[]> {
+    const bookingsByDay: Record<string, BookingEntity[]> = {};
+
+    bookings.forEach((booking) => {
+      const dateString = dayjs(booking.bookingDate).format('YYYY-MM-DD');
+
+      if (!bookingsByDay[dateString]) {
+        bookingsByDay[dateString] = [];
+      }
+
+      bookingsByDay[dateString].push(booking);
+    });
+
+    return bookingsByDay;
   }
 }
