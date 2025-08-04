@@ -67,7 +67,7 @@ async function bootstrap() {
 
   app.use(
     rateLimit({
-      windowMs: ms('15m'),
+      windowMs: ms('10m'),
       limit: 200,
     }),
   );
