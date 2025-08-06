@@ -18,6 +18,11 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { RolesEnum } from '@common/enums/roles.enum';
 import dayjs from 'dayjs';
 import { UUID } from '@common/types/uuid.type';
+import { GetSummaryRequest, SummaryRangeEnum } from '@modules/dashboard/requests/get-summary.request';
+import { OwnerSummaryResponse } from '@modules/dashboard/responses/owner-summary.response';
+import { BookingEntity } from '@modules/booking/entities/booking.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
+import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 
 @Injectable()
 export class DashboardService {
@@ -214,5 +219,84 @@ export class DashboardService {
       })
       .getMany();
     return branches.map((branch) => branch.id);
+  }
+
+  async getOwnerSummary(
+    ownerId: UUID,
+    request: GetSummaryRequest,
+  ): Promise<OwnerSummaryResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+    const { fromDate, toDate } = this.calculateSummaryDateRange(request.range);
+
+    // Total Employees (current total, not range-based)
+    const totalEmployees = await this.entityManager
+      .getRepository(UserEntity)
+      .createQueryBuilder('user')
+      .innerJoin('barbers', 'barber', 'barber.user_id = user.id')
+      .innerJoin('branches', 'branch', 'branch.id = barber.branch_id')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .andWhere('user.role IN (:...roles)', {
+        roles: DashboardService.EMPLOYEE_ROLES,
+      })
+      .getCount();
+
+    // Total Appointments in range
+    const totalAppointments = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: [BookingStatusEnum.Completed, BookingStatusEnum.Confirmed],
+      })
+      .getCount();
+
+    // Total Revenue in range
+    const audits = await this.getAuditsForDateRange(branchIds, fromDate, toDate);
+    const totalRevenue = audits.reduce((sum, audit) => sum + audit.amount, 0);
+
+    // Average Rating in range
+    const reviews = await this.entityManager
+      .getRepository(ReviewEntity)
+      .createQueryBuilder('review')
+      .where('review.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('review.createdAt BETWEEN :fromDate AND :toDate', { fromDate, toDate })
+      .getMany();
+    const totalRatings = reviews.length;
+    const sumRatings = reviews.reduce((sum, review) => sum + (review.barber_rating + review.branch_rating) / 2, 0);
+    const averageRating = totalRatings > 0 ? sumRatings / totalRatings : 0;
+
+    const response = new OwnerSummaryResponse();
+    response.totalEmployees = totalEmployees;
+    response.averageRating = parseFloat(averageRating.toFixed(2));
+    response.totalAppointments = totalAppointments;
+    response.totalRevenue = totalRevenue;
+
+    return plainToInstance(OwnerSummaryResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  private calculateSummaryDateRange(range: SummaryRangeEnum): { fromDate: Date; toDate: Date } {
+    let days: number;
+    switch (range) {
+      case SummaryRangeEnum.Weekly:
+        days = 7;
+        break;
+      case SummaryRangeEnum.Monthly:
+        days = 30;
+        break;
+      case SummaryRangeEnum.Quarterly:
+        days = 90;
+        break;
+      case SummaryRangeEnum.Yearly:
+        days = 365;
+        break;
+      default:
+        days = 30;
+    }
+    const fromDate = dayjs().subtract(days, 'day').startOf('day').toDate();
+    const toDate = dayjs().endOf('day').toDate();
+    return { fromDate, toDate };
   }
 }

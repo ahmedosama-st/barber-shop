@@ -6,6 +6,7 @@ import { FilterBarbersRequest } from '@modules/dashboard/requests/filter-barbers
 import { GetFinancialReportsRequest } from '@modules/dashboard/requests/get-financial-reports.request';
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
+import { GetSummaryRequest } from '@modules/dashboard/requests/get-summary.request';
 
 @Controller('dashboard')
 export class DashboardController {
@@ -33,5 +34,14 @@ export class DashboardController {
   @Roles(RolesEnum.Owner)
   getOverview(@UserId() userId: UUID) {
     return this.dashboardService.getOwnerOverview(userId);
+  }
+
+  @Get('/owner/summary')
+  @Roles(RolesEnum.Owner)
+  getSummary(
+    @Query() getSummaryRequest: GetSummaryRequest,
+    @UserId() userId: UUID,
+  ) {
+    return this.dashboardService.getOwnerSummary(userId, getSummaryRequest);
   }
 }

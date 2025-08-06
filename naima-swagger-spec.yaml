@@ -1646,6 +1646,14 @@ paths:
         "200":
           description: ""
       tags: *a15
+  /api/dashboard/owner/summary:
+    get:
+      operationId: DashboardController_getSummary
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
 info:
   title: Naima API service API
   description: Naima API service API endpoints
