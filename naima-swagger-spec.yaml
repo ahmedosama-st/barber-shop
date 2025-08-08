@@ -1352,6 +1352,22 @@ paths:
         "200":
           description: ""
       tags: *a15
+  /api/dashboard/customer-satisfaction:
+    get:
+      operationId: DashboardController_getCustomerSatisfaction
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
+  /api/dashboard/employee-performance:
+    get:
+      operationId: DashboardController_getEmployeePerformance
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
 info:
   title: Naima API service API
   description: Naima API service API endpoints
