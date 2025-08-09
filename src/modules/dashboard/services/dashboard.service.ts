@@ -7,21 +7,31 @@ import { InjectEntityManager, InjectRepository } from '@nestjs/typeorm';
 import { getComparisonOperatorValue } from '@common/enums/comparison-operator.enum';
 import { GetBarbersResponse } from '@modules/dashboard/responses/get-barbers.response';
 import { GetFinancialReportsRequest } from '@modules/dashboard/requests/get-financial-reports.request';
+import { GetCustomerSatisfactionRequest } from '@modules/dashboard/requests/get-customer-satisfaction.request';
+import { GetEmployeePerformanceRequest } from '@modules/dashboard/requests/get-employee-performance.request';
 import {
   OwnerFinancialReportResponse,
   TransactionDto,
 } from '@modules/dashboard/responses/owner-financial-report.response';
 import { OwnerOverviewResponse } from '@modules/dashboard/responses/owner-overview.response';
+import { CustomerSatisfactionResponse } from '@modules/dashboard/responses/customer-satisfaction.response';
+import {
+  EmployeePerformanceDto,
+  EmployeePerformanceResponse,
+} from '@modules/dashboard/responses/employee-performance.response';
 import { AuditEntity } from '@modules/payment/entities/audit.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { RolesEnum } from '@common/enums/roles.enum';
 import dayjs from 'dayjs';
 import { UUID } from '@common/types/uuid.type';
-import { GetSummaryRequest, SummaryRangeEnum } from '@modules/dashboard/requests/get-summary.request';
+import {
+  GetSummaryRequest,
+  SummaryRangeEnum,
+} from '@modules/dashboard/requests/get-summary.request';
 import { OwnerSummaryResponse } from '@modules/dashboard/responses/owner-summary.response';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
-import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/requests/get-top-services.request';
 import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
@@ -46,6 +56,8 @@ export class DashboardService {
     private readonly auditRepository: Repository<AuditEntity>,
     @InjectRepository(BranchEntity)
     private readonly branchRepository: Repository<BranchEntity>,
+    @InjectRepository(ReviewEntity)
+    private readonly reviewRepository: Repository<ReviewEntity>,
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
   ) {}
@@ -99,6 +111,13 @@ export class DashboardService {
     const { fromDate, toDate } = this.calculateDateRange(request.range);
     const branchIds = await this.getBranchesForOwner(ownerId);
 
+    if (branchIds.length === 0) {
+      return plainToInstance(OwnerFinancialReportResponse, {
+        totalRevenue: 0,
+        transactions: [],
+      });
+    }
+
     const audits = await this.getAuditsForDateRange(
       branchIds,
       fromDate,
@@ -125,6 +144,15 @@ export class DashboardService {
 
   async getOwnerOverview(ownerId: UUID): Promise<OwnerOverviewResponse> {
     const branchIds = await this.getBranchesForOwner(ownerId);
+
+    if (branchIds.length === 0) {
+      return plainToInstance(OwnerOverviewResponse, {
+        totalBranches: 0,
+        totalEmployees: 0,
+        todayTransactionsCount: 0,
+      });
+    }
+
     const totalBranches = branchIds.length;
 
     const totalEmployees = await this.entityManager
@@ -152,6 +180,266 @@ export class DashboardService {
     response.todayTransactionsCount = todayTransactionsCount;
 
     return plainToInstance(OwnerOverviewResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getCustomerSatisfaction(
+    ownerId: UUID,
+    request: GetCustomerSatisfactionRequest,
+  ): Promise<CustomerSatisfactionResponse> {
+    const { fromDate, toDate } = this.calculateDateRange(request.range);
+    const branchIds = await this.getBranchesForOwner(ownerId);
+
+    if (branchIds.length === 0) {
+      return plainToInstance(CustomerSatisfactionResponse, {
+        customerSatisfaction: {
+          excellent: 0,
+          veryGood: 0,
+          good: 0,
+          acceptable: 0,
+        },
+      });
+    }
+
+    const reviews = await this.reviewRepository
+      .createQueryBuilder('review')
+      .innerJoin('review.booking', 'booking')
+      .innerJoin('booking.barber', 'barber')
+      .innerJoin('barber.branch', 'branch')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        fromDate,
+        toDate,
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getMany();
+
+    // Count total reviews
+    const totalReviews = reviews.length;
+    if (totalReviews === 0) {
+      return plainToInstance(CustomerSatisfactionResponse, {
+        customerSatisfaction: {
+          excellent: 0,
+          veryGood: 0,
+          good: 0,
+          acceptable: 0,
+        },
+      });
+    }
+
+    // Count reviews by rating category
+    let excellentCount = 0;
+    let veryGoodCount = 0;
+    let goodCount = 0;
+    let acceptableCount = 0;
+
+    reviews.forEach((review) => {
+      const rating = review.barber_rating;
+      if (rating >= 4.5) {
+        excellentCount++;
+      } else if (rating >= 3.5) {
+        veryGoodCount++;
+      } else if (rating >= 2.5) {
+        goodCount++;
+      } else {
+        acceptableCount++;
+      }
+    });
+
+    // Calculate percentages
+    const response = new CustomerSatisfactionResponse();
+    response.customerSatisfaction = {
+      excellent: Math.round((excellentCount / totalReviews) * 100),
+      veryGood: Math.round((veryGoodCount / totalReviews) * 100),
+      good: Math.round((goodCount / totalReviews) * 100),
+      acceptable: Math.round((acceptableCount / totalReviews) * 100),
+    };
+
+    return plainToInstance(CustomerSatisfactionResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getEmployeePerformance(
+    ownerId: UUID,
+    request: GetEmployeePerformanceRequest,
+  ): Promise<EmployeePerformanceResponse> {
+    const { fromDate, toDate } = this.calculateDateRange(request.range);
+    const branchIds = await this.getBranchesForOwner(ownerId);
+
+    if (branchIds.length === 0) {
+      return plainToInstance(EmployeePerformanceResponse, {
+        employeePerformance: [],
+      });
+    }
+
+    // Get all employees (barbers) for the owner's branches
+    const employees = await this.barberRepository
+      .createQueryBuilder('barber')
+      .innerJoinAndSelect('barber.user', 'user')
+      .innerJoin('barber.branch', 'branch')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .getMany();
+
+    const employeePerformance: EmployeePerformanceDto[] = [];
+
+    // For each employee, calculate performance metrics
+    for (const employee of employees) {
+      // Get completed bookings for this employee
+      const bookings = await this.entityManager
+        .createQueryBuilder()
+        .select('booking')
+        .from('bookings', 'booking')
+        .where('booking.barber_id = :barberId', { barberId: employee.id })
+        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+          fromDate,
+          toDate,
+        })
+        .andWhere('booking.status IN (:...statuses)', {
+          statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+        })
+        .getMany();
+
+      // Skip employees with no bookings
+      if (bookings.length === 0) {
+        continue;
+      }
+
+      // Calculate total revenue
+      const revenue = await this.entityManager
+        .createQueryBuilder()
+        .select('SUM(audit.amount)', 'total')
+        .from('audits', 'audit')
+        .innerJoin('bookings', 'booking', 'booking.id = audit.booking_id')
+        .where('booking.barber_id = :barberId', { barberId: employee.id })
+        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+          fromDate,
+          toDate,
+        })
+        .andWhere('booking.status IN (:...statuses)', {
+          statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+        })
+        .getRawOne();
+
+      // Get average rating
+      const avgRating = await this.entityManager
+        .createQueryBuilder()
+        .select('AVG(review.barber_rating)', 'avg')
+        .from('reviews', 'review')
+        .innerJoin('bookings', 'booking', 'booking.id = review.booking_id')
+        .where('booking.barber_id = :barberId', { barberId: employee.id })
+        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+          fromDate,
+          toDate,
+        })
+        .getRawOne();
+
+      // Calculate performance score (weighted combination of bookings, revenue, and rating)
+      // This is a simple formula that can be adjusted based on business needs
+      const appointmentsCount = bookings.length;
+      const totalRevenue = revenue?.total ? parseFloat(revenue.total) : 0;
+      const rating = avgRating?.avg ? parseFloat(avgRating.avg) : 0;
+
+      // Performance formula: 30% bookings + 40% revenue + 30% rating (normalized to 0-100)
+      const normalizedBookings = Math.min(appointmentsCount / 100, 1) * 100;
+      const normalizedRevenue = Math.min(totalRevenue / 30000, 1) * 100;
+      const normalizedRating = (rating / 5) * 100;
+
+      const performance = Math.round(
+        0.3 * normalizedBookings +
+          0.4 * normalizedRevenue +
+          0.3 * normalizedRating,
+      );
+
+      const employeeDto = new EmployeePerformanceDto();
+      employeeDto.name = employee.user.username;
+      employeeDto.appointments = appointmentsCount;
+      employeeDto.revenue = totalRevenue;
+      employeeDto.rating = parseFloat(rating.toFixed(1));
+      employeeDto.performance = performance;
+
+      employeePerformance.push(employeeDto);
+    }
+
+    // Sort by performance (descending)
+    employeePerformance.sort((a, b) => b.performance - a.performance);
+
+    const response = new EmployeePerformanceResponse();
+    response.employeePerformance = employeePerformance;
+
+    return plainToInstance(EmployeePerformanceResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getOwnerSummary(
+    ownerId: UUID,
+    request: GetSummaryRequest,
+  ): Promise<OwnerSummaryResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+    const { fromDate, toDate } = this.calculateSummaryDateRange(request.range);
+
+    // Total Employees (current total, not range-based)
+    const totalEmployees = await this.entityManager
+      .getRepository(UserEntity)
+      .createQueryBuilder('user')
+      .innerJoin('barbers', 'barber', 'barber.user_id = user.id')
+      .innerJoin('branches', 'branch', 'branch.id = barber.branch_id')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .andWhere('user.role IN (:...roles)', {
+        roles: DashboardService.EMPLOYEE_ROLES,
+      })
+      .getCount();
+
+    // Total Appointments in range
+    const totalAppointments = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        fromDate,
+        toDate,
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: [BookingStatusEnum.Completed, BookingStatusEnum.Confirmed],
+      })
+      .getCount();
+
+    // Total Revenue in range
+    const audits = await this.getAuditsForDateRange(
+      branchIds,
+      fromDate,
+      toDate,
+    );
+    const totalRevenue = audits.reduce((sum, audit) => sum + audit.amount, 0);
+
+    // Average Rating in range
+    const reviews = await this.entityManager
+      .getRepository(ReviewEntity)
+      .createQueryBuilder('review')
+      .where('review.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('review.createdAt BETWEEN :fromDate AND :toDate', {
+        fromDate,
+        toDate,
+      })
+      .getMany();
+    const totalRatings = reviews.length;
+    const sumRatings = reviews.reduce(
+      (sum, review) => sum + (review.barber_rating + review.branch_rating) / 2,
+      0,
+    );
+    const averageRating = totalRatings > 0 ? sumRatings / totalRatings : 0;
+
+    const response = new OwnerSummaryResponse();
+    response.totalEmployees = totalEmployees;
+    response.averageRating = parseFloat(averageRating.toFixed(2));
+    response.totalAppointments = totalAppointments;
+    response.totalRevenue = totalRevenue;
+
+    return plainToInstance(OwnerSummaryResponse, response, {
       excludeExtraneousValues: true,
     });
   }
@@ -224,63 +512,10 @@ export class DashboardService {
     return branches.map((branch) => branch.id);
   }
 
-  async getOwnerSummary(
-    ownerId: UUID,
-    request: GetSummaryRequest,
-  ): Promise<OwnerSummaryResponse> {
-    const branchIds = await this.getBranchesForOwner(ownerId);
-    const { fromDate, toDate } = this.calculateSummaryDateRange(request.range);
-
-    // Total Employees (current total, not range-based)
-    const totalEmployees = await this.entityManager
-      .getRepository(UserEntity)
-      .createQueryBuilder('user')
-      .innerJoin('barbers', 'barber', 'barber.user_id = user.id')
-      .innerJoin('branches', 'branch', 'branch.id = barber.branch_id')
-      .where('branch.id IN (:...branchIds)', { branchIds })
-      .andWhere('user.role IN (:...roles)', {
-        roles: DashboardService.EMPLOYEE_ROLES,
-      })
-      .getCount();
-
-    // Total Appointments in range
-    const totalAppointments = await this.entityManager
-      .getRepository(BookingEntity)
-      .createQueryBuilder('booking')
-      .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
-      .andWhere('booking.status IN (:...statuses)', {
-        statuses: [BookingStatusEnum.Completed, BookingStatusEnum.Confirmed],
-      })
-      .getCount();
-
-    // Total Revenue in range
-    const audits = await this.getAuditsForDateRange(branchIds, fromDate, toDate);
-    const totalRevenue = audits.reduce((sum, audit) => sum + audit.amount, 0);
-
-    // Average Rating in range
-    const reviews = await this.entityManager
-      .getRepository(ReviewEntity)
-      .createQueryBuilder('review')
-      .where('review.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('review.createdAt BETWEEN :fromDate AND :toDate', { fromDate, toDate })
-      .getMany();
-    const totalRatings = reviews.length;
-    const sumRatings = reviews.reduce((sum, review) => sum + (review.barber_rating + review.branch_rating) / 2, 0);
-    const averageRating = totalRatings > 0 ? sumRatings / totalRatings : 0;
-
-    const response = new OwnerSummaryResponse();
-    response.totalEmployees = totalEmployees;
-    response.averageRating = parseFloat(averageRating.toFixed(2));
-    response.totalAppointments = totalAppointments;
-    response.totalRevenue = totalRevenue;
-
-    return plainToInstance(OwnerSummaryResponse, response, {
-      excludeExtraneousValues: true,
-    });
-  }
-
-  private calculateSummaryDateRange(range: SummaryRangeEnum): { fromDate: Date; toDate: Date } {
+  private calculateSummaryDateRange(range: SummaryRangeEnum): {
+    fromDate: Date;
+    toDate: Date;
+  } {
     let days: number;
     switch (range) {
       case SummaryRangeEnum.Weekly:
