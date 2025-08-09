@@ -6,6 +6,7 @@ import { DashboardController } from '@modules/dashboard/controllers/dashboard.co
 import { AuditEntity } from '@modules/payment/entities/audit.entity';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
+import { ReviewEntity } from '@modules/review/entities/review.entity';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { UserEntity } from '@modules/user/entities/user.entity';
       AuditEntity,
       BranchEntity,
       UserEntity,
+      ReviewEntity,
     ]),
   ],
   providers: [DashboardService],

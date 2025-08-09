@@ -4,6 +4,8 @@ import { RolesEnum } from '@common/enums/roles.enum';
 import { DashboardService } from '@modules/dashboard/services/dashboard.service';
 import { FilterBarbersRequest } from '@modules/dashboard/requests/filter-barbers.request';
 import { GetFinancialReportsRequest } from '@modules/dashboard/requests/get-financial-reports.request';
+import { GetCustomerSatisfactionRequest } from '@modules/dashboard/requests/get-customer-satisfaction.request';
+import { GetEmployeePerformanceRequest } from '@modules/dashboard/requests/get-employee-performance.request';
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
 import { GetSummaryRequest } from '@modules/dashboard/requests/get-summary.request';
@@ -34,6 +36,30 @@ export class DashboardController {
   @Roles(RolesEnum.Owner)
   getOverview(@UserId() userId: UUID) {
     return this.dashboardService.getOwnerOverview(userId);
+  }
+
+  @Get('/customer-satisfaction')
+  @Roles(RolesEnum.Owner, RolesEnum.Admin)
+  getCustomerSatisfaction(
+    @Query() getCustomerSatisfactionRequest: GetCustomerSatisfactionRequest,
+    @UserId() userId: UUID,
+  ) {
+    return this.dashboardService.getCustomerSatisfaction(
+      userId,
+      getCustomerSatisfactionRequest,
+    );
+  }
+
+  @Get('/employee-performance')
+  @Roles(RolesEnum.Owner)
+  getEmployeePerformance(
+    @Query() getEmployeePerformanceRequest: GetEmployeePerformanceRequest,
+    @UserId() userId: UUID,
+  ) {
+    return this.dashboardService.getEmployeePerformance(
+      userId,
+      getEmployeePerformanceRequest,
+    );
   }
 
   @Get('/owner/summary')
