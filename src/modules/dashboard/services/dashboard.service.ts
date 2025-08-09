@@ -23,6 +23,9 @@ import { OwnerSummaryResponse } from '@modules/dashboard/responses/owner-summary
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
+import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/requests/get-top-services.request';
+import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
+import { ServiceEntity } from '@modules/service/entities/service.entity';
 
 @Injectable()
 export class DashboardService {
@@ -290,6 +293,83 @@ export class DashboardService {
         days = 90;
         break;
       case SummaryRangeEnum.Yearly:
+        days = 365;
+        break;
+      default:
+        days = 30;
+    }
+    const fromDate = dayjs().subtract(days, 'day').startOf('day').toDate();
+    const toDate = dayjs().endOf('day').toDate();
+    return { fromDate, toDate };
+  }
+
+  async getTopServices(
+    ownerId: UUID,
+    request: GetTopServicesRequest,
+  ): Promise<TopServicesResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+    const { fromDate, toDate } = this.calculateTopServicesDateRange(request.range);
+
+    // Get all bookings with services in the date range
+    const bookings = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.services', 'service')
+      .leftJoinAndSelect('booking.audit', 'audit')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getMany();
+
+    // Calculate service statistics
+    const serviceStats = new Map<string, { count: number; revenue: number }>();
+    let totalBookings = 0;
+
+    bookings.forEach(booking => {
+      booking.services.forEach(service => {
+        const current = serviceStats.get(service.name) || { count: 0, revenue: 0 };
+        current.count += 1;
+        current.revenue += booking.audit ? booking.audit.amount : 0;
+        serviceStats.set(service.name, current);
+        totalBookings += 1;
+      });
+    });
+
+    // Convert to response format and calculate percentages
+    const topServices: TopServiceDto[] = Array.from(serviceStats.entries())
+      .map(([name, stats]) => {
+        const topService = new TopServiceDto();
+        topService.name = name;
+        topService.count = stats.count;
+        topService.percentage = totalBookings > 0 ? Math.round((stats.count / totalBookings) * 100) : 0;
+        topService.revenue = stats.revenue;
+        return topService;
+      })
+      .sort((a, b) => b.count - a.count); // Sort by count descending
+
+    const response = new TopServicesResponse();
+    response.topServices = topServices;
+
+    return plainToInstance(TopServicesResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  private calculateTopServicesDateRange(range: TopServicesRangeEnum): { fromDate: Date; toDate: Date } {
+    let days: number;
+    switch (range) {
+      case TopServicesRangeEnum.Weekly:
+        days = 7;
+        break;
+      case TopServicesRangeEnum.Monthly:
+        days = 30;
+        break;
+      case TopServicesRangeEnum.Quarterly:
+        days = 90;
+        break;
+      case TopServicesRangeEnum.Yearly:
         days = 365;
         break;
       default:
