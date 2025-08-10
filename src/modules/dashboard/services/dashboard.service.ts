@@ -36,6 +36,8 @@ import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/requests/get-top-services.request';
 import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
+import { GetMonthlyRevenueRequest, MonthlyRevenueRangeEnum } from '@modules/dashboard/requests/get-monthly-revenue.request';
+import { MonthlyRevenueResponse, MonthlyRevenueDto } from '@modules/dashboard/responses/monthly-revenue.response';
 
 @Injectable()
 export class DashboardService {
@@ -444,6 +446,65 @@ export class DashboardService {
     });
   }
 
+  async getMonthlyRevenue(
+    ownerId: UUID,
+    request: GetMonthlyRevenueRequest,
+  ): Promise<MonthlyRevenueResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+    const { fromDate, toDate } = this.calculateMonthlyRevenueDateRange(request.range);
+
+    // Get all bookings with audits in the date range
+    const bookings = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.audit', 'audit')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getMany();
+
+    // Group by month and calculate statistics
+    const monthlyStats = new Map<string, { revenue: number; appointments: number }>();
+    const monthNames = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+
+    bookings.forEach(booking => {
+      const bookingDate = dayjs(booking.bookingDate);
+      const monthKey = bookingDate.format('YYYY-MM');
+      const monthName = monthNames[bookingDate.month()];
+      
+      const current = monthlyStats.get(monthKey) || { revenue: 0, appointments: 0 };
+      current.appointments += 1;
+      current.revenue += booking.audit ? booking.audit.amount : 0;
+      monthlyStats.set(monthKey, current);
+    });
+
+    // Convert to response format and sort by month
+    const monthlyRevenue: MonthlyRevenueDto[] = Array.from(monthlyStats.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([monthKey, stats]) => {
+        const monthDate = dayjs(monthKey + '-01');
+        const monthName = monthNames[monthDate.month()];
+        
+        const monthlyDto = new MonthlyRevenueDto();
+        monthlyDto.month = monthName;
+        monthlyDto.revenue = stats.revenue;
+        monthlyDto.appointments = stats.appointments;
+        return monthlyDto;
+      });
+
+    const response = new MonthlyRevenueResponse();
+    response.monthlyRevenue = monthlyRevenue;
+
+    return plainToInstance(MonthlyRevenueResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
   private calculateDateRange(range?: string): { fromDate: Date; toDate: Date } {
     const days = this.parseDaysFromRange(range);
     const fromDate = dayjs().subtract(days, 'day').startOf('day').toDate();
@@ -605,6 +666,32 @@ export class DashboardService {
         days = 90;
         break;
       case TopServicesRangeEnum.Yearly:
+        days = 365;
+        break;
+      default:
+        days = 30;
+    }
+    const fromDate = dayjs().subtract(days, 'day').startOf('day').toDate();
+    const toDate = dayjs().endOf('day').toDate();
+    return { fromDate, toDate };
+  }
+
+  private calculateMonthlyRevenueDateRange(range: MonthlyRevenueRangeEnum): {
+    fromDate: Date;
+    toDate: Date;
+  } {
+    let days: number;
+    switch (range) {
+      case MonthlyRevenueRangeEnum.Weekly:
+        days = 7;
+        break;
+      case MonthlyRevenueRangeEnum.Monthly:
+        days = 30;
+        break;
+      case MonthlyRevenueRangeEnum.Quarterly:
+        days = 90;
+        break;
+      case MonthlyRevenueRangeEnum.Yearly:
         days = 365;
         break;
       default:

@@ -1678,6 +1678,14 @@ paths:
         "200":
           description: ""
       tags: *a15
+  /api/dashboard/monthly-revenue:
+    get:
+      operationId: DashboardController_getMonthlyRevenue
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
 info:
   title: Naima API service API
   description: Naima API service API endpoints
