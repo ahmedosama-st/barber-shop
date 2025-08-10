@@ -31,6 +31,21 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/auth/phone-login:
+    post:
+      operationId: AuthController_phoneLogin
+      parameters: []
+      requestBody:
+        required: true
+        description: Phone login to receive OTP
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneLoginRequest"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
   /api/auth/verify-otp:
     post:
       operationId: AuthController_verifyOtp
@@ -170,6 +185,132 @@ paths:
           description: Unauthorized
       security:
         - bearer: []
+      tags: *a2
+  /api/users/admin:
+    post:
+      operationId: UserController_createAdmin
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a2
+  /api/users/managers-owners:
+    post:
+      description: Creates a new user with Owner or Manager role. Only existing admins
+        can use this endpoint.
+      operationId: UserController_createOwnerOrManager
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOwnerManagerRequest"
+      responses:
+        "201":
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+      security:
+        - bearer: []
+      summary: Create Owner or Manager User
+      tags: *a2
+    get:
+      description: Retrieves all users with Manager or Owner roles. Only existing
+        admins can use this endpoint. Supports filtering by name and role.
+      operationId: UserController_getManagersAndOwners
+      parameters:
+        - name: name
+          required: false
+          in: query
+          description: Filter by user name (partial match)
+          schema:
+            example: John
+            type: string
+        - name: role
+          required: false
+          in: query
+          description: Filter by user role
+          schema:
+            example: Owner
+            enum:
+              - Owner
+              - Manager
+            type: string
+        - name: shopId
+          required: false
+          in: query
+          description: Filter by shop ID
+          schema:
+            example: 123e4567-e89b-12d3-a456-426614174000
+            type: string
+      responses:
+        "200":
+          description: List of managers and owners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserDto"
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+      security:
+        - bearer: []
+      summary: Get Managers and Owners
+      tags: *a2
+  /api/users/managers-owners/{id}:
+    put:
+      description: Updates an existing user with Manager or Owner role. Only existing
+        admins can use this endpoint. Password updates are not allowed through
+        this endpoint.
+      operationId: UserController_updateManagerOrOwner
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateManagerOwnerRequest"
+      responses:
+        "200":
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+        "400":
+          description: Bad Request - User is not a manager or owner
+        "401":
+          description: Unauthorized - Admin role required
+        "403":
+          description: Forbidden - Insufficient permissions
+        "404":
+          description: User not found
+      security:
+        - bearer: []
+      summary: Update Manager or Owner User
       tags: *a2
   /api/settings:
     get:
@@ -316,12 +457,79 @@ paths:
     get:
       operationId: BranchController_findAll
       parameters:
-        - name: limit
-          required: true
+        - name: name
+          required: false
           in: query
+          description: Filter branches by name
           schema:
+            example: Downtown Branch
+            type: string
+        - name: openNow
+          required: false
+          in: query
+          description: Filter branches that are currently open
+          schema:
+            example: true
+            type: boolean
+        - name: rate
+          required: false
+          in: query
+          description: Filter branches by minimum rating
+          schema:
+            example: 4.5
             type: number
+        - name: shopId
+          required: false
+          in: query
+          description: Filter branches by shopId
+          schema:
+            example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            type: string
+        - name: longitude
+          required: false
+          in: query
+          description: Longitude coordinate for location-based filtering
+          schema:
+            example: -74.006
+            type: number
+        - name: latitude
+          required: false
+          in: query
+          description: Latitude coordinate for location-based filtering
+          schema:
+            example: 40.7128
+            type: number
+        - name: services
+          required: false
+          in: query
+          description: Filter branches by available services
+          schema:
+            example:
+              - haircut
+              - beard-trim
+            type: array
+            items:
+              type: string
+        - name: barberName
+          required: false
+          in: query
+          description: Maximum number of results to return
+          schema:
+            minimum: 1
+            maximum: 20
+            default: 10
+            example: 10
+            type: string
         - name: offset
+          required: false
+          in: query
+          description: Number of results to skip for pagination
+          schema:
+            minimum: 0
+            default: 0
+            example: 0
+            type: number
+        - name: limit
           required: true
           in: query
           schema:
@@ -508,6 +716,101 @@ paths:
               schema:
                 $ref: "#/components/schemas/WorkingHourDto"
       tags: *a6
+  /api/shops:
+    post:
+      operationId: ShopController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShopRequest"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: &a7
+        - Shop
+    get:
+      operationId: ShopController_findAll
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: *a7
+  /api/shops/{id}:
+    patch:
+      operationId: ShopController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShopRequest"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopDto"
+      security:
+        - bearer: []
+      tags: *a7
+    delete:
+      operationId: ShopController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - bearer: []
+      tags: *a7
+  /api/shops/owner/company-profile:
+    get:
+      operationId: ShopController_getCompanyProfile
+      parameters:
+        - name: owner_id
+          required: false
+          in: query
+          description: Optional owner ID, defaults to authenticated user
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyProfileDto"
+      security:
+        - bearer: []
+      tags: *a7
   /api/barbers/vacation:
     get:
       operationId: BarberController_applyForVacation
@@ -515,7 +818,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a7
+      tags: &a8
         - Barbers
   /api/barbers/{barberId}/working-hours:
     get:
@@ -537,7 +840,7 @@ paths:
                   $ref: "#/components/schemas/WorkingHourDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
     post:
       operationId: BarberController_updateBarberWorkingHours
       parameters:
@@ -555,7 +858,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}/working-hours/exclusions:
     get:
       operationId: BarberController_findBarberWorkingHourExclusions
@@ -576,8 +879,8 @@ paths:
                   $ref: "#/components/schemas/WorkingHourExclusionDto"
       security:
         - bearer: []
-      tags: *a7
-  /api/barbers/{barberId}/services:
+      tags: *a8
+  /api/barbers/{barberId}/specialization:
     get:
       operationId: BarberController_findServicesByBarberId
       parameters:
@@ -597,7 +900,29 @@ paths:
                   $ref: "#/components/schemas/BarberDto"
       security:
         - bearer: []
-      tags: *a7
+      tags: *a8
+    post:
+      description: Allows adding or deleting specialization for a specific barber.
+      operationId: BarberController_updateBarberSpecialization
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarberSpecializationRequest"
+      responses:
+        "200":
+          description: Specialization successfully added or deleted
+      security:
+        - bearer: []
+      summary: Add or delete specialization for a barber
+      tags: *a8
   /api/barbers/{barberId}/schedule:
     post:
       description: Fetches the schedule for a specific barber by their ID.
@@ -624,7 +949,7 @@ paths:
       security:
         - bearer: []
       summary: Get the schedule of a barber
-      tags: *a7
+      tags: *a8
   /api/barbers/shift:
     get:
       description: Fetches shift details for the currently authenticated barber.
@@ -640,7 +965,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkingHourDto"
       summary: Get shift details for a barber
-      tags: *a7
+      tags: *a8
   /api/barbers/create:
     post:
       operationId: BarberController_create
@@ -654,7 +979,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers:
     get:
       operationId: BarberController_findAll
@@ -662,7 +987,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/barbers/{barberId}:
     delete:
       operationId: BarberController_delete
@@ -675,7 +1000,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
     patch:
       operationId: BarberController_update
       parameters:
@@ -693,7 +1018,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a7
+      tags: *a8
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -713,7 +1038,7 @@ paths:
         "404":
           description: User history not found
       summary: Create a new booking
-      tags: &a8
+      tags: &a9
         - Bookings
   /api/bookings/{bookingId}/remind:
     post:
@@ -727,7 +1052,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/{bookingId}/confirm:
     post:
       operationId: BookingController_confirmBooking
@@ -740,7 +1065,7 @@ paths:
       responses:
         "201":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/{bookingId}/cancel:
     patch:
       operationId: BookingController_cancelBooking
@@ -759,7 +1084,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/generate_timeslots:
     get:
       operationId: BookingController_generateTimeslots
@@ -767,7 +1092,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a8
+      tags: *a9
   /api/bookings/user/history:
     get:
       operationId: BookingController_getOrderHistoryForUser
@@ -805,7 +1130,7 @@ paths:
         "404":
           description: User history not found
       summary: Get user booking history
-      tags: *a8
+      tags: *a9
   /api/bookings/barber:
     get:
       operationId: BookingController_getBarberBookings
@@ -855,7 +1180,7 @@ paths:
         "400":
           description: Validation failed or invalid query parameters
       summary: Get barber bookings
-      tags: *a8
+      tags: *a9
   /api/bookings/user/booking/{bookingId}:
     get:
       operationId: BookingController_getBookingDetails
@@ -875,7 +1200,7 @@ paths:
         "404":
           description: Booking not found
       summary: Get booking details for a user
-      tags: *a8
+      tags: *a9
   /api/analytics/summary:
     get:
       operationId: AnalyticsController_getSummary
@@ -883,7 +1208,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: &a9
+      tags: &a10
         - Analytics
   /api/analytics/branches/{branchId}/finance:
     get:
@@ -897,7 +1222,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a10
   /api/analytics/{barberId}/stats:
     get:
       description: Fetches statistics for a specific barber by their ID, grouped by
@@ -913,7 +1238,7 @@ paths:
         "200":
           description: The barber statistics
       summary: Get barber statistics
-      tags: *a9
+      tags: *a10
   /api/analytics/invoice-breakdown/{branchId}:
     get:
       operationId: AnalyticsController_calculateInvoiceBreakdown
@@ -926,7 +1251,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a10
   /api/analytics/invoice-breakdown/{branchId}/pdf:
     get:
       operationId: AnalyticsController_getInvoiceBreakdownPdf
@@ -939,7 +1264,7 @@ paths:
       responses:
         "200":
           description: ""
-      tags: *a9
+      tags: *a10
   /api/analytics/transactions/day/{date}:
     get:
       description: Retrieves detailed transaction information for a specific day
@@ -956,7 +1281,7 @@ paths:
         "400":
           description: Invalid date format or future date
       summary: Get daily transactions
-      tags: *a9
+      tags: *a10
   /api/analytics/owner/transactions/daily-summary:
     get:
       description: Retrieves transactions grouped by day with pagination and filtering
@@ -1015,81 +1340,6 @@ paths:
         "200":
           description: ""
       summary: Get daily transaction summaries
-      tags: *a9
-  /api/shops:
-    post:
-      operationId: ShopController_create
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateShopRequest"
-      responses:
-        "201":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: &a10
-        - Shop
-    get:
-      operationId: ShopController_findAll
-      parameters: []
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a10
-  /api/shops/{id}:
-    patch:
-      operationId: ShopController_update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateShopRequest"
-      responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ShopDto"
-      security:
-        - bearer: []
-      tags: *a10
-    delete:
-      operationId: ShopController_delete
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        "204":
-          description: ""
-      security:
-        - bearer: []
       tags: *a10
   /api/services:
     post:
@@ -1105,13 +1355,57 @@ paths:
         "201":
           description: ""
       tags: &a11
-        - Service
+        - Services
     get:
+      description: Retrieve all services with optional filtering by name, price range,
+        and duration range
       operationId: ServiceController_findAll
-      parameters: []
+      parameters:
+        - name: name
+          required: false
+          in: query
+          description: Filter by service name (partial match)
+          schema:
+            example: Haircut
+            type: string
+        - name: minPrice
+          required: false
+          in: query
+          description: Minimum price filter
+          schema:
+            minimum: 0
+            example: 10
+            type: number
+        - name: maxPrice
+          required: false
+          in: query
+          description: Maximum price filter
+          schema:
+            minimum: 0
+            example: 100
+            type: number
+        - name: minDuration
+          required: false
+          in: query
+          description: Minimum duration filter in minutes
+          schema:
+            minimum: 0
+            example: 15
+            type: number
+        - name: maxDuration
+          required: false
+          in: query
+          description: Maximum duration filter in minutes
+          schema:
+            minimum: 0
+            example: 60
+            type: number
       responses:
         "200":
-          description: ""
+          description: Services retrieved successfully
+        "404":
+          description: No services found
+      summary: Get all services with optional filters
       tags: *a11
   /api/services/{serviceId}:
     patch:
@@ -1368,6 +1662,14 @@ paths:
         "200":
           description: ""
       tags: *a15
+  /api/dashboard/owner/summary:
+    get:
+      operationId: DashboardController_getSummary
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags: *a15
   /api/dashboard/owner/top-services:
     get:
       operationId: DashboardController_getTopServices
@@ -1416,6 +1718,9 @@ components:
         deviceToken:
           type: string
           description: User device token
+        referralCode:
+          type: string
+          description: Referral code
       required:
         - email
         - password
@@ -1442,6 +1747,23 @@ components:
       required:
         - identifier
         - password
+    PhoneLoginRequest:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+        deviceToken:
+          type: string
+          description: User device token
+      required:
+        - phoneNumber
+        - countryCode
     OtpDto:
       type: object
       properties:
@@ -1578,6 +1900,17 @@ components:
           type: string
           description: The country code of the user’s phone number
           example: US
+        referralCode:
+          type: string
+          description: Referral Code
+          example: sure-A1B2C3
+        referredBy:
+          description: User who referred this user
+          allOf:
+            - $ref: "#/components/schemas/UserDto"
+        shop:
+          type: object
+          description: Shop associated with the user
         points:
           type: number
           description: Points accumulated by the user
@@ -1586,13 +1919,30 @@ components:
           type: string
           description: The profile picture URL of the user
           example: https://example.com/profile-picture.jpg
+        id:
+          type: string
+          description: The unique identifier of the user
+          example: 123e4567-e89b-12d3-a456-426614174000
+        role:
+          type: string
+          description: Role of the user
+          enum:
+            - Admin
+            - Owner
+            - Customer
+            - Manager
+            - Barber
+          example: Manager
       required:
         - email
         - phoneNumber
         - username
         - countryCode
+        - referralCode
         - points
         - pictureUrl
+        - id
+        - role
     BarberSpecializationDto:
       type: object
       properties:
@@ -1863,9 +2213,9 @@ components:
           description: Building number of the branch
           example: 123
         postalCode:
-          type: string
+          type: number
           description: Postal code of the branch
-          example: "11511"
+          example: 11511
         shop:
           type: object
           description: Shop associated with the branch
@@ -1913,9 +2263,160 @@ components:
         - isOpen
         - isFavorite
         - commissionPercentage
-    SettingsDto:
+    CreateOwnerManagerRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email
+          example: johnDoe@gmail.com
+        password:
+          type: string
+          description: User password
+          example: password
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+        username:
+          type: string
+          description: User full name
+          example: John Doe
+        deviceToken:
+          type: string
+          description: User device token
+        referralCode:
+          type: string
+          description: Referral code
+        role:
+          type: string
+          description: User role - Owner or Manager
+          enum:
+            - Owner
+            - Manager
+          example: Owner
+        shopId:
+          type: string
+          description: Shop ID to assign the owner or manager to
+          example: 123e4567-e89b-12d3-a456-426614174000
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
+        - username
+        - role
+        - shopId
+    UpdateManagerOwnerRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email address
+          example: manager@example.com
+        username:
+          type: string
+          description: Username
+          example: john_manager
+        phoneNumber:
+          type: string
+          description: Phone number
+          example: "1234567890"
+        countryCode:
+          type: string
+          description: Country code
+          example: US
+        role:
+          type: string
+          description: User role
+          enum:
+            - Owner
+            - Manager
+          example: Manager
+        shopId:
+          type: string
+          description: Shop ID to assign the user to
+          example: 123e4567-e89b-12d3-a456-426614174000
+        isActive:
+          type: boolean
+          description: User active status
+          example: true
+        pictureUrl:
+          type: string
+          description: Profile picture URL
+          example: https://example.com/profile.jpg
+      required:
+        - email
+        - username
+        - phoneNumber
+        - countryCode
+        - role
+        - shopId
+        - isActive
+        - pictureUrl
+    BonusPercentageDto:
       type: object
       properties: {}
+    SettingsDto:
+      type: object
+      properties:
+        slotDuration:
+          type: number
+          description: Slot duration in minutes
+          minimum: 1
+          maximum: 60
+          example: 30
+        slotTolerance:
+          type: number
+          description: Tolerance in minutes for booking slots
+          minimum: 0
+          maximum: 30
+          example: 15
+        radiusThresholdInKM:
+          type: number
+          description: Radius threshold in kilometers for location-based services
+          minimum: 0
+          example: 5
+        bookingCancellationPointsDeduction:
+          type: number
+          description: Points deducted for booking cancellation
+          minimum: 0
+          example: 10
+        bookingDaysPenaltyThreshold:
+          type: number
+          description: Penalty threshold in days for booking-related penalties
+          minimum: 0
+          example: 7
+        customerBonusPercentage:
+          type: number
+          description: Customer bonus percentage (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.05
+        barberBonusPercentage:
+          description: Barber bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        managerBonusPercentage:
+          description: Manager bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        pointsToMoneyConversionRate:
+          type: number
+          description: Points to money conversion rate (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.01
+        referralBonusPercentage:
+          type: number
+          description: Percentage of points awarded when someone uses your referral code
+          minimum: 0
+          maximum: 1
+          example: 0.1
     UpdateBranchServicesRequest:
       type: object
       properties:
@@ -1933,6 +2434,13 @@ components:
     UpdateBranchWorkingHoursRequest:
       type: object
       properties:
+        operation:
+          type: string
+          description: Operation to perform on working hours
+          enum:
+            - attach
+            - detach
+          example: attach
         workingHourIds:
           description: List of working-hours IDs to attach to the branch
           example:
@@ -1943,6 +2451,7 @@ components:
             type: string
             format: uuid
       required:
+        - operation
         - workingHourIds
     CreateBranchRequest:
       type: object
@@ -1972,13 +2481,13 @@ components:
           example: Riyadh
           description: City of the branch location
         buildingNumber:
-          type: string
-          example: "18"
+          type: number
+          example: 18
           description: Building number at which the shop resides
         postalCode:
-          type: string
-          example: "12345"
-          description: Building number at which the shop resides
+          type: number
+          example: 12345
+          description: Postal code of the branch
         taxNumber:
           type: string
           example: VAT123456789
@@ -2021,23 +2530,262 @@ components:
           example: Riyadh
           description: City of the branch location
         buildingNumber:
-          type: string
-          example: "18"
+          type: number
+          example: 18
           description: Building number at which the shop resides
         postalCode:
-          type: string
-          example: "12345"
-          description: Building number at which the shop resides
+          type: number
+          example: 12345
+          description: Postal code of the branch
         taxNumber:
           type: string
           example: VAT123456789
           description: Tax number of the branch
     CreateWorkingHourRequest:
       type: object
-      properties: {}
+      properties:
+        day:
+          type: string
+          description: Day of the week for the working hour
+          enum:
+            - SUNDAY
+            - MONDAY
+            - TUESDAY
+            - WEDNESDAY
+            - THURSDAY
+            - FRIDAY
+            - SATURDAY
+          example: MONDAY
+        startTime:
+          type: string
+          description: Start time for the working hour in HH:mm format
+          example: 09:00
+          pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+        endTime:
+          type: string
+          description: End time for the working hour in HH:mm format
+          example: 17:00
+          pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
+      required:
+        - day
+        - startTime
+        - endTime
     CreateWorkingHoursExclusionRequest:
       type: object
-      properties: {}
+      properties:
+        entityId:
+          type: string
+          description: ID of the entity (branch or barber) to create exclusion for
+          format: uuid
+          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+        entityType:
+          type: string
+          description: Type of entity for the exclusion
+          enum:
+            - BranchEntity
+            - BarberEntity
+          example: BranchEntity
+        from:
+          format: date-time
+          type: string
+          description: Start date of the exclusion period
+          example: 2024-01-15T00:00:00.000Z
+        to:
+          format: date-time
+          type: string
+          description: End date of the exclusion period
+          example: 2024-01-16T00:00:00.000Z
+        startTime:
+          type: string
+          description: Start time for partial day exclusions (HH:mm format)
+          pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+          example: 09:00
+        endTime:
+          type: string
+          description: End time for partial day exclusions (HH:mm format)
+          pattern: ^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$
+          example: 17:00
+      required:
+        - entityId
+        - entityType
+        - from
+        - to
+    CreateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Shop Name
+        description:
+          type: string
+          example: Description
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: number
+          example: "3.9"
+        company_name:
+          type: string
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          example: "1234567890"
+        iban:
+          type: string
+          example: SA1234567890123456789012
+      required:
+        - name
+        - description
+        - category
+        - rate
+        - company_name
+        - commercial_registration_number
+        - iban
+    ShopDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the shop
+          format: uuid
+          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+        name:
+          type: string
+          description: Name of the shop
+          example: The Fresh Mart
+        rate:
+          type: number
+          description: Rating of the shop
+          example: 4.5
+        category:
+          type: string
+          description: Category of the shop
+          example: Grocery
+        description:
+          type: string
+          description: Detailed description of the shop
+          example: A one-stop grocery store offering fresh produce and everyday items.
+        company_name:
+          type: string
+          description: Company name for registration
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          description: Commercial registration number
+          example: "1234567890"
+        iban:
+          type: string
+          description: International Bank Account Number
+          example: SA1234567890123456789012
+        branches:
+          description: Branches associated with the shop
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchDto"
+        createdAt:
+          type: string
+          description: Created date of the shop (for internal purposes)
+          format: date-time
+          example: 2023-01-15T08:30:00Z
+        deletedAt:
+          type: string
+          description: Deleted date of the shop (if applicable, for internal purposes)
+          format: date-time
+          nullable: true
+          example: 2023-06-01T10:15:00Z
+        updatedAt:
+          type: string
+          description: Last update timestamp of the shop (for internal purposes)
+          format: date-time
+          example: 2023-07-10T14:45:00Z
+      required:
+        - id
+        - name
+        - rate
+        - category
+        - description
+        - company_name
+        - commercial_registration_number
+        - iban
+        - branches
+        - createdAt
+        - deletedAt
+        - updatedAt
+    UpdateShopRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Shop Name
+        description:
+          type: string
+          example: Description
+        category:
+          type: string
+          example: Shop Category
+        rate:
+          type: string
+          example: "3.9"
+        company_name:
+          type: string
+          example: ABC Company Ltd
+        commercial_registration_number:
+          type: string
+          example: "1234567890"
+        iban:
+          type: string
+          example: SA1234567890123456789012
+      required:
+        - name
+        - description
+        - category
+        - rate
+        - company_name
+        - commercial_registration_number
+        - iban
+    CompanyDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: شركة شورى للخدمات التجميلية
+        commercial_registration_number:
+          type: string
+          example: "1010123456789"
+        iban:
+          type: string
+          example: SA0380000000608010167519
+      required:
+        - name
+        - commercial_registration_number
+        - iban
+    SummaryDto:
+      type: object
+      properties:
+        active_branches:
+          type: number
+          example: 5
+        active_employees:
+          type: number
+          example: 4
+        inactive_employees:
+          type: number
+          example: 1
+      required:
+        - active_branches
+        - active_employees
+        - inactive_employees
+    CompanyProfileDto:
+      type: object
+      properties:
+        company:
+          $ref: "#/components/schemas/CompanyDto"
+        summary:
+          $ref: "#/components/schemas/SummaryDto"
+      required:
+        - company
+        - summary
     UpdateBarberWorkingHoursRequest:
       type: object
       properties:
@@ -2052,12 +2800,43 @@ components:
             format: uuid
       required:
         - workingHourIds
+    UpdateBarberSpecializationRequest:
+      type: object
+      properties:
+        operation:
+          type: string
+          description: Operation to perform on specialization
+          enum:
+            - add
+            - delete
+          example: add
+        yearsOfExperience:
+          type: number
+          description: Years of experience for the specialization
+          example: 1
+        priceOverride:
+          type: number
+          description: Price override for the specialization (optional)
+          example: null
+        serviceId:
+          type: string
+          description: Service ID for the specialization
+          format: uuid
+          example: feadab48-0157-4228-917b-e65c2c455ba0
+      required:
+        - operation
+        - yearsOfExperience
+        - serviceId
     GetBarberScheduleRequest:
       type: object
       properties: {}
     CreateBarberRequest:
       type: object
       properties:
+        name:
+          type: string
+          description: User name
+          example: John Doe
         email:
           type: string
           description: User email
@@ -2074,11 +2853,27 @@ components:
           type: string
           description: Country code
           example: "+966"
+        yearsOfExperience:
+          type: number
+          description: Years of experience
+          example: 10
+        branchId:
+          type: string
+          description: Branch id
+          example: 123e4567-e89b-12d3-a456-426655440000
+        role:
+          type: string
+          description: Role
+          example: Barber
       required:
+        - name
         - email
         - password
         - phoneNumber
         - countryCode
+        - yearsOfExperience
+        - branchId
+        - role
     UpdateBarberRequest:
       type: object
       properties:
@@ -2090,6 +2885,26 @@ components:
           type: boolean
           example: true
           description: Availability status of the barber
+        branchId:
+          type: string
+          example: d230b477-e61d-4b69-9f94-d1fee468534d
+          description: Branch ID where the barber works
+        countryCode:
+          type: string
+          example: "+966"
+          description: Country code for phone number
+        email:
+          type: string
+          example: barber@example.com
+          description: Email address of the barber
+        phoneNumber:
+          type: string
+          example: "503434233"
+          description: Phone number of the barber
+        yearsOfExperience:
+          type: number
+          example: 5
+          description: Years of experience of the barber
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -2159,116 +2974,31 @@ components:
           description: The reason for cancellation
       required:
         - reason
-    CreateShopRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Shop Name
-        description:
-          type: string
-          example: Description
-        countryCode:
-          example: Shop Category
-          description: Country code
-          examples:
-            - "+966"
-            - "+1"
-            - "+20"
-            - "+44"
-          type: array
-          items:
-            type: string
-        rate:
-          type: number
-          example: "3.9"
-      required:
-        - name
-        - description
-        - countryCode
-        - rate
-    ShopDto:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier for the shop
-          format: uuid
-          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
-        name:
-          type: string
-          description: Name of the shop
-          example: The Fresh Mart
-        rate:
-          type: number
-          description: Rating of the shop
-          example: 4.5
-        category:
-          type: string
-          description: Category of the shop
-          example: Grocery
-        description:
-          type: string
-          description: Detailed description of the shop
-          example: A one-stop grocery store offering fresh produce and everyday items.
-        branches:
-          description: Branches associated with the shop
-          type: array
-          items:
-            $ref: "#/components/schemas/BranchDto"
-        createdAt:
-          type: string
-          description: Created date of the shop (for internal purposes)
-          format: date-time
-          example: 2023-01-15T08:30:00Z
-        deletedAt:
-          type: string
-          description: Deleted date of the shop (if applicable, for internal purposes)
-          format: date-time
-          nullable: true
-          example: 2023-06-01T10:15:00Z
-        updatedAt:
-          type: string
-          description: Last update timestamp of the shop (for internal purposes)
-          format: date-time
-          example: 2023-07-10T14:45:00Z
-      required:
-        - id
-        - name
-        - rate
-        - category
-        - description
-        - branches
-        - createdAt
-        - deletedAt
-        - updatedAt
-    UpdateShopRequest:
-      type: object
-      properties:
-        description:
-          type: string
-          example: Description
-        countryCode:
-          example: Shop Category
-          description: Country code
-          examples:
-            - "+966"
-            - "+1"
-            - "+20"
-            - "+44"
-          type: array
-          items:
-            type: string
-        rate:
-          type: string
-          example: "3.9"
-      required:
-        - description
-        - countryCode
-        - rate
     CreateServiceRequest:
       type: object
-      properties: {}
+      properties:
+        name:
+          type: string
+          description: Name of the service
+          minLength: 1
+          maxLength: 15
+          example: Haircut
+        price:
+          type: number
+          description: Price of the service in currency units
+          minimum: 1
+          maximum: 1000
+          example: 25
+        averageDuration:
+          type: number
+          description: Average duration of the service in minutes
+          minimum: 10
+          maximum: 60
+          example: 30
+      required:
+        - name
+        - price
+        - averageDuration
     UpdateServiceRequest:
       type: object
       properties: {}
@@ -2280,13 +3010,138 @@ components:
       properties: {}
     HandleSuccessfulPaymentRequest:
       type: object
-      properties: {}
+      properties:
+        bookingId:
+          type: string
+          description: ID of the booking that was paid for
+          format: uuid
+          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+        invoiceId:
+          type: string
+          description: Unique identifier for the payment invoice
+          example: INV-2024-001234
+        paymentMethodId:
+          type: number
+          description: Payment method used for the successful transaction
+          enum:
+            - 7
+            - 6
+            - 1
+            - 11
+            - 2
+            - 14
+            - 8
+            - 9
+            - 20
+            - 3
+            - 25
+            - 32
+            - 5
+          example: 1
+        lastFour:
+          type: string
+          description: Last four digits of the payment method (e.g., card)
+          minLength: 4
+          maxLength: 4
+          example: "1234"
+      required:
+        - bookingId
+        - invoiceId
+        - paymentMethodId
     HandleFailedPaymentRequest:
       type: object
-      properties: {}
+      properties:
+        errorCode:
+          type: string
+          description: Error code indicating the reason for payment failure
+          enum:
+            - MF001
+            - MF002
+            - MF003
+            - MF004
+            - MF005
+            - MF006
+            - MF007
+            - MF008
+            - MF009
+            - MF020
+          example: INSUFFICIENT_FUNDS
+        invoiceId:
+          type: string
+          description: Unique identifier for the payment invoice
+          example: INV-2024-001234
+        paymentMethodId:
+          type: number
+          description: Payment method used for the transaction
+          enum:
+            - 7
+            - 6
+            - 1
+            - 11
+            - 2
+            - 14
+            - 8
+            - 9
+            - 20
+            - 3
+            - 25
+            - 32
+            - 5
+          example: 1
+        lastFour:
+          type: string
+          description: Last four digits of the payment method (e.g., card)
+          minLength: 4
+          maxLength: 4
+          example: "1234"
+      required:
+        - errorCode
+        - invoiceId
+        - paymentMethodId
     CreateReviewRequest:
       type: object
-      properties: {}
+      properties:
+        bookingId:
+          type: string
+          description: ID of the booking being reviewed
+          format: uuid
+          example: 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+        barberId:
+          type: string
+          description: ID of the barber being reviewed
+          format: uuid
+          example: b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
+        branchId:
+          type: string
+          description: ID of the branch being reviewed
+          format: uuid
+          example: c3d4e5f6-g7h8-9i0j-k1l2-m3n4o5p6q7r8
+        barber_rating:
+          type: number
+          description: Rating for the barber (1-5 scale)
+          example: 4.5
+        barber_comment:
+          type: string
+          description: Comment about the barber service
+          maxLength: 500
+          example: Great haircut, very professional and friendly service!
+        branch_rating:
+          type: number
+          description: Rating for the branch (1-5 scale)
+          example: 4
+        branch_comment:
+          type: string
+          description: Comment about the branch experience
+          maxLength: 500
+          example: Clean and well-organized salon with good atmosphere.
+      required:
+        - bookingId
+        - barberId
+        - branchId
+        - barber_rating
+        - barber_comment
+        - branch_rating
+        - branch_comment
     FilterBarbersRequest:
       type: object
       properties: {}
