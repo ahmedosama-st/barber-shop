@@ -35,7 +35,6 @@ import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/requests/get-top-services.request';
 import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
-import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { GetMonthlyRevenueRequest, MonthlyRevenueRangeEnum } from '@modules/dashboard/requests/get-monthly-revenue.request';
 import { MonthlyRevenueResponse, MonthlyRevenueDto } from '@modules/dashboard/responses/monthly-revenue.response';
 
