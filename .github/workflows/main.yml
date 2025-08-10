@@ -3,7 +3,7 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - master # trigger pipeline on any change on this branch
+      - master # trigger pipeline on any change on this branchee
 
 
 jobs:
