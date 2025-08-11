@@ -68,7 +68,8 @@ jobs:
             docker compose -f naima-compose.yaml down
             USER=${{ secrets.DOCKER_HUB_USERNAME }}
             TAG=${{ github.sha }}
-            sed -i -E '/^  naima-backend:/,/^(  [a-z0-9_-]+:|networks:)/ s|^([[:space:]]*)image:.*$|\1image: '"$USER"'/naima:'"$TAG"'|' naima-compose.yaml
+            sed -i -E "/^  naima-backend:/,/^(  [a-z0-9_-]+:|networks:)/ s|^([[:space:]]*)image:.*$|\1image: ${USER}/naima:${TAG}|" naima-compose.yaml
+
 
             
             docker compose -f naima-compose.yaml up -d
