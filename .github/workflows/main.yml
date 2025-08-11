@@ -5,7 +5,6 @@ on:
     branches:
       - dev-revamp # trigger pipeline on any change on this branch
 
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest # OS that handles pipeline steps
@@ -66,7 +65,5 @@ jobs:
           script: |
             cd backend/
             docker compose -f naima-compose.yaml down
-            USER=${{ secrets.DOCKER_HUB_USERNAME }}
-            TAG=${{ github.sha }}
-            sed -i -E '/^  naima:/,/^(  [a-z0-9_-]+:|networks:)/ s|^([[:space:]]*)image:.*$|\1image: '"$USER"'/naima:'"$TAG"'|' naima-compose.yaml
+            sed -i 's|image: .*$|image: '"${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}"'|' naima-compose.yaml
             docker compose -f naima-compose.yaml up -d
