@@ -9,6 +9,8 @@ import { GetEmployeePerformanceRequest } from '@modules/dashboard/requests/get-e
 import { UserId } from '@/decorators/user-id.decorator';
 import { UUID } from '@common/types/uuid.type';
 import { GetSummaryRequest } from '@modules/dashboard/requests/get-summary.request';
+import { GetTopServicesRequest } from '@modules/dashboard/requests/get-top-services.request';
+import { GetMonthlyRevenueRequest } from '@modules/dashboard/requests/get-monthly-revenue.request';
 
 @Controller('dashboard')
 export class DashboardController {
@@ -69,5 +71,23 @@ export class DashboardController {
     @UserId() userId: UUID,
   ) {
     return this.dashboardService.getOwnerSummary(userId, getSummaryRequest);
+  }
+
+  @Get('/owner/top-services')
+  @Roles(RolesEnum.Owner)
+  getTopServices(
+    @Query() getTopServicesRequest: GetTopServicesRequest,
+    @UserId() userId: UUID,
+  ) {
+    return this.dashboardService.getTopServices(userId, getTopServicesRequest);
+  }
+
+  @Get('/monthly-revenue')
+  @Roles(RolesEnum.Owner)
+  getMonthlyRevenue(
+    @Query() getMonthlyRevenueRequest: GetMonthlyRevenueRequest,
+    @UserId() userId: UUID,
+  ) {
+    return this.dashboardService.getMonthlyRevenue(userId, getMonthlyRevenueRequest);
   }
 }
