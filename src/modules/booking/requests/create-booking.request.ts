@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsString,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
@@ -14,6 +15,7 @@ import { Exclude, Type } from 'class-transformer';
 import { AttachTimeSlotRequest } from '@modules/booking/requests/attach-time-slot.request';
 import { IsValidTimeRange } from '@common/validators/is-valid-time-range.validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { VerifiedDiscountsDto } from '@modules/booking/dtos/verified-discounts.dto';
 
 export class CreateBookingRequest {
   @Exclude()
@@ -85,4 +87,24 @@ export class CreateBookingRequest {
   @IsBoolean()
   @IsOptional()
   usePoints?: boolean;
+
+  @ApiProperty({
+    description: 'Optional promo code',
+    type: 'string',
+    required: false,
+    example: 'SUMMER10',
+  })
+  @IsString()
+  @IsOptional()
+  promoCode?: string;
+
+  @ApiProperty({
+    description: 'Verified discounts from price calculation',
+    type: VerifiedDiscountsDto,
+    required: false,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => VerifiedDiscountsDto)
+  verifiedDiscounts?: VerifiedDiscountsDto;
 }

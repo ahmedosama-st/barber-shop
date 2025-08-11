@@ -50,6 +50,9 @@ export class BookingMapper {
     entity.services =
       (dto.services?.map(ServiceMapper.toEntity) as ServiceEntity[]) ??
       undefined;
+      
+    // Handle price snapshot if provided
+    entity.priceSnapshot = dto.priceSnapshot ?? undefined;
 
     return entity;
   }
