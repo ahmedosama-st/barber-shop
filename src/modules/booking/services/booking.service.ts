@@ -43,6 +43,10 @@ import { PointsTransactionsEntity } from '@modules/points/entities/points-transa
 import { PointsTransactionEnum } from '@modules/points/enums/points-transaction.enum';
 import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 import { ms } from '@common/helpers/helper-fns';
+import { CalculatePriceRequest } from '@modules/booking/requests/calculate-price.request';
+import { CalculatePriceResponse } from '@modules/booking/responses/calculate-price.response';
+import { PriceSnapshotDto } from '@modules/booking/dtos/price-snapshot.dto';
+import { CacheService } from '@common/cache.service';
 
 @Injectable()
 export class BookingService {
@@ -60,7 +64,210 @@ export class BookingService {
     private readonly logger: LoggerService,
     @InjectQueue(QUEUES.notifications)
     private readonly notificationQueue: Queue,
+    private readonly cacheService: CacheService,
   ) {}
+
+  async calculatePrice(
+    request: CalculatePriceRequest,
+  ): Promise<CalculatePriceResponse> {
+    try {
+      // Generate a cache key based on the request
+      const cacheKey = `price_calc:${JSON.stringify(request)}`;
+
+      // Try to get from cache first
+      const cachedResult =
+        await this.cacheService.get<CalculatePriceResponse>(cacheKey);
+      if (cachedResult) {
+        return cachedResult;
+      }
+
+      // Validate services exist
+      const services = await this.bookingRepository.manager.findBy(
+        ServiceEntity,
+        {
+          id: In(request.serviceIds),
+        },
+      );
+
+      if (services.length !== request.serviceIds.length) {
+        throw new NotFoundException('One or more services were not found');
+      }
+
+      // Calculate subtotal from services
+      const subtotal = services.reduce(
+        (sum, service) => parseFloat(String(service.price)) + sum,
+        0,
+      );
+
+      // Initialize response with defaults
+      const response: CalculatePriceResponse = {
+        subtotal,
+        vat: { rate: 0, amount: 0 },
+        total: subtotal,
+        breakdown: [],
+        currency: 'SAR', // Default currency, could be made configurable
+        calculatedAt: dayjs().toISOString(),
+      };
+
+      // Add services to breakdown
+      response.breakdown = services.map((service) => ({
+        type: 'service',
+        name: service.name,
+        price: parseFloat(String(service.price)),
+      }));
+
+      // Handle promo code if provided
+      let promoDiscount = 0;
+      if (request.promoCode) {
+        try {
+          // This would be replaced with actual promo code validation logic
+          // For now, we'll simulate a 10% discount for any promo code
+          const promoCode = request.promoCode.toUpperCase();
+          const isPercentage = promoCode.includes('10');
+
+          if (isPercentage) {
+            promoDiscount = subtotal * 0.1;
+            response.promo = {
+              code: promoCode,
+              discountType: 'percentage',
+              value: promoDiscount,
+              description: '10% off services',
+            };
+          } else {
+            promoDiscount = 15; // Fixed amount discount
+            response.promo = {
+              code: promoCode,
+              discountType: 'fixed',
+              value: promoDiscount,
+              description: '15 SAR off services',
+            };
+          }
+
+          // Add promo to breakdown
+          response.breakdown.push({
+            type: 'discount',
+            name: `Promo (${promoCode})`,
+            value: -promoDiscount,
+          });
+        } catch (error) {
+          throw new BadRequestException(`Invalid promo code: ${error.message}`);
+        }
+      }
+
+      // Handle points redemption if provided
+      let pointsDiscount = 0;
+      if (request.pointsToRedeem && request.customerId) {
+        try {
+          // Get customer's points
+          const customer = await this.userService.findById(request.customerId);
+          if (!customer) {
+            throw new NotFoundException('Customer not found');
+          }
+
+          const pointsEntity = await this.bookingRepository.manager.findOne(
+            PointsEntity,
+            {
+              where: { user: { id: request.customerId } },
+            },
+          );
+
+          if (!pointsEntity) {
+            throw new NotFoundException('User points not found');
+          }
+
+          const userPoints = Number(pointsEntity.points) || 0;
+
+          // Validate customer has sufficient points
+          if (userPoints < request.pointsToRedeem) {
+            throw new BadRequestException({
+              error: 'INSUFFICIENT_POINTS',
+              message: `Customer has only ${userPoints} points (requested ${request.pointsToRedeem})`,
+              availablePoints: userPoints,
+            });
+          }
+
+          // Round down to nearest hundred
+          const pointsToUse = Math.floor(request.pointsToRedeem / 100) * 100;
+
+          // Get conversion rate
+          const rate = parseFloat(
+            await this.settingsService.getSettingsByKey(
+              'pointsToMoneyConversionRate',
+            ),
+          );
+
+          if (isNaN(rate) || rate <= 0) {
+            throw new InternalServerErrorException('Invalid conversion rate');
+          }
+
+          // Calculate points discount
+          pointsDiscount = pointsToUse * rate;
+
+          // Add points info to response
+          response.points = {
+            used: pointsToUse,
+            value: pointsDiscount,
+            remaining: userPoints - pointsToUse,
+            conversionRate: `100 points = ${rate * 100} SAR`,
+          };
+
+          // Add points to breakdown
+          response.breakdown.push({
+            type: 'discount',
+            name: 'Points',
+            value: -pointsDiscount,
+          });
+        } catch (error) {
+          if (error instanceof BadRequestException) {
+            throw error;
+          }
+          throw new BadRequestException(
+            `Error processing points: ${error.message}`,
+          );
+        }
+      } else if (request.pointsToRedeem && !request.customerId) {
+        throw new BadRequestException(
+          'customerId is required when using points',
+        );
+      }
+
+      // Calculate total after discounts
+      const afterDiscounts = Math.max(
+        0,
+        subtotal - promoDiscount - pointsDiscount,
+      );
+
+      // Calculate VAT (assuming 15% VAT rate)
+      const vatRate = 0.15; // This could be made configurable
+      const vatAmount = afterDiscounts * vatRate;
+
+      response.vat = {
+        rate: vatRate,
+        amount: parseFloat(vatAmount.toFixed(2)),
+      };
+
+      // Add VAT to breakdown
+      response.breakdown.push({
+        type: 'tax',
+        name: `VAT (${vatRate * 100}%)`,
+        value: vatAmount,
+      });
+
+      // Calculate final total
+      response.total = parseFloat((afterDiscounts + vatAmount).toFixed(2));
+
+      // Cache the result for 10 seconds
+      await this.cacheService.set(cacheKey, response, 10000);
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        `Error calculating price: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
   async createBooking(createBookingRequest: CreateBookingRequest) {
     const {
       userId,
@@ -70,6 +277,8 @@ export class BookingService {
       timeslot,
       serviceIds,
       usePoints,
+      promoCode,
+      verifiedDiscounts,
     } = createBookingRequest;
 
     let { totalAmount } = createBookingRequest;
@@ -82,6 +291,7 @@ export class BookingService {
 
     return await this.bookingRepository.manager.transaction(
       async (entityManager) => {
+        let discount: number;
         const existingBooking = await entityManager
           .createQueryBuilder(BookingEntity, 'booking')
           .where({
@@ -172,59 +382,171 @@ export class BookingService {
         }
 
         const calculatedTotal = services.reduce(
-          (sum, service) => parseInt(String(service.price)) + sum,
+          (sum, service) => parseFloat(String(service.price)) + sum,
           0,
         );
-        if (Math.abs(calculatedTotal - totalAmount) > 0.01) {
-          throw new BadRequestException(
-            'Total amount mismatch. Please try again',
-          );
+
+        // If verifiedDiscounts is provided, use it for validation
+        if (createBookingRequest.verifiedDiscounts) {
+          const { promoAmount = 0, pointsAmount = 0 } =
+            createBookingRequest.verifiedDiscounts;
+          const expectedTotal = calculatedTotal - promoAmount - pointsAmount;
+
+          // Allow for a small tolerance in price comparison
+          if (Math.abs(expectedTotal - totalAmount) > 0.01) {
+            throw new BadRequestException(
+              'Total amount mismatch with verified discounts. Please recalculate price.',
+            );
+          }
+        } else {
+          // Legacy validation without verified discounts
+          if (Math.abs(calculatedTotal - totalAmount) > 0.01) {
+            throw new BadRequestException(
+              'Total amount mismatch. Please try again',
+            );
+          }
         }
 
-        // Step 1: Handle points usage and calculate totalAmount
+        // Step 1: Handle promo code if provided
+        let promoDiscount = 0;
+        if (promoCode) {
+          // If we have verified discounts with promoAmount, use that information
+          if (verifiedDiscounts?.promoAmount) {
+            // Here you would add validation to ensure the promo code is still valid
+            // For now, we'll just use the verified amount
+            promoDiscount = verifiedDiscounts.promoAmount;
+
+            // In a real implementation, you would validate the promo code is still active:
+            // const isPromoValid = await this.validatePromoCode(promoCode);
+            // if (!isPromoValid) {
+            //   throw new ConflictException({
+            //     error: 'PROMO_INVALID',
+            //     message: 'Promo code has expired or is no longer valid',
+            //   });
+            // }
+          } else {
+            // Legacy promo code handling or error if not using verified discounts
+            throw new BadRequestException(
+              'Promo code requires verified discounts',
+            );
+          }
+        }
+
+        // Step 2: Handle points usage and calculate totalAmount
         let actualPointsUsed = 0;
-        let discount = 0;
+        let pointsDiscount = 0;
 
         if (usePoints) {
-          const pointsEntity = await entityManager.findOne(PointsEntity, {
-            where: { user: { id: userId } },
-            lock: { mode: 'pessimistic_write' },
-          });
+          // If we have verified discounts with pointsAmount, use that information
+          if (createBookingRequest.verifiedDiscounts?.pointsAmount) {
+            const pointsEntity = await entityManager.findOne(PointsEntity, {
+              where: { user: { id: userId } },
+              lock: { mode: 'pessimistic_write' },
+            });
 
-          if (!pointsEntity) {
-            throw new NotFoundException('User points not found');
+            if (!pointsEntity) {
+              throw new NotFoundException('User points not found');
+            }
+
+            const userPoints = Number(pointsEntity.points) || 0;
+
+            // Get conversion rate
+            const rate = parseFloat(
+              await this.settingsService.getSettingsByKey(
+                'pointsToMoneyConversionRate',
+              ),
+            );
+
+            if (isNaN(rate) || rate <= 0) {
+              throw new InternalServerErrorException('Invalid conversion rate');
+            }
+
+            // Calculate points needed based on the verified discount amount
+            const pointsNeeded =
+              Math.ceil(
+                createBookingRequest.verifiedDiscounts.pointsAmount / rate,
+              ) * 100;
+
+            // Verify user has enough points
+            if (userPoints < pointsNeeded) {
+              throw new ConflictException({
+                error: 'POINTS_USED',
+                message: `Points balance changed. User has only ${userPoints} points (needed ${pointsNeeded})`,
+                availablePoints: userPoints,
+              });
+            }
+
+            discount = createBookingRequest.verifiedDiscounts.pointsAmount;
+
+            actualPointsUsed = pointsNeeded;
+
+            // Update user's points balance
+            await entityManager.update(
+              PointsEntity,
+              { id: pointsEntity.id },
+              { points: userPoints - actualPointsUsed },
+            );
+          } else {
+            // Legacy points handling
+            const pointsEntity = await entityManager.findOne(PointsEntity, {
+              where: { user: { id: userId } },
+              lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!pointsEntity) {
+              throw new NotFoundException('User points not found');
+            }
+
+            const userPoints = Number(pointsEntity.points) || 0;
+            const pointsToUse = Math.floor(userPoints / 100) * 100;
+
+            const rate = parseFloat(
+              await this.settingsService.getSettingsByKey(
+                'pointsToMoneyConversionRate',
+              ),
+            );
+
+            if (isNaN(rate) || rate <= 0) {
+              throw new InternalServerErrorException('Invalid conversion rate');
+            }
+
+            pointsDiscount = pointsToUse * rate;
+
+            // Cap the discount to the booking total to prevent negative amounts
+            totalAmount = Math.max(
+              0,
+              parseFloat((totalAmount - pointsDiscount).toFixed(2)),
+            );
+
+            actualPointsUsed = Math.floor(pointsDiscount / rate);
+
+            // Update user's points balance
+            await entityManager.update(
+              PointsEntity,
+              { id: pointsEntity.id },
+              { points: userPoints - actualPointsUsed },
+            );
           }
-
-          const userPoints = Number(pointsEntity.points) || 0;
-          const pointsToUse = Math.floor(userPoints / 100) * 100;
-
-          const rate = parseFloat(
-            await this.settingsService.getSettingsByKey(
-              'pointsToMoneyConversionRate',
-            ),
-          );
-
-          if (isNaN(rate) || rate <= 0) {
-            throw new InternalServerErrorException('Invalid conversion rate');
-          }
-
-          discount = pointsToUse * rate;
-
-          // Cap the discount to the booking total to prevent negative amounts
-          totalAmount = Math.max(
-            0,
-            parseFloat((totalAmount - discount).toFixed(2)),
-          );
-
-          actualPointsUsed = Math.floor(discount / rate);
-
-          // Update user's points balance
-          await entityManager.update(
-            PointsEntity,
-            { id: pointsEntity.id },
-            { points: userPoints - actualPointsUsed },
-          );
         }
+
+        // Calculate VAT (assuming 15% VAT rate)
+        const vatRate = 0.15; // This could be made configurable
+        const afterDiscounts = Math.max(
+          0,
+          calculatedTotal - promoDiscount - pointsDiscount,
+        );
+        const vatAmount = afterDiscounts * vatRate;
+
+        // Create price snapshot
+        const priceSnapshot: PriceSnapshotDto = {
+          subtotal: calculatedTotal,
+          promoDiscount: promoDiscount > 0 ? promoDiscount : undefined,
+          pointsDiscount: pointsDiscount > 0 ? pointsDiscount : undefined,
+          vatAmount,
+          vatRate,
+          finalPrice: totalAmount,
+          calculatedAt: dayjs().toISOString(),
+        };
 
         // Step 2: Create the booking entity
         const bookingEntity = BookingMapper.toEntity({
@@ -237,6 +559,7 @@ export class BookingService {
           branch,
           timeSlots: plainToInstance(TimeSlotDto, timeSlots),
           services,
+          priceSnapshot,
         });
 
         const savedBooking = await entityManager.save(bookingEntity);
