@@ -19,6 +19,7 @@ import { ShopEntity } from '@modules/shop/entities/shop.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
 import { UUID } from '@common/types/uuid.type';
 import { AuditEntity } from '@modules/payment/entities/audit.entity';
+import { PriceSnapshotDto } from '@modules/booking/dtos/price-snapshot.dto';
 
 @Entity('bookings')
 export class BookingEntity extends AbstractEntity {
@@ -106,4 +107,7 @@ export class BookingEntity extends AbstractEntity {
 
   @OneToOne(() => AuditEntity, (audit) => audit.booking)
   audit: AuditEntity;
+  
+  @Column({ type: 'jsonb', nullable: true })
+  priceSnapshot: PriceSnapshotDto;
 }

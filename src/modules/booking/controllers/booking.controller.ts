@@ -27,6 +27,8 @@ import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { BarberId } from '@/decorators/barber-id.decorator';
 import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 import { CancelBookingRequest } from '@modules/booking/requests/cancel-booking.request';
+import { CalculatePriceRequest } from '@modules/booking/requests/calculate-price.request';
+import { CalculatePriceResponse } from '@modules/booking/responses/calculate-price.response';
 
 @ApiTags('Bookings')
 @Controller('bookings')
@@ -35,6 +37,39 @@ export class BookingController {
     private readonly bookingService: BookingService,
     private readonly timeslotService: TimeSlotService,
   ) {}
+
+  @Post('/calculate-price')
+  @ApiOperation({
+    summary: 'Calculate detailed price breakdown before booking confirmation',
+  })
+  @ApiBody({
+    type: CalculatePriceRequest,
+    description: 'Price calculation parameters',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Price calculation successful',
+    type: CalculatePriceResponse,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid promo code or insufficient points',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Services or branch not found',
+  })
+  async calculatePrice(
+    @Body() calculatePriceRequest: CalculatePriceRequest,
+    @UserId() userId: UUID,
+  ): Promise<CalculatePriceResponse> {
+    // If customerId is not provided but we have a logged-in user, use that
+    if (!calculatePriceRequest.customerId && userId) {
+      calculatePriceRequest.customerId = userId;
+    }
+
+    return this.bookingService.calculatePrice(calculatePriceRequest);
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new booking' })

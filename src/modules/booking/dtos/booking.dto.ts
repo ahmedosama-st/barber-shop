@@ -11,6 +11,7 @@ import { Collection } from '@common/helpers/collection';
 import { UUID } from '@common/types/uuid.type';
 import dayjs from 'dayjs';
 import { formatDuration } from '@common/helpers/helper-fns'; // ES 2015
+import { PriceSnapshotDto } from '@modules/booking/dtos/price-snapshot.dto';
 
 export class BookingDto {
   @ApiProperty({
@@ -183,4 +184,13 @@ export class BookingDto {
   services: Omit<ServiceDto, 'averageDuration'>[];
 
   isConfirmed: boolean;
+  
+  @ApiProperty({
+    description: 'Price calculation snapshot with detailed breakdown',
+    type: PriceSnapshotDto,
+    required: false,
+  })
+  @Expose()
+  @Type(() => PriceSnapshotDto)
+  priceSnapshot?: PriceSnapshotDto;
 }
