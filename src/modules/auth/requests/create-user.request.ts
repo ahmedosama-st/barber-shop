@@ -11,7 +11,7 @@ import {
 import { FCM_TOKEN_VALIDATOR } from '@common/constants';
 
 export class CreateUserRequest {
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'User email',
     example: 'johnDoe@gmail.com',
   })
@@ -19,7 +19,7 @@ export class CreateUserRequest {
   @IsOptional()
   email?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'User password',
     example: 'password',
   })

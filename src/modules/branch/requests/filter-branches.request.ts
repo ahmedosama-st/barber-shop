@@ -108,7 +108,7 @@ export class FilterBranchesRequest {
   @IsOptional()
   @IsNumber()
   @Min(1)
-  @Max(20)
+  @Max(500)
   @Type(() => Number)
   limit: number = 10;
 
