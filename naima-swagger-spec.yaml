@@ -1019,6 +1019,31 @@ paths:
         "200":
           description: ""
       tags: *a8
+  /api/bookings/calculate-price:
+    post:
+      operationId: BookingController_calculatePrice
+      parameters: []
+      requestBody:
+        required: true
+        description: Price calculation parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalculatePriceRequest"
+      responses:
+        "200":
+          description: Price calculation successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculatePriceResponse"
+        "400":
+          description: Invalid promo code or insufficient points
+        "404":
+          description: Services or branch not found
+      summary: Calculate detailed price breakdown before booking confirmation
+      tags: &a9
+        - Bookings
   /api/bookings:
     post:
       operationId: BookingController_createBooking
@@ -1038,6 +1063,7 @@ paths:
         "404":
           description: User history not found
       summary: Create a new booking
+      tags: *a9
       tags: &a9
         - Bookings
   /api/bookings/{bookingId}/remind:
@@ -1979,6 +2005,44 @@ components:
     TimeSlotDto:
       type: object
       properties: {}
+    PriceSnapshotDto:
+      type: object
+      properties:
+        subtotal:
+          type: number
+          description: Sum of service prices before discounts
+          example: 100
+        promoDiscount:
+          type: number
+          description: Discount amount from promo code
+          example: 10
+        pointsDiscount:
+          type: number
+          description: Discount amount from points redemption
+          example: 20
+        vatAmount:
+          type: number
+          description: VAT amount
+          example: 10.5
+        vatRate:
+          type: number
+          description: VAT rate applied
+          example: 0.15
+        finalPrice:
+          type: number
+          description: Final price after all discounts and taxes
+          example: 70
+        calculatedAt:
+          type: string
+          description: ISO timestamp of when the price was calculated
+          format: date-time
+          example: 2025-08-09T14:30:00Z
+      required:
+        - subtotal
+        - vatAmount
+        - vatRate
+        - finalPrice
+        - calculatedAt
     BookingDto:
       type: object
       properties:
@@ -2049,6 +2113,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ServiceDto"
+        priceSnapshot:
+          description: Price calculation snapshot with detailed breakdown
+          allOf:
+            - $ref: "#/components/schemas/PriceSnapshotDto"
       required:
         - id
         - user
@@ -2296,6 +2364,207 @@ components:
           example: John Doe
         deviceToken:
           type: string
+          description: User device token
+        referralCode:
+          type: string
+          description: Referral code
+        role:
+          type: string
+          description: User role - Owner or Manager
+          enum:
+            - Owner
+            - Manager
+          example: Owner
+        shopId:
+          type: string
+          description: Shop ID to assign the owner or manager to
+          example: 123e4567-e89b-12d3-a456-426614174000
+      required:
+        - email
+        - password
+        - phoneNumber
+        - countryCode
+        - username
+        - role
+        - shopId
+    UpdateManagerOwnerRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: User email address
+          example: manager@example.com
+        username:
+          type: string
+          description: Username
+          example: john_manager
+        phoneNumber:
+          type: string
+          description: Phone number
+          example: "1234567890"
+        countryCode:
+          type: string
+          description: Country code
+          example: US
+        role:
+          type: string
+          description: User role
+          enum:
+            - Owner
+            - Manager
+          example: Manager
+        shopId:
+          type: string
+          description: Shop ID to assign the user to
+          example: 123e4567-e89b-12d3-a456-426614174000
+        isActive:
+          type: boolean
+          description: User active status
+          example: true
+        pictureUrl:
+          type: string
+          description: Profile picture URL
+          example: https://example.com/profile.jpg
+      required:
+        - email
+        - username
+        - phoneNumber
+        - countryCode
+        - role
+        - shopId
+        - isActive
+        - pictureUrl
+    BonusPercentageDto:
+      type: object
+      properties: {}
+    SettingsDto:
+      type: object
+      properties:
+        slotDuration:
+          type: number
+          description: Slot duration in minutes
+          minimum: 1
+          maximum: 60
+          example: 30
+        slotTolerance:
+          type: number
+          description: Tolerance in minutes for booking slots
+          minimum: 0
+          maximum: 30
+          example: 15
+        radiusThresholdInKM:
+          type: number
+          description: Radius threshold in kilometers for location-based services
+          minimum: 0
+          example: 5
+        bookingCancellationPointsDeduction:
+          type: number
+          description: Points deducted for booking cancellation
+          minimum: 0
+          example: 10
+        bookingDaysPenaltyThreshold:
+          type: number
+          description: Penalty threshold in days for booking-related penalties
+          minimum: 0
+          example: 7
+        customerBonusPercentage:
+          type: number
+          description: Customer bonus percentage (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.05
+        barberBonusPercentage:
+          description: Barber bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        managerBonusPercentage:
+          description: Manager bonus percentage configuration
+          allOf:
+            - $ref: "#/components/schemas/BonusPercentageDto"
+        pointsToMoneyConversionRate:
+          type: number
+          description: Points to money conversion rate (0-1)
+          minimum: 0
+          maximum: 1
+          example: 0.01
+        referralBonusPercentage:
+          type: number
+          description: Percentage of points awarded when someone uses your referral code
+          minimum: 0
+          maximum: 1
+          example: 0.1
+    UpdateBranchServicesRequest:
+      type: object
+      properties:
+        serviceIds:
+          description: List of service IDs to attach to the branch
+          example:
+            - 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+            - b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - serviceIds
+    UpdateBranchWorkingHoursRequest:
+      type: object
+      properties:
+        operation:
+          type: string
+          description: Operation to perform on working hours
+          enum:
+            - attach
+            - detach
+          example: attach
+        workingHourIds:
+          description: List of working-hours IDs to attach to the branch
+          example:
+            - 8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1
+            - b2c3d4e5-f6g7-8h9i-j0k1-l2m3n4o5p6q7
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - operation
+        - workingHourIds
+    CreateBranchRequest:
+      type: object
+      properties:
+        longitude:
+          type: string
+          example: "30.0444"
+          description: Longitude of the branch location
+        countryCode:
+          type: string
+          example: "+966"
+          description: Country code of the branch phone number
+        phoneNumber:
+          type: string
+          example: "555555555"
+          description: Phone number of the branch
+        latitude:
+          type: string
+          example: "31.2357"
+          description: Latitude of the branch location
+        street:
+          type: string
+          description: User full name
+          example: John Doe
+        deviceToken:
+          type: string
+          example: Riyadh
+          description: City of the branch location
+        buildingNumber:
+          type: number
+          example: 18
+          description: Building number at which the shop resides
+        postalCode:
+          type: number
+          example: 12345
+          description: Postal code of the branch
+        taxNumber:
           description: User device token
         referralCode:
           type: string
@@ -2913,6 +3182,169 @@ components:
           type: number
           example: 5
           description: Years of experience of the barber
+    CalculatePriceRequest:
+      type: object
+      properties:
+        serviceIds:
+          description: List of service IDs
+          example:
+            - 123e4567-e89b-12d3-a456-426614174000
+            - 123e4567-e89b-12d3-a456-426614174001
+          items:
+            type: array
+            format: uuid
+          type: array
+        promoCode:
+          type: string
+          description: Optional promo code
+          example: SUMMER10
+        pointsToRedeem:
+          type: number
+          description: Optional points to redeem (in points, not monetary value)
+          example: 200
+          minimum: 100
+        customerId:
+          type: string
+          description: Customer ID (required if using points)
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+      required:
+        - serviceIds
+    VatDto:
+      type: object
+      properties:
+        rate:
+          type: number
+          description: VAT rate (e.g., 0.15 for 15%)
+          example: 0.15
+        amount:
+          type: number
+          description: Calculated VAT amount
+          example: 22.5
+      required:
+        - rate
+        - amount
+    PromoDto:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Promo code
+          example: SUMMER10
+        discountType:
+          type: string
+          description: Discount type
+          enum:
+            - percentage
+            - fixed
+          example: percentage
+        value:
+          type: number
+          description: Discount value
+          example: 15
+        description:
+          type: string
+          description: Promo description
+          example: 10% off services
+      required:
+        - code
+        - discountType
+        - value
+        - description
+    PointsDto:
+      type: object
+      properties:
+        used:
+          type: number
+          description: Points used
+          example: 200
+        value:
+          type: number
+          description: Monetary value of used points
+          example: 2
+        remaining:
+          type: number
+          description: Remaining points after redemption
+          example: 180
+        conversionRate:
+          type: string
+          description: Points to money conversion rate
+          example: 100 points = $1
+      required:
+        - used
+        - value
+        - remaining
+        - conversionRate
+    BreakdownItemDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Type of item
+          enum:
+            - service
+            - discount
+            - tax
+          example: service
+        name:
+          type: string
+          description: Name of the item
+          example: Haircut
+        price:
+          type: number
+          description: Price (for services)
+          example: 100
+        value:
+          type: number
+          description: Value (for discounts/taxes, negative for discounts)
+          example: -15
+      required:
+        - type
+        - name
+    CalculatePriceResponse:
+      type: object
+      properties:
+        subtotal:
+          type: number
+          description: Sum of service prices
+          example: 150
+        vat:
+          description: VAT details
+          allOf:
+            - $ref: "#/components/schemas/VatDto"
+        promo:
+          description: Promo code details (if applied)
+          allOf:
+            - $ref: "#/components/schemas/PromoDto"
+        points:
+          description: Points details (if redeemed)
+          allOf:
+            - $ref: "#/components/schemas/PointsDto"
+        total:
+          type: number
+          description: Final payable amount
+          example: 137.5
+        breakdown:
+          description: Detailed line items
+          type: array
+          items:
+            $ref: "#/components/schemas/BreakdownItemDto"
+        currency:
+          type: string
+          description: Currency code
+          example: USD
+        calculatedAt:
+          type: string
+          description: Calculation timestamp
+          format: date-time
+          example: 2025-08-09T14:30:00Z
+      required:
+        - subtotal
+        - vat
+        - total
+        - breakdown
+        - currency
+        - calculatedAt
     AttachTimeSlotRequest:
       type: object
       properties:
@@ -2935,6 +3367,21 @@ components:
         - startTime
         - endTime
         - date
+    VerifiedDiscountsDto:
+      type: object
+      properties:
+        promoAmount:
+          type: number
+          description: Monetary value discounted by promo code
+          example: 10
+        pointsAmount:
+          type: number
+          description: Monetary value discounted by points
+          example: 20
+        calculationId:
+          type: string
+          description: Optional reference to price calculation
+          example: calc_123
     CreateBookingRequest:
       type: object
       properties:
@@ -2967,6 +3414,14 @@ components:
           type: number
           description: Total amount for the booking
           example: 100
+        promoCode:
+          type: string
+          description: Optional promo code
+          example: SUMMER10
+        verifiedDiscounts:
+          description: Verified discounts from price calculation
+          allOf:
+            - $ref: "#/components/schemas/VerifiedDiscountsDto"
       required:
         - barberId
         - branchId

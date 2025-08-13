@@ -5,7 +5,6 @@ on:
     branches:
       - dev-revamp # trigger pipeline on any change on this branch
 
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest # OS that handles pipeline steps
@@ -24,9 +23,9 @@ jobs:
         run: |
           echo "POSTGRES_HOST=${{ secrets.POSTGRES_HOST }}" >> .env
           echo "POSTGRES_PORT=${{ secrets.POSTGRES_PORT }}" >> .env
-          echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}" >> .env
-          echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env
-          echo "POSTGRES_DATABASE=${{ secrets.POSTGRES_DATABASE }}" >> .env
+          echo "POSTGRES_USER=${{ secrets.POSTGRES_USER_TEST }}" >> .env
+          echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD_TEST }}" >> .env
+          echo "POSTGRES_DATABASE=${{ secrets.POSTGRES_DATABASE_TEST }}" >> .env
           echo "POSTGRES_DEBUG=${{ secrets.POSTGRES_DEBUG }}" >> .env
           echo "NODE_ENV=${{ secrets.NODE_ENV }}" >> .env
           echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
@@ -66,5 +65,10 @@ jobs:
           script: |
             cd backend/
             docker compose -f naima-compose.yaml down
-            sed -i 's|image: .*$|image: '"${{ secrets.DOCKER_HUB_USERNAME }}/naima:${{ github.sha }}"'|' naima-compose.yaml
+            USER=${{ secrets.DOCKER_HUB_USERNAME }}
+            TAG=${{ github.sha }}
+            sed -i -E '/^  naima-backend:/,/^(  [a-z0-9_-]+:|networks:)/ s|^([[:space:]]*)image:.*$|\1image: '"$USER"'/naima:'"$TAG"'|' naima-compose.yaml
+
+
+            
             docker compose -f naima-compose.yaml up -d
