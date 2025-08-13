@@ -1,4 +1,5 @@
 import { IsEnum, IsOptional } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum SummaryRangeEnum {
   Weekly = 'weekly',
@@ -8,6 +9,12 @@ export enum SummaryRangeEnum {
 }
 
 export class GetSummaryRequest {
+  @ApiPropertyOptional({
+    description: 'Time range for summary data',
+    enum: SummaryRangeEnum,
+    example: SummaryRangeEnum.Monthly,
+    default: SummaryRangeEnum.Monthly,
+  })
   @IsOptional()
   @IsEnum(SummaryRangeEnum)
   range?: SummaryRangeEnum = SummaryRangeEnum.Monthly;
