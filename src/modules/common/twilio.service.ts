@@ -33,6 +33,15 @@ export class TwilioService {
     }
 
     try {
+      // Check if OTP_TEST is enabled
+      const isTestMode = this.configService.get<string>('OTP_TEST') === 'true';
+      if (isTestMode) {
+        return {
+          success: true,
+          message: `Test OTP '0000' can be used for ${phoneNumber}. (Test mode)`,
+        };
+      }
+
       if (this.configService.get('NODE_ENV') !== 'production') {
         return {
           success: true,
@@ -71,6 +80,15 @@ export class TwilioService {
     const serviceSid = this.configService.get<string>(
       'TWILIO_VERIFICATION_SERVICE_SID',
     );
+
+    // Check if OTP_TEST is enabled
+    const isTestMode = this.configService.get<string>('OTP_TEST') === 'true';
+    if (isTestMode && code === '0000') {
+      return {
+        success: true,
+        message: 'OTP verification successful! (Test mode)',
+      };
+    }
 
     if (this.configService.get('NODE_ENV') !== 'production') {
       return {
