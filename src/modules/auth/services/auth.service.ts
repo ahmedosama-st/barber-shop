@@ -26,6 +26,7 @@ import { RolesEnum } from '@common/enums/roles.enum';
 import { BarberService } from '@modules/barber/services/barber.service';
 import { TwilioService } from '@common/twilio.service';
 import { UUID } from '@common/types/uuid.type';
+import { RequestNewOtpDto } from '@modules/auth/dto/request-new-otp.dto';
 
 @Injectable()
 export class AuthService {
@@ -119,23 +120,30 @@ export class AuthService {
     const phoneNumberWithCountryCode = `${countryCode}${phoneNumber}`;
 
     const user = await this.findUserByIdentifier(phoneNumber);
-    
+
     if (!user) {
       this.logger.warn(
         `User does not exist with phone number ${phoneNumberWithCountryCode}`,
       );
-      throw new ConflictException(
-        'User with this phone number does not exist',
-      );
+      throw new ConflictException('User with this phone number does not exist');
     }
-    if (deviceToken && this.hasDeviceTokenChanged(user, { deviceToken } as any)) {
+
+    // Allow users with inactive accounts to verify their OTP
+    const isVerificationNeeded = !user.isActive;
+
+    if (
+      deviceToken &&
+      this.hasDeviceTokenChanged(user, { deviceToken } as any)
+    ) {
       this.logger.log(
         `Device token changed for phone login ${JSON.stringify(phoneLoginRequest)}`,
       );
       await this.userService.addDeviceToken(user.id, deviceToken);
     }
 
-    const otpResult = await this.twilioService.sendOtp(phoneNumberWithCountryCode);
+    const otpResult = await this.twilioService.sendOtp(
+      phoneNumberWithCountryCode,
+    );
 
     if (!otpResult.success) {
       this.logger.error(
@@ -147,7 +155,10 @@ export class AuthService {
     this.logger.log(`OTP sent successfully to ${phoneNumberWithCountryCode}`);
 
     return {
-      message: `OTP has been sent to ${phoneNumberWithCountryCode}`,
+      message: isVerificationNeeded
+        ? `OTP has been sent to ${phoneNumberWithCountryCode}. Please verify your account.`
+        : `OTP has been sent to ${phoneNumberWithCountryCode}`,
+      isVerificationNeeded,
     };
   }
 
@@ -181,6 +192,52 @@ export class AuthService {
     return {
       message: 'OTP verified successfully',
       ...tokens,
+    };
+  }
+
+  async requestNewOtp(
+    requestNewOtpDto: RequestNewOtpDto,
+  ): Promise<{ message: string; isVerificationNeeded: boolean }> {
+    const { phoneNumber, countryCode } = requestNewOtpDto;
+    const phoneNumberWithCountryCode = `${countryCode}${phoneNumber}`;
+
+    const user = await this.userService.findOneBy(
+      {
+        where: { phoneNumber, isActive: false },
+      },
+      { groups: ['internal'] },
+    );
+
+    if (!user) {
+      this.logger.warn(
+        `User does not exist with phone number ${phoneNumberWithCountryCode}`,
+      );
+      throw new ConflictException('User with this phone number does not exist');
+    }
+
+    // Check if verification is needed (account is not active)
+    const isVerificationNeeded = !user.isActive;
+
+    const otpResult = await this.twilioService.sendOtp(
+      phoneNumberWithCountryCode,
+    );
+
+    if (!otpResult.success) {
+      this.logger.error(
+        `Failed to send new OTP to ${phoneNumberWithCountryCode}: ${otpResult.message}`,
+      );
+      throw new ConflictException('Failed to send OTP. Please try again.');
+    }
+
+    this.logger.log(
+      `New OTP sent successfully to ${phoneNumberWithCountryCode}`,
+    );
+
+    return {
+      message: isVerificationNeeded
+        ? `New OTP has been sent to ${phoneNumberWithCountryCode}. Please verify your account.`
+        : `New OTP has been sent to ${phoneNumberWithCountryCode}`,
+      isVerificationNeeded,
     };
   }
 
