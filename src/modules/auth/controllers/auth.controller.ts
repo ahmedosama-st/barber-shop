@@ -16,6 +16,7 @@ import { UserLoginRequest } from '@modules/auth/requests/user-login-request';
 import { PhoneLoginRequest } from '@modules/auth/requests/phone-login.request';
 import { ForgetPasswordDto } from '@modules/auth/dto/forget-password.dto';
 import { OtpDto } from '@modules/auth/dto/otp.dto';
+import { RequestNewOtpDto } from '@modules/auth/dto/request-new-otp.dto';
 import { ResetPasswordDto } from '@modules/auth/dto/reset-password.dto';
 import { GuestGuard } from '@/guards/guest.guard';
 
@@ -56,7 +57,10 @@ export class AuthController {
   }
 
   @Post('/phone-login')
-  @ApiBody({ type: PhoneLoginRequest, description: 'Phone login to receive OTP' })
+  @ApiBody({
+    type: PhoneLoginRequest,
+    description: 'Phone login to receive OTP',
+  })
   @Public()
   async phoneLogin(@Body() phoneLoginRequest: PhoneLoginRequest) {
     return await this.authService.phoneLogin(phoneLoginRequest);
@@ -67,6 +71,14 @@ export class AuthController {
   @UseGuards(GuestGuard)
   async verifyOtp(@Body() otpDto: OtpDto) {
     return this.authService.verifyOtp(otpDto);
+  }
+
+  @Post('/request-new-otp')
+  @ApiBody({ type: RequestNewOtpDto, description: 'Request a new OTP' })
+  @Public()
+  @UseGuards(GuestGuard)
+  async requestNewOtp(@Body() requestNewOtpDto: RequestNewOtpDto) {
+    return this.authService.requestNewOtp(requestNewOtpDto);
   }
 
   @Post('forget-password')

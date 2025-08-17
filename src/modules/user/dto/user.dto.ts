@@ -5,6 +5,7 @@ import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { PointsDto } from '@modules/points/dtos/points.dto';
 import { PointsEntity } from '@modules/points/entities/points.entity';
 import { DeviceTokenDto } from '@modules/user/dto/device-token.dto';
+
 // import { ShopDto } from '@modules/shop/dtos/shop.dto';
 
 export class UserDto {
@@ -40,7 +41,6 @@ export class UserDto {
     description: 'Referral Code',
     example: 'sure-A1B2C3',
   })
-  
   @Expose()
   referralCode: string;
 
