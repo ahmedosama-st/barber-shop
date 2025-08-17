@@ -38,12 +38,7 @@ export class AuthController {
     @UploadedFile() file: Express.Multer.File,
     @Body() createUserRequest: CreateUserRequest,
   ): Promise<{ user: any; message: string }> {
-    const user = await this.authService.signUp(createUserRequest, file);
-
-    return {
-      user,
-      message: 'User created successfully',
-    };
+    return await this.authService.signUp(createUserRequest, file);
   }
   @Post('sign-in')
   @ApiBody({ type: UserLoginRequest, description: 'User sign-in details' })
