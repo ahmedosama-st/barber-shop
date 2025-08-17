@@ -60,6 +60,21 @@ paths:
         "201":
           description: ""
       tags: *a1
+  /api/auth/request-new-otp:
+    post:
+      operationId: AuthController_requestNewOtp
+      parameters: []
+      requestBody:
+        required: true
+        description: Request a new OTP
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestNewOtpDto"
+      responses:
+        "201":
+          description: ""
+      tags: *a1
   /api/auth/forget-password:
     post:
       operationId: AuthController_forgetPassword
@@ -1874,6 +1889,20 @@ components:
           example: "+966"
       required:
         - otp
+        - phoneNumber
+        - countryCode
+    RequestNewOtpDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: Phone Number without country code
+          example: "552121221"
+        countryCode:
+          type: string
+          description: Country code
+          example: "+966"
+      required:
         - phoneNumber
         - countryCode
     ForgetPasswordDto:
