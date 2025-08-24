@@ -508,6 +508,8 @@ export class BranchService {
       )
     ) <= :radius`,
         {
+          latitude: filters.latitude,
+          longitude: filters.longitude,
           radius: await this.settingsService.getSettingsByKey(
             'radiusThresholdInKM',
           ),
@@ -520,8 +522,8 @@ export class BranchService {
       query.andWhere('shop.name ILIKE :name', { name: `%${filters.name}%` });
     }
 
-      if (filters?.shopId) {
-       query.andWhere('shop.id = :shopId', { shopId: filters.shopId });
+    if (filters?.shopId) {
+      query.andWhere('shop.id = :shopId', { shopId: filters.shopId });
     }
 
     // Filter by minimum rate
