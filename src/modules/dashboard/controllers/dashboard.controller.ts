@@ -17,7 +17,7 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Post('/barbers')
-  @Roles(RolesEnum.Admin)
+  @Roles(RolesEnum.Admin,RolesEnum.Owner)
   getBarbers(@Body() filterBarbersRequest: FilterBarbersRequest) {
     return this.dashboardService.getBarbers(filterBarbersRequest);
   }
