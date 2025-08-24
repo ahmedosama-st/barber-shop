@@ -90,4 +90,10 @@ export class DashboardController {
   ) {
     return this.dashboardService.getMonthlyRevenue(userId, getMonthlyRevenueRequest);
   }
+
+  @Get('/branches')
+  @Roles(RolesEnum.Owner)
+  getBranchesOverview(@UserId() userId: UUID) {
+    return this.dashboardService.getBranchesOverview(userId);
+  }
 }

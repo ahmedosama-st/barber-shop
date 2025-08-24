@@ -37,6 +37,12 @@ import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/
 import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
 import { GetMonthlyRevenueRequest, MonthlyRevenueRangeEnum } from '@modules/dashboard/requests/get-monthly-revenue.request';
 import { MonthlyRevenueResponse, MonthlyRevenueDto } from '@modules/dashboard/responses/monthly-revenue.response';
+import { 
+  BranchesOverviewResponse, 
+  BranchesOverviewSummaryDto, 
+  BranchOverviewDto, 
+  EmployeeOverviewDto 
+} from '@modules/dashboard/responses/branches-overview.response';
 
 @Injectable()
 export class DashboardService {
@@ -650,6 +656,186 @@ export class DashboardService {
     return plainToInstance(TopServicesResponse, response, {
       excludeExtraneousValues: true,
     });
+  }
+
+  async getBranchesOverview(ownerId: UUID): Promise<BranchesOverviewResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+
+    // Get summary statistics
+    const summary = await this.calculateBranchesOverviewSummary(branchIds);
+    
+    // Get branch details
+    const branches = await this.getBranchDetails(branchIds);
+    
+    // Get employee details
+    const employees = await this.getEmployeeDetails(branchIds);
+
+    const response = new BranchesOverviewResponse();
+    response.summary = summary;
+    response.branches = branches;
+    response.employees = employees;
+
+    return plainToInstance(BranchesOverviewResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  private async calculateBranchesOverviewSummary(
+    branchIds: string[],
+  ): Promise<BranchesOverviewSummaryDto> {
+    // Get total appointments
+    const totalAppointments = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getCount();
+
+    // Get employee statistics
+    const employeeStats = await this.entityManager
+      .getRepository(BarberEntity)
+      .createQueryBuilder('barber')
+      .leftJoinAndSelect('barber.user', 'user')
+      .where('barber.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('barber.deletedAt IS NULL')
+      .getMany();
+
+    const totalEmployees = employeeStats.length;
+    const employeesOnLeave = employeeStats.filter(emp => !emp.available).length;
+
+    // Get branch statistics
+    const branchStats = await this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .andWhere('branch.deletedAt IS NULL')
+      .getMany();
+
+    const totalBranches = branchStats.length;
+    const activeBranches = branchStats.filter(branch => branch.isActive).length;
+    const branchesUnderMaintenance = totalBranches - activeBranches;
+
+    const summary = new BranchesOverviewSummaryDto();
+    summary.totalAppointments = totalAppointments;
+    summary.totalEmployees = totalEmployees;
+    summary.employeesOnLeave = employeesOnLeave;
+    summary.totalBranches = totalBranches;
+    summary.activeBranches = activeBranches;
+    summary.branchesUnderMaintenance = branchesUnderMaintenance;
+
+    return summary;
+  }
+
+  private async getBranchDetails(
+    branchIds: string[],
+  ): Promise<BranchOverviewDto[]> {
+    const branches = await this.entityManager
+      .getRepository(BranchEntity)
+      .createQueryBuilder('branch')
+      .leftJoinAndSelect('branch.shop', 'shop')
+      .leftJoinAndSelect('branch.services', 'services')
+      .leftJoinAndSelect('branch.workingHours', 'workingHours')
+      .leftJoinAndSelect('branch.barbers', 'barbers')
+      .leftJoinAndSelect('barbers.user', 'barberUser')
+      .where('branch.id IN (:...branchIds)', { branchIds })
+      .andWhere('branch.deletedAt IS NULL')
+      .getMany();
+
+    const branchDetails: BranchOverviewDto[] = [];
+
+    for (const branch of branches) {
+      // Calculate monthly revenue for this branch
+      const monthlyRevenue = await this.entityManager
+        .getRepository(AuditEntity)
+        .createQueryBuilder('audit')
+        .leftJoin('audit.booking', 'booking')
+        .where('booking.branch_id = :branchId', { branchId: branch.id })
+        .select('SUM(audit.amount)', 'total')
+        .getRawOne();
+
+      // Get manager (first barber with manager role or first barber)
+      const manager = branch.barbers.find(b => b.user?.role === RolesEnum.Manager) || branch.barbers[0];
+
+      // Format working hours
+      const workingHours = branch.workingHours.length > 0 
+        ? `${branch.workingHours[0].startTime} - ${branch.workingHours[0].endTime}`
+        : 'غير محدد';
+
+      const branchDetail = new BranchOverviewDto();
+      branchDetail.name = `${branch.shop?.name || 'فرع'} - ${branch.city}`;
+      branchDetail.location = `${branch.street}, ${branch.city}`;
+      branchDetail.phone = `${branch.countryCode}${branch.phoneNumber}`;
+      branchDetail.manager = manager?.user?.username || 'غير محدد';
+      branchDetail.workingHours = workingHours;
+      branchDetail.monthlyRevenue = parseFloat(monthlyRevenue?.total || '0');
+      branchDetail.employeesCount = branch.barbers.length;
+      branchDetail.rating = parseFloat(branch.rating.toString());
+      branchDetail.services = branch.services.map(service => service.name);
+      branchDetail.status = branch.isActive ? 'نشط' : 'تحت الصيانة';
+      branchDetail.openingDate = dayjs(branch.createdAt).format('YYYY-MM-DD');
+
+      branchDetails.push(branchDetail);
+    }
+
+    return branchDetails;
+  }
+
+  private async getEmployeeDetails(
+    branchIds: string[],
+  ): Promise<EmployeeOverviewDto[]> {
+    const employees = await this.entityManager
+      .getRepository(BarberEntity)
+      .createQueryBuilder('barber')
+      .leftJoinAndSelect('barber.user', 'user')
+      .leftJoinAndSelect('barber.branch', 'branch')
+      .leftJoinAndSelect('branch.shop', 'shop')
+      .leftJoinAndSelect('barber.specializations', 'specializations')
+      .leftJoinAndSelect('specializations.service', 'service')
+      .where('barber.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('barber.deletedAt IS NULL')
+      .getMany();
+
+    const employeeDetails: EmployeeOverviewDto[] = [];
+
+    for (const employee of employees) {
+      // Calculate monthly revenue for this employee
+      const monthlyRevenue = await this.entityManager
+        .getRepository(AuditEntity)
+        .createQueryBuilder('audit')
+        .leftJoin('audit.booking', 'booking')
+        .where('booking.barber_id = :barberId', { barberId: employee.id })
+        .select('SUM(audit.amount)', 'total')
+        .getRawOne();
+
+      // Get appointments count for this employee
+      const appointmentsCount = await this.entityManager
+        .getRepository(BookingEntity)
+        .createQueryBuilder('booking')
+        .where('booking.barber_id = :barberId', { barberId: employee.id })
+        .andWhere('booking.status IN (:...statuses)', {
+          statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+        })
+        .getCount();
+
+      const employeeDetail = new EmployeeOverviewDto();
+      employeeDetail.name = employee.user?.username || 'غير محدد';
+      employeeDetail.role = employee.user?.role === RolesEnum.Manager ? 'مدير' : 'حلاق';
+      employeeDetail.status = employee.available ? 'نشط' : 'في إجازة';
+      employeeDetail.phone = employee.user?.phoneNumber ? `${employee.user.countryCode}${employee.user.phoneNumber}` : 'غير محدد';
+      employeeDetail.email = employee.user?.email || 'غير محدد';
+      employeeDetail.branch = `${employee.branch?.shop?.name || 'فرع'} - ${employee.branch?.city}`;
+      employeeDetail.joinDate = dayjs(employee.createdAt).format('YYYY-MM-DD');
+      employeeDetail.specialties = employee.specializations.map(spec => spec.service.name);
+      employeeDetail.monthlyRevenue = parseFloat(monthlyRevenue?.total || '0');
+      employeeDetail.appointmentsCount = appointmentsCount;
+      employeeDetail.rating = parseFloat(employee.rating.toString());
+
+      employeeDetails.push(employeeDetail);
+    }
+
+    return employeeDetails;
   }
 
   private calculateTopServicesDateRange(range: TopServicesRangeEnum): { fromDate: Date; toDate: Date } {
