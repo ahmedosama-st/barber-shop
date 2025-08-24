@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { SettingsEntity } from '@modules/settings/entities/settings.entity';
 import { Repository } from 'typeorm';
@@ -7,6 +7,7 @@ import { instanceToPlain, plainToInstance } from 'class-transformer';
 import { merge } from 'lodash';
 import { CacheService } from '@common/cache.service';
 import { ms } from '@common/helpers/helper-fns';
+import { HttpStatusCode } from 'axios';
 
 @Injectable()
 export class SettingsService {
@@ -25,7 +26,12 @@ export class SettingsService {
     });
 
     if (!settings) {
-      return;
+      throw new UnprocessableEntityException({
+        message: 'The server cannot handle the incoming request currently',
+        details:
+          'One or more settings are not configured yet. Please contact the administrator.',
+        statusCode: HttpStatusCode.UnprocessableEntity,
+      });
     }
 
     return plainToInstance(SettingsDto, settings.data);
@@ -40,10 +46,6 @@ export class SettingsService {
     }
 
     const settings = await this.getSettings();
-
-    if (!settings) {
-      return null;
-    }
 
     return settings[key];
   }
