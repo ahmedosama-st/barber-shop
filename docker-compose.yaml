@@ -48,9 +48,11 @@ services:
 
   redis:
     image: redis:latest
-    command: redis-server --appendonly no --slave-read-only no
+    command: redis-server --appendonly yes --replica-read-only no --save 60 1000
     ports:
       - '6379:6379'
+    volumes:
+      - redis_data:/data
     networks:
       - root_default
     healthcheck:
@@ -96,3 +98,4 @@ volumes:
   postgres_data_prod:
   postgres_data_test:
   minio_data:
+  redis_data:
