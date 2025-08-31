@@ -17,7 +17,7 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Post('/barbers')
-  @Roles(RolesEnum.Admin,RolesEnum.Owner)
+  @Roles(RolesEnum.Admin, RolesEnum.Owner)
   getBarbers(@Body() filterBarbersRequest: FilterBarbersRequest) {
     return this.dashboardService.getBarbers(filterBarbersRequest);
   }
@@ -88,7 +88,10 @@ export class DashboardController {
     @Query() getMonthlyRevenueRequest: GetMonthlyRevenueRequest,
     @UserId() userId: UUID,
   ) {
-    return this.dashboardService.getMonthlyRevenue(userId, getMonthlyRevenueRequest);
+    return this.dashboardService.getMonthlyRevenue(
+      userId,
+      getMonthlyRevenueRequest,
+    );
   }
 
   @Get('/branches')
