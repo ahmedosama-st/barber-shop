@@ -70,4 +70,12 @@ export class FilterBarbersRequest {
   @ValidateNested()
   @Type(() => RatingFilter)
   rating: RatingFilter;
+
+  @ApiPropertyOptional({
+    description: 'Request dashboard format with summary statistics',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isDashboard?: boolean;
 }

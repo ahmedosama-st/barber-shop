@@ -13,21 +13,21 @@ export class GetBarbersResponse {
   })
   @Expose()
   id: UUID;
-  
+
   @ApiProperty({
     description: 'Years of experience as a barber',
     example: 5,
   })
   @Expose()
   yearsOfExperience: number;
-  
+
   @ApiProperty({
     description: 'Average rating of the barber',
     example: 4.7,
   })
   @Expose()
   rating: number;
-  
+
   @ApiProperty({
     description: 'Current availability status',
     example: true,
@@ -40,7 +40,7 @@ export class GetBarbersResponse {
       email: 'barber@example.com',
       phoneNumber: '552121221',
       username: 'أحمد محمد',
-      countryCode: '+966'
+      countryCode: '+966',
     },
   })
   @Expose()
@@ -54,7 +54,7 @@ export class GetBarbersResponse {
     };
   })
   user: Pick<UserDto, 'email' | 'phoneNumber' | 'username' | 'countryCode'>;
-  
+
   @ApiProperty({
     description: 'Branch information where the barber works',
     example: {
@@ -62,7 +62,7 @@ export class GetBarbersResponse {
       street: 'شارع الملك فهد',
       city: 'الرياض',
       thumbnailUrl: 'https://example.com/branch.jpg',
-      rating: 4.5
+      rating: 4.5,
     },
   })
   @Expose()
@@ -78,11 +78,13 @@ export class GetBarbersResponse {
 
   @ApiProperty({
     description: 'Barber specializations and services',
-    example: [{
-      yearsOfExperience: 3,
-      service: { name: 'قص شعر كلاسيكي' },
-      priceOverride: 50
-    }],
+    example: [
+      {
+        yearsOfExperience: 3,
+        service: { name: 'قص شعر كلاسيكي' },
+        priceOverride: 50,
+      },
+    ],
   })
   @Expose()
   @Type(() => BarberSpecializationDto)
@@ -99,11 +101,13 @@ export class GetBarbersResponse {
 
   @ApiProperty({
     description: 'Barber working hours schedule',
-    example: [{
-      day: 'SUNDAY',
-      startTime: '09:00',
-      endTime: '18:00'
-    }],
+    example: [
+      {
+        day: 'SUNDAY',
+        startTime: '09:00',
+        endTime: '18:00',
+      },
+    ],
   })
   @Expose()
   @Type(() => WorkingHourDto)

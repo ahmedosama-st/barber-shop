@@ -5,7 +5,11 @@ import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { plainToInstance } from 'class-transformer';
 import { InjectEntityManager, InjectRepository } from '@nestjs/typeorm';
 import { getComparisonOperatorValue } from '@common/enums/comparison-operator.enum';
-import { GetBarbersResponse } from '@modules/dashboard/responses/get-barbers.response';
+import {
+  BarberDashboardSummaryDto,
+  BarberDetailsDto,
+  BarbersDashboardResponse,
+} from '@modules/dashboard/responses/barbers-dashboard.response';
 import { GetFinancialReportsRequest } from '@modules/dashboard/requests/get-financial-reports.request';
 import { GetCustomerSatisfactionRequest } from '@modules/dashboard/requests/get-customer-satisfaction.request';
 import { GetEmployeePerformanceRequest } from '@modules/dashboard/requests/get-employee-performance.request';
@@ -33,15 +37,27 @@ import {
 import { OwnerSummaryResponse } from '@modules/dashboard/responses/owner-summary.response';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
-import { GetTopServicesRequest, TopServicesRangeEnum } from '@modules/dashboard/requests/get-top-services.request';
-import { TopServicesResponse, TopServiceDto } from '@modules/dashboard/responses/top-services.response';
-import { GetMonthlyRevenueRequest, MonthlyRevenueRangeEnum } from '@modules/dashboard/requests/get-monthly-revenue.request';
-import { MonthlyRevenueResponse, MonthlyRevenueDto } from '@modules/dashboard/responses/monthly-revenue.response';
-import { 
-  BranchesOverviewResponse, 
-  BranchesOverviewSummaryDto, 
-  BranchOverviewDto, 
-  EmployeeOverviewDto 
+import {
+  GetTopServicesRequest,
+  TopServicesRangeEnum,
+} from '@modules/dashboard/requests/get-top-services.request';
+import {
+  TopServiceDto,
+  TopServicesResponse,
+} from '@modules/dashboard/responses/top-services.response';
+import {
+  GetMonthlyRevenueRequest,
+  MonthlyRevenueRangeEnum,
+} from '@modules/dashboard/requests/get-monthly-revenue.request';
+import {
+  MonthlyRevenueDto,
+  MonthlyRevenueResponse,
+} from '@modules/dashboard/responses/monthly-revenue.response';
+import {
+  BranchesOverviewResponse,
+  BranchesOverviewSummaryDto,
+  BranchOverviewDto,
+  EmployeeOverviewDto,
 } from '@modules/dashboard/responses/branches-overview.response';
 
 @Injectable()
@@ -69,7 +85,9 @@ export class DashboardService {
     private readonly entityManager: EntityManager,
   ) {}
 
-  async getBarbers(query: FilterBarbersRequest): Promise<GetBarbersResponse[]> {
+  async getBarbers(
+    query: FilterBarbersRequest,
+  ): Promise<BarbersDashboardResponse> {
     const queryBuilder = this.barberRepository
       .createQueryBuilder('barber')
       .leftJoinAndSelect('barber.branch', 'branch')
@@ -106,7 +124,88 @@ export class DashboardService {
 
     const entities = await queryBuilder.getMany();
 
-    return plainToInstance(GetBarbersResponse, entities, {
+    // Calculate summary statistics and format barber details
+
+    // Calculate summary statistics
+    const totalBarbers = await this.barberRepository
+      .createQueryBuilder('barber')
+      .where('barber.deletedAt IS NULL')
+      .getCount();
+
+    const activeBarbers = await this.barberRepository
+      .createQueryBuilder('barber')
+      .where('barber.available = :isAvailable', { isAvailable: true })
+      .andWhere('barber.deletedAt IS NULL')
+      .getCount();
+
+    const onLeaveBarbers = totalBarbers - activeBarbers;
+
+    const totalAppointments = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .where('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getCount();
+
+    // Format barber details
+    const barberDetails: BarberDetailsDto[] = [];
+
+    for (const barber of entities) {
+      // Get monthly revenue for this barber
+      const monthlyRevenue = await this.entityManager
+        .getRepository(AuditEntity)
+        .createQueryBuilder('audit')
+        .leftJoin('audit.booking', 'booking')
+        .where('booking.barber_id = :barberId', { barberId: barber.id })
+        .select('SUM(audit.amount)', 'total')
+        .getRawOne();
+
+      // Get appointments count for this barber
+      const appointmentsCount = await this.entityManager
+        .getRepository(BookingEntity)
+        .createQueryBuilder('booking')
+        .where('booking.barber_id = :barberId', { barberId: barber.id })
+        .andWhere('booking.status IN (:...statuses)', {
+          statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+        })
+        .getCount();
+
+      const barberDetail = new BarberDetailsDto();
+      barberDetail.name = barber.user?.username || 'Unknown';
+      barberDetail.role =
+        barber.user?.role === RolesEnum.Manager ? 'Manager' : 'Barber';
+      barberDetail.status = barber.available ? 'Active' : 'On Leave';
+      barberDetail.phone = barber.user?.phoneNumber
+        ? `${barber.user.countryCode}${barber.user.phoneNumber}`
+        : 'Not specified';
+      barberDetail.email = barber.user?.email || 'Not specified';
+      barberDetail.branch = `${barber.branch?.shop?.name || 'Branch'} - ${barber.branch?.city}`;
+      barberDetail.joinDate = dayjs(barber.createdAt).format('YYYY-MM-DD');
+      barberDetail.specialties = barber.specializations.map(
+        (spec) => spec.service.name,
+      );
+      barberDetail.monthlyRevenue = parseFloat(monthlyRevenue?.total || '0');
+      barberDetail.appointmentsCount = appointmentsCount;
+      barberDetail.rating = parseFloat(barber.rating.toString());
+
+      barberDetails.push(barberDetail);
+    }
+
+    // Create and return the dashboard response
+    const dashboardResponse = new BarbersDashboardResponse();
+
+    // Set summary
+    dashboardResponse.summary = new BarberDashboardSummaryDto();
+    dashboardResponse.summary.totalAppointments = totalAppointments;
+    dashboardResponse.summary.totalBarbers = totalBarbers;
+    dashboardResponse.summary.activeBarbers = activeBarbers;
+    dashboardResponse.summary.onLeaveBarbers = onLeaveBarbers;
+
+    // Set barbers
+    dashboardResponse.barbers = barberDetails;
+
+    return plainToInstance(BarbersDashboardResponse, dashboardResponse, {
       excludeExtraneousValues: true,
     });
   }
@@ -456,7 +555,9 @@ export class DashboardService {
     request: GetMonthlyRevenueRequest,
   ): Promise<MonthlyRevenueResponse> {
     const branchIds = await this.getBranchesForOwner(ownerId);
-    const { fromDate, toDate } = this.calculateMonthlyRevenueDateRange(request.range);
+    const { fromDate, toDate } = this.calculateMonthlyRevenueDateRange(
+      request.range,
+    );
 
     // Get all bookings with audits in the date range
     const bookings = await this.entityManager
@@ -464,37 +565,58 @@ export class DashboardService {
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        fromDate,
+        toDate,
+      })
       .andWhere('booking.status IN (:...statuses)', {
         statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
       })
       .getMany();
 
     // Group by month and calculate statistics
-    const monthlyStats = new Map<string, { revenue: number; appointments: number }>();
+    const monthlyStats = new Map<
+      string,
+      { revenue: number; appointments: number }
+    >();
     const monthNames = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
     ];
 
-    bookings.forEach(booking => {
+    bookings.forEach((booking) => {
       const bookingDate = dayjs(booking.bookingDate);
       const monthKey = bookingDate.format('YYYY-MM');
       const monthName = monthNames[bookingDate.month()];
-      
-      const current = monthlyStats.get(monthKey) || { revenue: 0, appointments: 0 };
+
+      const current = monthlyStats.get(monthKey) || {
+        revenue: 0,
+        appointments: 0,
+      };
       current.appointments += 1;
       current.revenue += booking.audit ? booking.audit.amount : 0;
       monthlyStats.set(monthKey, current);
     });
 
     // Convert to response format and sort by month
-    const monthlyRevenue: MonthlyRevenueDto[] = Array.from(monthlyStats.entries())
+    const monthlyRevenue: MonthlyRevenueDto[] = Array.from(
+      monthlyStats.entries(),
+    )
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([monthKey, stats]) => {
         const monthDate = dayjs(monthKey + '-01');
         const monthName = monthNames[monthDate.month()];
-        
+
         const monthlyDto = new MonthlyRevenueDto();
         monthlyDto.month = monthName;
         monthlyDto.revenue = stats.revenue;
@@ -506,6 +628,93 @@ export class DashboardService {
     response.monthlyRevenue = monthlyRevenue;
 
     return plainToInstance(MonthlyRevenueResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getTopServices(
+    ownerId: UUID,
+    request: GetTopServicesRequest,
+  ): Promise<TopServicesResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+    const { fromDate, toDate } = this.calculateTopServicesDateRange(
+      request.range,
+    );
+
+    // Get all bookings with services in the date range
+    const bookings = await this.entityManager
+      .getRepository(BookingEntity)
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.services', 'service')
+      .leftJoinAndSelect('booking.audit', 'audit')
+      .where('booking.branch_id IN (:...branchIds)', { branchIds })
+      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        fromDate,
+        toDate,
+      })
+      .andWhere('booking.status IN (:...statuses)', {
+        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
+      })
+      .getMany();
+
+    // Calculate service statistics
+    const serviceStats = new Map<string, { count: number; revenue: number }>();
+    let totalBookings = 0;
+
+    bookings.forEach((booking) => {
+      booking.services.forEach((service) => {
+        const current = serviceStats.get(service.name) || {
+          count: 0,
+          revenue: 0,
+        };
+        current.count += 1;
+        current.revenue += booking.audit ? booking.audit.amount : 0;
+        serviceStats.set(service.name, current);
+        totalBookings += 1;
+      });
+    });
+
+    // Convert to response format and calculate percentages
+    const topServices: TopServiceDto[] = Array.from(serviceStats.entries())
+      .map(([name, stats]) => {
+        const topService = new TopServiceDto();
+        topService.name = name;
+        topService.count = stats.count;
+        topService.percentage =
+          totalBookings > 0
+            ? Math.round((stats.count / totalBookings) * 100)
+            : 0;
+        topService.revenue = stats.revenue;
+        return topService;
+      })
+      .sort((a, b) => b.count - a.count); // Sort by count descending
+
+    const response = new TopServicesResponse();
+    response.topServices = topServices;
+
+    return plainToInstance(TopServicesResponse, response, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async getBranchesOverview(ownerId: UUID): Promise<BranchesOverviewResponse> {
+    const branchIds = await this.getBranchesForOwner(ownerId);
+
+    // Get summary statistics
+    const summary = await this.calculateBranchesOverviewSummary(branchIds);
+
+    // Get branch details
+    const branches = await this.getBranchDetails(branchIds);
+
+    // Get employee details
+    const employees = await this.getEmployeeDetails(branchIds);
+
+    const response = new BranchesOverviewResponse();
+    response.summary = summary;
+    response.branches = branches;
+    response.employees = employees;
+
+    return plainToInstance(BranchesOverviewResponse, response, {
       excludeExtraneousValues: true,
     });
   }
@@ -604,82 +813,6 @@ export class DashboardService {
     return { fromDate, toDate };
   }
 
-  async getTopServices(
-    ownerId: UUID,
-    request: GetTopServicesRequest,
-  ): Promise<TopServicesResponse> {
-    const branchIds = await this.getBranchesForOwner(ownerId);
-    const { fromDate, toDate } = this.calculateTopServicesDateRange(request.range);
-
-    // Get all bookings with services in the date range
-    const bookings = await this.entityManager
-      .getRepository(BookingEntity)
-      .createQueryBuilder('booking')
-      .leftJoinAndSelect('booking.services', 'service')
-      .leftJoinAndSelect('booking.audit', 'audit')
-      .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', { fromDate, toDate })
-      .andWhere('booking.status IN (:...statuses)', {
-        statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
-      })
-      .getMany();
-
-    // Calculate service statistics
-    const serviceStats = new Map<string, { count: number; revenue: number }>();
-    let totalBookings = 0;
-
-    bookings.forEach(booking => {
-      booking.services.forEach(service => {
-        const current = serviceStats.get(service.name) || { count: 0, revenue: 0 };
-        current.count += 1;
-        current.revenue += booking.audit ? booking.audit.amount : 0;
-        serviceStats.set(service.name, current);
-        totalBookings += 1;
-      });
-    });
-
-    // Convert to response format and calculate percentages
-    const topServices: TopServiceDto[] = Array.from(serviceStats.entries())
-      .map(([name, stats]) => {
-        const topService = new TopServiceDto();
-        topService.name = name;
-        topService.count = stats.count;
-        topService.percentage = totalBookings > 0 ? Math.round((stats.count / totalBookings) * 100) : 0;
-        topService.revenue = stats.revenue;
-        return topService;
-      })
-      .sort((a, b) => b.count - a.count); // Sort by count descending
-
-    const response = new TopServicesResponse();
-    response.topServices = topServices;
-
-    return plainToInstance(TopServicesResponse, response, {
-      excludeExtraneousValues: true,
-    });
-  }
-
-  async getBranchesOverview(ownerId: UUID): Promise<BranchesOverviewResponse> {
-    const branchIds = await this.getBranchesForOwner(ownerId);
-
-    // Get summary statistics
-    const summary = await this.calculateBranchesOverviewSummary(branchIds);
-    
-    // Get branch details
-    const branches = await this.getBranchDetails(branchIds);
-    
-    // Get employee details
-    const employees = await this.getEmployeeDetails(branchIds);
-
-    const response = new BranchesOverviewResponse();
-    response.summary = summary;
-    response.branches = branches;
-    response.employees = employees;
-
-    return plainToInstance(BranchesOverviewResponse, response, {
-      excludeExtraneousValues: true,
-    });
-  }
-
   private async calculateBranchesOverviewSummary(
     branchIds: string[],
   ): Promise<BranchesOverviewSummaryDto> {
@@ -703,7 +836,9 @@ export class DashboardService {
       .getMany();
 
     const totalEmployees = employeeStats.length;
-    const employeesOnLeave = employeeStats.filter(emp => !emp.available).length;
+    const employeesOnLeave = employeeStats.filter(
+      (emp) => !emp.available,
+    ).length;
 
     // Get branch statistics
     const branchStats = await this.entityManager
@@ -714,7 +849,9 @@ export class DashboardService {
       .getMany();
 
     const totalBranches = branchStats.length;
-    const activeBranches = branchStats.filter(branch => branch.isActive).length;
+    const activeBranches = branchStats.filter(
+      (branch) => branch.isActive,
+    ).length;
     const branchesUnderMaintenance = totalBranches - activeBranches;
 
     const summary = new BranchesOverviewSummaryDto();
@@ -756,12 +893,15 @@ export class DashboardService {
         .getRawOne();
 
       // Get manager (first barber with manager role or first barber)
-      const manager = branch.barbers.find(b => b.user?.role === RolesEnum.Manager) || branch.barbers[0];
+      const manager =
+        branch.barbers.find((b) => b.user?.role === RolesEnum.Manager) ||
+        branch.barbers[0];
 
       // Format working hours
-      const workingHours = branch.workingHours.length > 0 
-        ? `${branch.workingHours[0].startTime} - ${branch.workingHours[0].endTime}`
-        : 'غير محدد';
+      const workingHours =
+        branch.workingHours.length > 0
+          ? `${branch.workingHours[0].startTime} - ${branch.workingHours[0].endTime}`
+          : 'غير محدد';
 
       const branchDetail = new BranchOverviewDto();
       branchDetail.name = `${branch.shop?.name || 'فرع'} - ${branch.city}`;
@@ -772,7 +912,7 @@ export class DashboardService {
       branchDetail.monthlyRevenue = parseFloat(monthlyRevenue?.total || '0');
       branchDetail.employeesCount = branch.barbers.length;
       branchDetail.rating = parseFloat(branch.rating.toString());
-      branchDetail.services = branch.services.map(service => service.name);
+      branchDetail.services = branch.services.map((service) => service.name);
       branchDetail.status = branch.isActive ? 'نشط' : 'تحت الصيانة';
       branchDetail.openingDate = dayjs(branch.createdAt).format('YYYY-MM-DD');
 
@@ -821,13 +961,18 @@ export class DashboardService {
 
       const employeeDetail = new EmployeeOverviewDto();
       employeeDetail.name = employee.user?.username || 'غير محدد';
-      employeeDetail.role = employee.user?.role === RolesEnum.Manager ? 'مدير' : 'حلاق';
+      employeeDetail.role =
+        employee.user?.role === RolesEnum.Manager ? 'مدير' : 'حلاق';
       employeeDetail.status = employee.available ? 'نشط' : 'في إجازة';
-      employeeDetail.phone = employee.user?.phoneNumber ? `${employee.user.countryCode}${employee.user.phoneNumber}` : 'غير محدد';
+      employeeDetail.phone = employee.user?.phoneNumber
+        ? `${employee.user.countryCode}${employee.user.phoneNumber}`
+        : 'غير محدد';
       employeeDetail.email = employee.user?.email || 'غير محدد';
       employeeDetail.branch = `${employee.branch?.shop?.name || 'فرع'} - ${employee.branch?.city}`;
       employeeDetail.joinDate = dayjs(employee.createdAt).format('YYYY-MM-DD');
-      employeeDetail.specialties = employee.specializations.map(spec => spec.service.name);
+      employeeDetail.specialties = employee.specializations.map(
+        (spec) => spec.service.name,
+      );
       employeeDetail.monthlyRevenue = parseFloat(monthlyRevenue?.total || '0');
       employeeDetail.appointmentsCount = appointmentsCount;
       employeeDetail.rating = parseFloat(employee.rating.toString());
@@ -838,7 +983,10 @@ export class DashboardService {
     return employeeDetails;
   }
 
-  private calculateTopServicesDateRange(range: TopServicesRangeEnum): { fromDate: Date; toDate: Date } {
+  private calculateTopServicesDateRange(range: TopServicesRangeEnum): {
+    fromDate: Date;
+    toDate: Date;
+  } {
     let days: number;
     switch (range) {
       case TopServicesRangeEnum.Weekly:
