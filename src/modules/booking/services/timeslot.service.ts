@@ -20,7 +20,7 @@ export class TimeSlotService {
     @InjectQueue(QUEUES.barbers) private readonly barberQueue: Queue,
     private readonly logger: LoggerService,
   ) {}
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  @Cron(CronExpression.EVERY_DAY_AT_5AM)
   async generateTimeSlots(
     barber?: Partial<BarberEntity>,
     days: number = 7,
