@@ -82,8 +82,8 @@ export class TwilioService {
     );
 
     // Check if OTP_TEST is enabled
-    const isTestMode = true;
-    // this.configService.get<string>('OTP_TEST') === 'true';
+    const isTestMode = this.configService.get<string>('OTP_TEST') === 'true';
+   
     if (isTestMode && code === '0000') {
       return {
         success: true,
