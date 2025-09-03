@@ -3,7 +3,7 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
-      - dev-revamp # trigger pipelinedhdh on anffy change on this branch
+      - dev-revamp # trigger pipelinedddhdh on anffy change on this branch
 
 jobs:
   build-and-deploy:
