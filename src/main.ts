@@ -17,6 +17,7 @@ import duration from 'dayjs/plugin/duration';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { hydrateSettings } from '@/scripts/hydrate-settings';
 
 dayjs.extend(duration);
 dayjs.extend(isBetween);
@@ -32,6 +33,7 @@ const { NODE_ENV } = process.env;
 
 async function bootstrap() {
   dotenv.config();
+  await hydrateSettings();
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
