@@ -74,3 +74,19 @@ export const LONGITUDE_VALIDATOR = {
       'Invalid longitude, please make sure you follow the format (+/-XXX.XXXX)',
   },
 };
+
+export const SAUDI_COMMERCIAL_REGISTRATION_VALIDATOR = {
+  pattern: /^\d{10}$/,
+  options: {
+    message:
+      'Invalid commercial registration number, must be exactly 10 digits',
+  },
+};
+
+export const SAUDI_IBAN_VALIDATOR = {
+  pattern: /^SA\d{22}$/,
+  options: {
+    message:
+      'Invalid Saudi IBAN, must start with SA followed by 22 digits (24 characters total)',
+  },
+};

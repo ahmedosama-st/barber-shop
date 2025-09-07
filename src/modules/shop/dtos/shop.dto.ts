@@ -2,6 +2,19 @@ import { UUID } from '@common/types/uuid.type';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+} from 'class-validator';
+import { IsValidSaudiCR } from '../../common/validators/is-valid-saudi-cr.validator';
+import { IsValidSaudiIBAN } from '../../common/validators/is-valid-saudi-iban.validator';
+import {
+  SAUDI_COMMERCIAL_REGISTRATION_VALIDATOR,
+  SAUDI_IBAN_VALIDATOR,
+} from '../../common/constants';
 
 export class ShopDto {
   @ApiProperty({
@@ -55,14 +68,22 @@ export class ShopDto {
     example: '1234567890',
   })
   @Expose()
-  commercial_registration_number: string;
+  @IsNotEmpty()
+   @IsString()
+   @Matches(SAUDI_COMMERCIAL_REGISTRATION_VALIDATOR.pattern, SAUDI_COMMERCIAL_REGISTRATION_VALIDATOR.options)
+   @IsValidSaudiCR()
+   commercial_registration_number: string;
 
   @ApiProperty({
     description: 'International Bank Account Number',
     example: 'SA1234567890123456789012',
   })
   @Expose()
-  iban: string;
+  @IsNotEmpty()
+   @IsString()
+   @Matches(SAUDI_IBAN_VALIDATOR.pattern, SAUDI_IBAN_VALIDATOR.options)
+   @IsValidSaudiIBAN()
+   iban: string;
 
   @ApiProperty({
     description: 'Branches associated with the shop',
