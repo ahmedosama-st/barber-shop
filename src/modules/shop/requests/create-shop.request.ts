@@ -1,6 +1,7 @@
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsString, Matches, MaxLength, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { RATE_VALIDATOR } from '@common/constants';
+import { UUID } from '@common/types/uuid.type';
 
 export class CreateShopRequest {
   @ApiProperty({ example: 'Shop Name', type: String, name: 'name' })
@@ -17,14 +18,14 @@ export class CreateShopRequest {
 
   
   @ApiProperty({
-    example: 'Shop Category',
+    example: '8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1',
     type: String,
-    name: 'category',
+    name: 'categoryId',
+    description: 'Category ID for the shop'
   })
   @IsNotEmpty()
-  @IsString()
-  @MaxLength(20)
-  category: string;
+  @IsUUID()
+  categoryId: UUID;
 
   @ApiProperty({
     example: '3.9',

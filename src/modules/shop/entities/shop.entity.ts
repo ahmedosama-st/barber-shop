@@ -1,7 +1,8 @@
 import { AbstractEntity } from '@common/database/abstract.entity';
-import { Column, Entity, Index, OneToMany } from 'typeorm';
+import { Column, Entity, Index, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
 import { UserEntity } from '@modules/user/entities/user.entity';
+import { CategoryEntity } from './category.entity';
 
 @Entity('shops')
 export class ShopEntity extends AbstractEntity {
@@ -12,8 +13,12 @@ export class ShopEntity extends AbstractEntity {
   @Column({ default: 0, type: 'decimal', precision: 5, scale: 2 })
   rate: number = 0;
 
-  @Column()
-  category: string;
+  @ManyToOne(() => CategoryEntity, (category) => category.shops)
+  @JoinColumn({ name: 'category_id' })
+  category: CategoryEntity;
+
+  @Column({ name: 'category_id' })
+  categoryId: string;
 
   @Column()
   description: string;

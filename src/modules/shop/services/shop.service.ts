@@ -48,6 +48,7 @@ export class ShopService {
   async findById(id: UUID): Promise<ShopDto> {
     const entity = await this.shopRepository.findOne({
       where: { id },
+      relations: ['category'],
     });
 
     if (!entity) {
@@ -104,7 +105,9 @@ export class ShopService {
   }
 
   async findAll() {
-    const shops = await this.shopRepository.find();
+    const shops = await this.shopRepository.find({
+      relations: ['category'],
+    });
 
     if (!shops || shops.length === 0) {
       this.logger.warn('No shops found', 'ShopService.findAll');

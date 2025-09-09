@@ -1,5 +1,6 @@
 import { UUID } from '@common/types/uuid.type';
 import { BranchDto } from '@modules/branch/dtos/branch.dto';
+import { CategoryDto } from './category.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import {
@@ -42,11 +43,20 @@ export class ShopDto {
   rate: number;
 
   @ApiProperty({
-    description: 'Category of the shop',
-    example: 'Grocery',
+    description: 'Category ID of the shop',
+    format: 'uuid',
+    example: '8a3fa390-9b1c-4c5f-b40e-86f283c2d6c1',
   })
   @Expose()
-  category: string;
+  categoryId: UUID;
+
+  @ApiProperty({
+    description: 'Category of the shop',
+    type: CategoryDto,
+  })
+  @Expose()
+  @Type(() => CategoryDto)
+  category: CategoryDto;
 
   @ApiProperty({
     description: 'Detailed description of the shop',

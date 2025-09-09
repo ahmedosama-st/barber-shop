@@ -78,6 +78,7 @@ async function bootstrap() {
   );
 
   await app.listen(80);
+  console.log(`Application is running on: http://localhost:${80}`);
 }
 
 bootstrap();
