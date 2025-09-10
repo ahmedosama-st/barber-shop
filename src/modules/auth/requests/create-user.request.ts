@@ -61,8 +61,7 @@ export class CreateUserRequest {
   @Matches(FCM_TOKEN_VALIDATOR.pattern, FCM_TOKEN_VALIDATOR.options)
   deviceToken?: string;
 
-
   @ApiPropertyOptional({ description: 'Referral code' })
   @IsOptional()
-  referralCode?:string;
+  referralCode?: string;
 }

@@ -151,5 +151,5 @@ export class BranchDto {
     example: 10,
   })
   @Transform(({ value }) => (value ? parseFloat(value) : value))
-  commissionPercentage: number;
+  commission: number;
 }

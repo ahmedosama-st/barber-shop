@@ -21,7 +21,7 @@ export class GetBarberBookingsRequest {
   offset: number;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   from: Date;
 
   @ValidateIf((object) => {

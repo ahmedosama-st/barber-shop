@@ -7,7 +7,9 @@ export class AddPendingAndOnholdEnumValuesToBookingAndSlotAvailabilityEnums17517
     'AddPendingAndOnholdEnumValuesToBookingAndSlotAvailabilityEnums1751792184681';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP INDEX IF EXISTS "public"."idx_unique_active_booking"`);
+    await queryRunner.query(
+      `DROP INDEX IF EXISTS "public"."idx_unique_active_booking"`,
+    );
     await queryRunner.query(
       `ALTER TYPE "public"."time_slots_status_enum" RENAME TO "time_slots_status_enum_old"`,
     );
@@ -46,7 +48,9 @@ export class AddPendingAndOnholdEnumValuesToBookingAndSlotAvailabilityEnums17517
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP INDEX IF EXISTS "public"."idx_unique_active_booking"`);
+    await queryRunner.query(
+      `DROP INDEX IF EXISTS "public"."idx_unique_active_booking"`,
+    );
     await queryRunner.query(
       `CREATE TYPE "public"."bookings_status_enum_old" AS ENUM('Confirmed', 'Cancelled', 'Completed')`,
     );

@@ -6,7 +6,6 @@ import { UserEntity } from '@modules/user/entities/user.entity';
 import { BookingEntity } from '@modules/booking/entities/booking.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
 import { ReviewEntity } from '@modules/review/entities/review.entity';
-import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { UUID } from '@common/types/uuid.type';
 import { DateRangeQuery } from '@common/requests/date-range.query';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
@@ -120,7 +119,7 @@ export class AnalyticsService {
       .createQueryBuilder('booking')
       .innerJoin('booking.branch', 'branch')
       .where('branch.id = :branchId', { branchId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+      .andWhere('booking.startsAt BETWEEN :from AND :to', { from, to })
       .select([
         'SUM(booking.total_amount) AS totalRevenue',
         'COUNT(booking.id) AS totalBookings',
@@ -150,7 +149,7 @@ export class AnalyticsService {
       .innerJoinAndSelect('branch.bookings', 'booking')
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('branch.id = :branchId AND branch.isActive = true', { branchId })
-      .andWhere('booking.bookingDate BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: dateRange.from,
         to: dateRange.to,
       })
@@ -191,7 +190,7 @@ export class AnalyticsService {
 
     // Group bookings into their respective intervals
     branch.bookings.forEach((booking) => {
-      const bookingDate = new Date(booking.bookingDate);
+      const bookingDate = new Date(booking.startsAt);
       for (const [intervalStart, bookings] of Object.entries(
         twoWeekIntervals,
       )) {
@@ -396,7 +395,6 @@ export class AnalyticsService {
       'barber',
       'barber.user',
       'services',
-      'timeSlots',
       'audit',
     ];
 
@@ -410,9 +408,8 @@ export class AnalyticsService {
         .leftJoinAndSelect('booking.barber', 'barber')
         .leftJoinAndSelect('barber.user', 'barberUser')
         .leftJoinAndSelect('booking.services', 'services')
-        .leftJoinAndSelect('booking.timeSlots', 'timeSlots')
         .leftJoinAndSelect('booking.audit', 'audit')
-        .where('booking.bookingDate BETWEEN :start AND :end', {
+        .where('booking.startsAt BETWEEN :start AND :end', {
           start: startOfDay,
           end: endOfDay,
         })
@@ -427,7 +424,7 @@ export class AnalyticsService {
 
     return this.entityManager.find(BookingEntity, {
       where: {
-        bookingDate: Between(startOfDay, endOfDay),
+        startsAt: Between(startOfDay, endOfDay),
         status: In([BookingStatusEnum.Confirmed, BookingStatusEnum.Completed]),
       },
       relations: baseRelations,
@@ -459,7 +456,7 @@ export class AnalyticsService {
       });
     }
 
-    return queryBuilder.orderBy('booking.bookingDate', 'DESC');
+    return queryBuilder.orderBy('booking.startsAt', 'DESC');
   }
 
   private applyDateFilters(
@@ -467,16 +464,16 @@ export class AnalyticsService {
     query: DailySummaryQuery,
   ): void {
     if (query.from_date && query.to_date) {
-      queryBuilder.andWhere('booking.bookingDate BETWEEN :from AND :to', {
+      queryBuilder.andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: dayjs(query.from_date).startOf('day').toDate(),
         to: dayjs(query.to_date).endOf('day').toDate(),
       });
     } else if (query.from_date) {
-      queryBuilder.andWhere('booking.bookingDate >= :from', {
+      queryBuilder.andWhere('booking.startsAt >= :from', {
         from: dayjs(query.from_date).startOf('day').toDate(),
       });
     } else if (query.to_date) {
-      queryBuilder.andWhere('booking.bookingDate <= :to', {
+      queryBuilder.andWhere('booking.startsAt <= :to', {
         to: dayjs(query.to_date).endOf('day').toDate(),
       });
     }
@@ -528,7 +525,7 @@ export class AnalyticsService {
           (booking) => ({
             customer_name: booking.user?.username || 'Unknown',
             service_name: this.getServiceNames(booking.services),
-            time: dayjs(booking.bookingDate).format('HH:mm'),
+            time: dayjs(booking.startsAt).format('HH:mm'),
             amount: booking.totalAmount,
           }),
         );
@@ -672,7 +669,7 @@ export class AnalyticsService {
         'SUM(CASE WHEN booking.status = :cancelledStatus THEN 1 ELSE 0 END) as "cancelledBookings"',
       ])
       .where('booking.barber_id = :barberId', { barberId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: fromDate.toDate(),
         to: toDate.toDate(),
       })
@@ -713,7 +710,7 @@ export class AnalyticsService {
         'review.barber_comment AS comment',
       ])
       .where('review.barber_id = :barberId', { barberId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: fromDate.toDate(),
         to: toDate.toDate(),
       })
@@ -756,7 +753,7 @@ export class AnalyticsService {
       .createQueryBuilder('booking')
       .select('1')
       .where('booking.barber_id = :barberId', { barberId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: fromDate.toDate(),
         to: toDate.toDate(),
       })
@@ -777,7 +774,7 @@ export class AnalyticsService {
       .innerJoin('review.booking', 'booking')
       .select('1')
       .where('review.barber_id = :barberId', { barberId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: fromDate.toDate(),
         to: toDate.toDate(),
       })
@@ -798,7 +795,7 @@ export class AnalyticsService {
       .createQueryBuilder('booking')
       .select('COALESCE(SUM(booking.total_amount), 0)', 'revenue')
       .where('booking.barber_id = :barberId', { barberId })
-      .andWhere('booking.booking_date BETWEEN :from AND :to', {
+      .andWhere('booking.startsAt BETWEEN :from AND :to', {
         from: fromDate.toDate(),
         to: toDate.toDate(),
       })
@@ -856,7 +853,7 @@ export class AnalyticsService {
       .where('booking.status IN (:...statuses)', {
         statuses: ['Confirmed', 'Completed'],
       })
-      .andWhere('booking.booking_date > :date', { date: from })
+      .andWhere('booking.startsAt > :date', { date: from })
       .getRawOne()
       .then((res) => res.count);
 
@@ -876,7 +873,7 @@ export class AnalyticsService {
   ): Promise<BarberPerformanceResponse> {
     const applyDateFilter = (query: SelectQueryBuilder<any>) => {
       if (from && to) {
-        query.andWhere('booking.booking_date BETWEEN :from AND :to', {
+        query.andWhere('booking.startsAt BETWEEN :from AND :to', {
           from,
           to,
         });
@@ -969,7 +966,7 @@ export class AnalyticsService {
         .orderBy('count', 'ASC');
 
       if (from && to) {
-        query.andWhere('booking.booking_date BETWEEN :from AND :to', {
+        query.andWhere('booking.startsAt BETWEEN :from AND :to', {
           from,
           to,
         });
@@ -1059,13 +1056,13 @@ export class AnalyticsService {
         .getRepository(BookingEntity)
         .createQueryBuilder('booking')
         .where('booking.status = :status', { status: 'Completed' })
-        .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+        .andWhere('booking.startsAt BETWEEN :from AND :to', { from, to })
         .getCount(),
       this.entityManager
         .getRepository(BookingEntity)
         .createQueryBuilder('booking')
         .where('booking.status = :status', { status: 'Cancelled' })
-        .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+        .andWhere('booking.startsAt BETWEEN :from AND :to', { from, to })
         .getCount(),
       this.entityManager
         .getRepository(UserEntity)
@@ -1077,7 +1074,7 @@ export class AnalyticsService {
         )
         .where('user.role = :role', { role: 'Customer' })
         .andWhere('booking.status = :status', { status: 'Cancelled' })
-        .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+        .andWhere('booking.startsAt BETWEEN :from AND :to', { from, to })
         .getCount(),
       this.entityManager
         .getRepository(BarberEntity)
@@ -1088,7 +1085,7 @@ export class AnalyticsService {
           'booking.cancelled_by = barber.id',
         )
         .where('booking.status = :status', { status: 'Cancelled' })
-        .andWhere('booking.booking_date BETWEEN :from AND :to', { from, to })
+        .andWhere('booking.startsAt BETWEEN :from AND :to', { from, to })
         .getCount(),
     ]);
 
@@ -1186,9 +1183,9 @@ export class AnalyticsService {
       .where('booking.status IN (:...statuses)', {
         statuses: ['Confirmed', 'Completed'],
       })
-      .andWhere('booking.booking_date IS NOT NULL')
+      .andWhere('booking.startsAt IS NOT NULL')
       .select(
-        `AVG(EXTRACT(DAY FROM (booking.booking_date - booking.created_at)))`,
+        `AVG(EXTRACT(DAY FROM (booking.startsAt - booking.created_at)))`,
         'avg_lead_days',
       )
       .getRawOne()
@@ -1201,31 +1198,17 @@ export class AnalyticsService {
         statuses: ['Confirmed', 'Completed'],
       })
       .select([
-        "TO_CHAR(booking.booking_date, 'HH24:MI') AS hour",
+        "TO_CHAR(booking.startsAt, 'HH24:MI') AS hour",
         'COUNT(*) AS count',
       ])
-      .groupBy("TO_CHAR(booking.booking_date, 'HH24:MI')")
+      .groupBy("TO_CHAR(booking.startsAt, 'HH24:MI')")
       .orderBy('count', 'DESC')
       .limit(5)
       .getRawMany();
 
-    const [totalSlots, bookedSlots] = await Promise.all([
-      this.entityManager.getRepository(TimeSlotEntity).count(),
-      this.entityManager
-        .getRepository(TimeSlotEntity)
-        .createQueryBuilder('slot')
-        .where('slot.status = :status', { status: 'Booked' })
-        .getCount(),
-    ]);
-
-    const utilizationRate = Number(
-      ((bookedSlots / totalSlots) * 100).toFixed(2),
-    );
-
     return {
       avgLeadTimeDays,
       peakHours,
-      utilizationRate,
     };
   }
 
@@ -1257,70 +1240,15 @@ export class AnalyticsService {
     const hijriDate = date;
 
     const transactions: TransactionDetails[] = bookings.map((booking) => {
-      const timeSlots = booking.timeSlots || [];
-
-      // Helper function to combine booking date with time
-      const combineDateTime = (timeString: string, bookingDate: string) => {
-        if (!timeString) return dayjs(bookingDate);
-
-        // If timeString is already a full datetime, use it directly
-        if (timeString.includes('T') || timeString.includes(' ')) {
-          return dayjs(timeString);
-        }
-
-        // If it's just a time (e.g., "14:30"), combine with booking date
-        const [hours, minutes] = timeString.split(':').map(Number);
-        return dayjs(bookingDate)
-          .hour(hours)
-          .minute(minutes)
-          .second(0)
-          .millisecond(0);
-      };
-
-      const sortedTimeSlots = [...timeSlots].sort((a, b) => {
-        const startTimeA = combineDateTime(
-          a.startTime,
-          booking.bookingDate.toDateString(),
-        );
-        const startTimeB = combineDateTime(
-          b.startTime,
-          booking.bookingDate.toDateString(),
-        );
-        return startTimeA.toDate().getTime() - startTimeB.toDate().getTime();
-      });
-
-      const startTime =
-        sortedTimeSlots.length > 0
-          ? sortedTimeSlots[0].startTime
-          : booking.bookingDate;
-
-      const endTime =
-        sortedTimeSlots.length > 0
-          ? sortedTimeSlots[sortedTimeSlots.length - 1].endTime
-          : booking.bookingDate;
-
-      // Calculate total duration in minutes
-      const totalDuration = sortedTimeSlots.reduce((total, slot) => {
-        const slotStart = combineDateTime(
-          slot.startTime,
-          booking.bookingDate.toDateString(),
-        );
-        const slotEnd = combineDateTime(
-          slot.endTime,
-          booking.bookingDate.toDateString(),
-        );
-
-        if (!slotStart.isValid() || !slotEnd.isValid()) {
-          return total;
-        }
-
-        return total + slotEnd.diff(slotStart, 'minutes');
-      }, 0);
-
       // Get service names
       const serviceNames = booking.services
         ? booking.services.map((service) => service.name).join(', ')
         : '';
+
+      const serviceDuration = booking.services.reduce(
+        (total, service) => total + (service.averageDuration || 0),
+        0,
+      );
 
       // Get payment method from audit if available
       const paymentMethod =
@@ -1330,13 +1258,13 @@ export class AnalyticsService {
         id: booking.id,
         customerName: booking.user?.username || 'Unknown',
         serviceName: serviceNames,
-        serviceDuration: totalDuration,
-        startTime: startTime.toString(),
-        endTime: endTime.toString(),
+        serviceDuration,
         amount: booking.totalAmount,
         paymentMethod: paymentMethod,
         staffMemberName: booking.barber?.user?.username || 'Unknown',
         status: booking.status,
+        startTime: booking.startsAt,
+        endTime: booking.endsAt,
       };
     });
 
@@ -1367,7 +1295,7 @@ export class AnalyticsService {
     const bookingsByDay: Record<string, BookingEntity[]> = {};
 
     bookings.forEach((booking) => {
-      const dateString = dayjs(booking.bookingDate).format('YYYY-MM-DD');
+      const dateString = dayjs(booking.startsAt).format('YYYY-MM-DD');
 
       if (!bookingsByDay[dateString]) {
         bookingsByDay[dateString] = [];

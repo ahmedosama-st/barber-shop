@@ -23,7 +23,6 @@ import { UUID } from '@common/types/uuid.type';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { ValidateLimitParameter } from '@common/pipes/valdiate-limit-parameter.validation';
 import { ValidateOffsetParameter } from '@common/pipes/validate-offset-parameter.validation';
-import { TimeSlotService } from '@modules/booking/services/timeslot.service';
 import { BarberId } from '@/decorators/barber-id.decorator';
 import { GetBarberBookingsRequest } from '@modules/booking/requests/get-barber-bookings.request';
 import { CancelBookingRequest } from '@modules/booking/requests/cancel-booking.request';
@@ -33,10 +32,7 @@ import { CalculatePriceResponse } from '@modules/booking/responses/calculate-pri
 @ApiTags('Bookings')
 @Controller('bookings')
 export class BookingController {
-  constructor(
-    private readonly bookingService: BookingService,
-    private readonly timeslotService: TimeSlotService,
-  ) {}
+  constructor(private readonly bookingService: BookingService) {}
 
   @Post('/calculate-price')
   @ApiOperation({
@@ -63,7 +59,6 @@ export class BookingController {
     @Body() calculatePriceRequest: CalculatePriceRequest,
     @UserId() userId: UUID,
   ): Promise<CalculatePriceResponse> {
-    // If customerId is not provided but we have a logged-in user, use that
     if (!calculatePriceRequest.customerId && userId) {
       calculatePriceRequest.customerId = userId;
     }
@@ -122,11 +117,6 @@ export class BookingController {
       bookingId,
       cancelBookingRequest.reason,
     );
-  }
-
-  @Get('/generate_timeslots')
-  async generateTimeslots() {
-    return this.timeslotService.generateTimeSlots();
   }
 
   @Get('/user/history')

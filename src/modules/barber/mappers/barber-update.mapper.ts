@@ -31,7 +31,7 @@ export class BarberUpdateMapper {
    */
   static mapToBarberUpdates(
     request: UpdateBarberRequest,
-    branch?: BranchEntity
+    branch?: BranchEntity,
   ): Partial<BarberEntity> {
     const updates: Partial<BarberEntity> = {};
 

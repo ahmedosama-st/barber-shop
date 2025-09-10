@@ -13,7 +13,7 @@ export class CreateServiceRequest {
     description: 'Name of the service',
     minLength: 1,
     maxLength: 15,
-    example: 'Haircut'
+    example: 'Haircut',
   })
   @IsNotEmpty()
   @IsString()
@@ -24,7 +24,7 @@ export class CreateServiceRequest {
     description: 'Price of the service in currency units',
     minimum: 1,
     maximum: 1000,
-    example: 25
+    example: 25,
   })
   @IsNotEmpty()
   @IsNumber()
@@ -36,7 +36,7 @@ export class CreateServiceRequest {
     description: 'Average duration of the service in minutes',
     minimum: 10,
     maximum: 60,
-    example: 30
+    example: 30,
   })
   @IsNotEmpty()
   @IsNumber()

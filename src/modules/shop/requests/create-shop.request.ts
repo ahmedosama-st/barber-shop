@@ -15,7 +15,6 @@ export class CreateShopRequest {
   @MaxLength(500)
   description: string;
 
-  
   @ApiProperty({
     example: 'Shop Category',
     type: String,
@@ -36,19 +35,31 @@ export class CreateShopRequest {
   @Matches(RATE_VALIDATOR.pattern, RATE_VALIDATOR.options)
   rate: number;
 
-  @ApiProperty({ example: 'ABC Company Ltd', type: String, name: 'company_name' })
+  @ApiProperty({
+    example: 'ABC Company Ltd',
+    type: String,
+    name: 'company_name',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(100)
   company_name: string;
 
-  @ApiProperty({ example: '1234567890', type: String, name: 'commercial_registration_number' })
+  @ApiProperty({
+    example: '1234567890',
+    type: String,
+    name: 'commercial_registration_number',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(50)
   commercial_registration_number: string;
 
-  @ApiProperty({ example: 'SA1234567890123456789012', type: String, name: 'iban' })
+  @ApiProperty({
+    example: 'SA1234567890123456789012',
+    type: String,
+    name: 'iban',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(34)

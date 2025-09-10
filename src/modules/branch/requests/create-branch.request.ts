@@ -2,6 +2,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Length,
   Matches,
@@ -110,4 +111,13 @@ export class CreateBranchRequest {
     description: 'Tax number of the branch',
   })
   taxNumber: string;
+
+  @IsNotEmpty()
+  @IsPositive()
+  @ApiProperty({
+    type: Number,
+    example: 15,
+    description: 'The commission percentage for the branch',
+  })
+  commission: number;
 }

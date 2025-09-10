@@ -23,7 +23,7 @@ export class UserMapper {
     entity.resetTokenExpirationPassword = dto.resetTokenExpirationPassword;
     entity.pictureUrl = dto.pictureUrl;
     entity.referralCode = dto.referralCode;
-    
+
     // Handle referredBy relationship properly without type casting
     if (dto.referredBy) {
       if (dto.referredBy instanceof UserEntity) {

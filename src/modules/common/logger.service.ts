@@ -36,7 +36,7 @@ export class LoggerService implements NestLoggerServiceInterface {
 
     if (this.env === 'dev' || this.env === 'production') {
       Sentry.captureMessage(message);
-      this.sendToSlack('error', message);
+      this.sendToSlack('log', message);
     }
   }
 

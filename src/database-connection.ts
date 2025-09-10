@@ -16,7 +16,7 @@ export async function getPostgresDbConfig(configService: ConfigService) {
     synchronize: false, // set to false in production
     autoLoadEntities: true,
     keepConnectionAlive: true,
-    logging: true,
+    logging: false,
     namingStrategy: new SnakeNamingStrategy(),
   };
 }
@@ -35,5 +35,6 @@ export async function getPostgresTestDbConfig(configService: ConfigService) {
     autoLoadEntities: true,
     keepConnectionAlive: false,
     namingStrategy: new SnakeNamingStrategy(),
+    logging: false,
   };
 }

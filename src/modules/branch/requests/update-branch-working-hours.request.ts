@@ -14,7 +14,7 @@ export class UpdateBranchWorkingHoursRequest {
   @ApiProperty({
     description: 'Operation to perform on working hours',
     enum: ['attach', 'detach'],
-    example: 'attach'
+    example: 'attach',
   })
   @IsIn(['attach', 'detach'])
   @IsString()

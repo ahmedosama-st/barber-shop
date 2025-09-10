@@ -62,6 +62,7 @@ export class BranchService {
 
         const branchEntity = BranchMapper.toEntity({
           ...plainToInstance(BranchDto, createBranchRequest),
+          rating: 0,
           shop,
         });
 

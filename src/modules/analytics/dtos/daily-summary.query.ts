@@ -1,4 +1,4 @@
-import { IsOptional, IsUUID, IsDateString, IsInt, Min } from 'class-validator';
+import { IsDateString, IsInt, IsOptional, IsUUID, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { UUID } from '@common/types/uuid.type';
@@ -10,7 +10,7 @@ export class DailySummaryQuery {
     required: false,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   from_date?: string;
 
   @ApiProperty({
@@ -19,7 +19,7 @@ export class DailySummaryQuery {
     required: false,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   to_date?: string;
 
   @ApiProperty({

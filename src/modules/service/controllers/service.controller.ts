@@ -44,15 +44,36 @@ export class ServiceController {
   }
 
   @Get()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Get all services with optional filters',
-    description: 'Retrieve all services with optional filtering by name, price range, and duration range'
+    description:
+      'Retrieve all services with optional filtering by name, price range, and duration range',
   })
-  @ApiQuery({ name: 'name', required: false, description: 'Filter by service name (partial match)' })
-  @ApiQuery({ name: 'minPrice', required: false, description: 'Minimum price filter' })
-  @ApiQuery({ name: 'maxPrice', required: false, description: 'Maximum price filter' })
-  @ApiQuery({ name: 'minDuration', required: false, description: 'Minimum duration filter in minutes' })
-  @ApiQuery({ name: 'maxDuration', required: false, description: 'Maximum duration filter in minutes' })
+  @ApiQuery({
+    name: 'name',
+    required: false,
+    description: 'Filter by service name (partial match)',
+  })
+  @ApiQuery({
+    name: 'minPrice',
+    required: false,
+    description: 'Minimum price filter',
+  })
+  @ApiQuery({
+    name: 'maxPrice',
+    required: false,
+    description: 'Maximum price filter',
+  })
+  @ApiQuery({
+    name: 'minDuration',
+    required: false,
+    description: 'Minimum duration filter in minutes',
+  })
+  @ApiQuery({
+    name: 'maxDuration',
+    required: false,
+    description: 'Maximum duration filter in minutes',
+  })
   @ApiResponse({ status: 200, description: 'Services retrieved successfully' })
   @ApiResponse({ status: 404, description: 'No services found' })
   async findAll(@Query() filters: FilterServiceRequest) {
