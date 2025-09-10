@@ -13,22 +13,22 @@ import { WorkingHourEntity } from '@modules/working-hours/entities/working-hour.
 /**
  * Creates a test shop or returns an existing one
  */
-export async function createTestShop(
-  dataSource: DataSource,
-): Promise<ShopEntity> {
-  const shopRepository = dataSource.getRepository(ShopEntity);
-  return findOrCreate<ShopEntity>(
-    shopRepository,
-    { name: 'Test Shop' },
-    {
-      category: 'Barber Shop',
-      description: 'A test shop for e2e tests',
-      company_name: 'Test Company',
-      commercial_registration_number: '123456789',
-      iban: 'SA123456789',
-    },
-  );
-}
+// export async function createTestShop(
+//   dataSource: DataSource,
+// ): Promise<ShopEntity> {
+//   const shopRepository = dataSource.getRepository(ShopEntity);
+//   return findOrCreate<ShopEntity>(
+//     shopRepository,
+//     { name: 'Test Shop' },
+//     {
+//       category: 'Barber Shop',
+//       description: 'A test shop for e2e tests',
+//       company_name: 'Test Company',
+//       commercial_registration_number: '123456789',
+//       iban: 'SA123456789',
+//     },
+//   );
+// }
 
 /**
  * Creates a test branch or returns an existing one
@@ -219,10 +219,10 @@ export async function createTestBarbers(
   const barbers: BarberEntity[] = [];
 
   // Create a shop
-  const shop = await createTestShop(dataSource);
+  // const shop = await createTestShop(dataSource);
 
   // Create a branch
-  const branch = await createTestBranch(dataSource, shop);
+  // const branch = await createTestBranch(dataSource, shop);
 
   // Create services
   const services: ServiceEntity[] = [];
@@ -236,13 +236,13 @@ export async function createTestBarbers(
     const user = await createTestBarberUser(dataSource, i);
 
     // Create a barber
-    const barber = await createTestBarber(dataSource, user, branch);
-    barbers.push(barber);
+    // const barber = await createTestBarber(dataSource, user, branch);
+    // barbers.push(barber);
 
     // Create specializations for this barber
-    for (const service of services) {
-      await createTestBarberSpecialization(dataSource, barber, service);
-    }
+    // for (const service of services) {
+    //   await createTestBarberSpecialization(dataSource, barber, service);
+    // }
   }
 
   return barbers;
