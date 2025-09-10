@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { FindOneOptions, Not, Repository } from 'typeorm';
+import { FindOneOptions, In, Like, Not, Repository } from 'typeorm';
 import { UserEntity } from '../entities/user.entity';
 import { UserMapper } from '@modules/user/mappers/user.mapper';
 import { UserDto } from '@modules/user/dto/user.dto';
@@ -26,7 +26,6 @@ import { DeviceTokenMapper } from '@modules/user/mappers/device-token.mapper';
 import { RolesEnum } from '@common/enums/roles.enum';
 import { GetUsersQueryDto } from '@modules/user/dto/get-users-query.dto';
 import { UpdateManagerOwnerRequest } from '@modules/user/requests/update-manager-owner.request';
-import { Like, In } from 'typeorm';
 
 @Injectable()
 export class UserService {
@@ -61,22 +60,17 @@ export class UserService {
     role?: RolesEnum,
   ): Promise<UserDto> {
     let hashedPassword;
-    if(createUserRequest.password){
-      hashedPassword  = await bcrypt.hash(createUserRequest.password, 10);
+    if (createUserRequest.password) {
+      hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
     }
 
-    // Generate unique referral code
     const referralCode = await this.generateUniqueReferralCode();
 
-    // Handle referral code if provided
     let referredBy = null;
     if (createUserRequest.referralCode) {
-
       referredBy = await this.userRepository.findOne({
         where: { referralCode: createUserRequest.referralCode },
       });
-      console.log(createUserRequest.referralCode)
-      console.log(referredBy)
       if (!referredBy) {
         throw new NotFoundException('Invalid referral code');
       }
@@ -105,13 +99,11 @@ export class UserService {
     role: RolesEnum.Owner | RolesEnum.Manager,
     shopId: UUID,
   ): Promise<UserDto> {
-    // Validate shop exists
     const shop = await this.shopService.findById(shopId);
     if (!shop) {
       throw new NotFoundException('Shop not found');
     }
 
-    // Check if email already exists
     const existingEmailUser = await this.userRepository.findOne({
       where: { email: createUserRequest.email },
     });
@@ -120,7 +112,6 @@ export class UserService {
       throw new BadRequestException('A user with this email already exists');
     }
 
-    // Check if shop already has an owner or manager of the same role
     const existingUser = await this.userRepository.findOne({
       where: {
         shop: { id: shopId },
@@ -138,10 +129,8 @@ export class UserService {
       hashedPassword = await bcrypt.hash(createUserRequest.password, 10);
     }
 
-    // Generate unique referral code
     const referralCode = await this.generateUniqueReferralCode();
 
-    // Handle referral code if provided
     let referredBy = null;
     if (createUserRequest.referralCode) {
       referredBy = await this.userRepository.findOne({
@@ -156,11 +145,11 @@ export class UserService {
       ...createUserRequest,
       pictureUrl,
       password: hashedPassword || null,
-      isActive: true, // Owners and managers are active by default
+      isActive: true,
       role: role,
       referralCode: referralCode,
       referredBy: referredBy,
-      shop: { id: shopId } as any, // Add shop reference
+      shop: { id: shopId } as any,
     });
 
     const createdEntity = await this.userRepository.save(entity);
@@ -178,29 +167,25 @@ export class UserService {
     const userDeviceTokens: UserDeviceTokenEntity[] = [];
 
     if (createUserRequest.deviceToken) {
-      // Check if there's an existing guest token in the repository
       const existingGuestToken = await this.tokensRepository.findOne({
         where: { token: createUserRequest.deviceToken, guestId: Not(null) },
       });
 
       if (existingGuestToken) {
-        // If token exists, associate it with the newly created user
-        existingGuestToken.guestId = null; // Clear the guest association
+        existingGuestToken.guestId = null;
         existingGuestToken.user = { id: user.id } as UserEntity;
 
-        userDeviceTokens.push(existingGuestToken); // Collect token to be added later
+        userDeviceTokens.push(existingGuestToken);
       } else {
-        // If no existing token is found, map the newly provided token to the user
         const newDeviceToken = DeviceTokenMapper.toEntity({
           token: createUserRequest.deviceToken,
           user: { id: user.id } as UserDto,
         }) as UserDeviceTokenEntity;
 
-        userDeviceTokens.push(newDeviceToken); // Collect the new token to be added later
+        userDeviceTokens.push(newDeviceToken);
       }
     }
 
-    // Add all collected device tokens to the entity
     user.deviceTokens.push(...userDeviceTokens);
   }
 
@@ -304,6 +289,91 @@ export class UserService {
     await this.tokensRepository.save(token);
   }
 
+  async getManagersAndOwners(query: GetUsersQueryDto): Promise<UserDto[]> {
+    const whereConditions: any = {
+      role: In([RolesEnum.Manager, RolesEnum.Owner]),
+    };
+
+    if (query.name) {
+      whereConditions.username = Like(`%${query.name}%`);
+    }
+
+    if (query.role) {
+      whereConditions.role = query.role;
+    }
+
+    if (query.shopId) {
+      whereConditions.shop = { id: query.shopId };
+    }
+
+    const users = await this.userRepository.find({
+      where: whereConditions,
+      relations: ['shop'],
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    return users.map((user) =>
+      plainToInstance(UserDto, user, { groups: ['admin'] }),
+    );
+  }
+
+  async updateManagerOrOwner(
+    userId: UUID,
+    updateRequest: UpdateManagerOwnerRequest,
+  ): Promise<UserDto> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['shop'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (![RolesEnum.Manager, RolesEnum.Owner].includes(user.role)) {
+      throw new BadRequestException('User is not a manager or owner');
+    }
+
+    if (updateRequest.shopId) {
+      const shop = await this.shopService.findById(updateRequest.shopId);
+      if (!shop) {
+        throw new NotFoundException('Shop not found');
+      }
+    }
+
+    const updateData: any = {};
+
+    if (updateRequest.email !== undefined)
+      updateData.email = updateRequest.email;
+    if (updateRequest.username !== undefined)
+      updateData.username = updateRequest.username;
+    if (updateRequest.phoneNumber !== undefined)
+      updateData.phoneNumber = updateRequest.phoneNumber;
+    if (updateRequest.countryCode !== undefined)
+      updateData.countryCode = updateRequest.countryCode;
+    if (updateRequest.role !== undefined) updateData.role = updateRequest.role;
+    if (updateRequest.isActive !== undefined)
+      updateData.isActive = updateRequest.isActive;
+    if (updateRequest.pictureUrl !== undefined)
+      updateData.pictureUrl = updateRequest.pictureUrl;
+    if (updateRequest.shopId !== undefined)
+      updateData.shop = { id: updateRequest.shopId };
+
+    await this.userRepository.save({
+      ...user,
+      ...updateData,
+    });
+
+    const updatedUser = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['shop'],
+    });
+
+    return plainToInstance(UserDto, updatedUser, { groups: ['admin'] });
+  }
+
   private async getUser(userId: UUID) {
     const user = await this.userRepository.findOne({
       where: { id: userId },
@@ -321,99 +391,17 @@ export class UserService {
     return user;
   }
 
-  async getManagersAndOwners(query: GetUsersQueryDto): Promise<UserDto[]> {
-    const whereConditions: any = {
-      role: In([RolesEnum.Manager, RolesEnum.Owner]),
-    };
-
-    // Add name filter if provided
-    if (query.name) {
-      whereConditions.username = Like(`%${query.name}%`);
-    }
-
-    // Add role filter if provided
-    if (query.role) {
-      whereConditions.role = query.role;
-    }
-
-    // Add shopId filter if provided
-    if (query.shopId) {
-      whereConditions.shop = { id: query.shopId };
-    }
-
-    const users = await this.userRepository.find({
-      where: whereConditions,
-      relations: ['shop'],
-      order: {
-        createdAt: 'DESC',
-      },
-    });
-
-    return users.map(user => plainToInstance(UserDto, user, { groups: ['admin'] }));
-  }
-
-  async updateManagerOrOwner(
-    userId: UUID,
-    updateRequest: UpdateManagerOwnerRequest,
-  ): Promise<UserDto> {
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-      relations: ['shop'],
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    // Verify user is a manager or owner
-    if (![RolesEnum.Manager, RolesEnum.Owner].includes(user.role)) {
-      throw new BadRequestException('User is not a manager or owner');
-    }
-
-    // If shopId is provided, validate the shop exists
-    if (updateRequest.shopId) {
-      const shop = await this.shopService.findById(updateRequest.shopId);
-      if (!shop) {
-        throw new NotFoundException('Shop not found');
-      }
-    }
-
-    // Prepare update data
-    const updateData: any = {};
-    
-    if (updateRequest.email !== undefined) updateData.email = updateRequest.email;
-    if (updateRequest.username !== undefined) updateData.username = updateRequest.username;
-    if (updateRequest.phoneNumber !== undefined) updateData.phoneNumber = updateRequest.phoneNumber;
-    if (updateRequest.countryCode !== undefined) updateData.countryCode = updateRequest.countryCode;
-    if (updateRequest.role !== undefined) updateData.role = updateRequest.role;
-    if (updateRequest.isActive !== undefined) updateData.isActive = updateRequest.isActive;
-    if (updateRequest.pictureUrl !== undefined) updateData.pictureUrl = updateRequest.pictureUrl;
-    if (updateRequest.shopId !== undefined) updateData.shop = { id: updateRequest.shopId };
-
-    const updatedEntity = await this.userRepository.save({
-      ...user,
-      ...updateData,
-    });
-
-    // Fetch the updated user with relations
-    const updatedUser = await this.userRepository.findOne({
-      where: { id: userId },
-      relations: ['shop'],
-    });
-
-    return plainToInstance(UserDto, updatedUser, { groups: ['admin'] });
-  }
-
   private async generateUniqueReferralCode(): Promise<string> {
     let referralCode: string;
     let isUnique = false;
 
     while (!isUnique) {
-      // Generate random 6-character alphanumeric string
-      const randomString = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const randomString = Math.random()
+        .toString(36)
+        .substring(2, 8)
+        .toUpperCase();
       referralCode = `sure-${randomString}`;
 
-      // Check if this code already exists
       const existingUser = await this.userRepository.findOne({
         where: { referralCode: referralCode },
       });

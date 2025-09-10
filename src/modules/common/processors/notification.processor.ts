@@ -15,6 +15,10 @@ export class NotificationProcessor extends WorkerHost {
         tokens: job.data.tokens,
         notification: job.data.notification,
       });
+
+      return;
     }
+
+    throw new Error(`Unknown job name: ${job.name} in NotificationProcessor`);
   }
 }

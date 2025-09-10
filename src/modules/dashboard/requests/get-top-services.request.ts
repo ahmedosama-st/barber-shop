@@ -5,7 +5,7 @@ export enum TopServicesRangeEnum {
   Weekly = 'weekly',
   Monthly = 'monthly',
   Quarterly = 'quarterly',
-  Yearly = 'yearly'
+  Yearly = 'yearly',
 }
 
 export class GetTopServicesRequest {

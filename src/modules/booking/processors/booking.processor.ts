@@ -1,36 +1,12 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { QUEUES } from '@common/constants';
-import { UUID } from '@common/types/uuid.type';
 import { BookingService } from '@modules/booking/services/booking.service';
-import { BookingEntity } from '@modules/booking/entities/booking.entity';
-
-type markBookingAsCompletedJob = {
-  bookingId: UUID;
-  barberId: UUID;
-};
-
-type checkBookingTimeoutJob = {
-  bookingEntity: BookingEntity;
-};
-
-function isMarkBookingAsCompletedJob(
-  job: Job<any>,
-): job is Job<markBookingAsCompletedJob> {
-  return (
-    typeof job.data?.bookingId == 'string' &&
-    typeof job.data?.barberId == 'string'
-  );
-}
-
-function isCheckBookingTimeout(
-  job: Job<any>,
-): job is Job<checkBookingTimeoutJob> {
-  return (
-    typeof job.data?.bookingEntity == 'object' &&
-    job.data?.bookingEntity instanceof BookingEntity
-  );
-}
+import {
+  BOOKING_JOB_NAMES,
+  CheckTimeoutJobPayload,
+  MarkAsCompletedJobPayload,
+} from './bookings.jobs';
 
 @Processor(QUEUES.bookings)
 export class BookingProcessor extends WorkerHost {
@@ -38,17 +14,25 @@ export class BookingProcessor extends WorkerHost {
     super();
   }
 
+  /**
+   * The process method routes jobs to the correct logic based on the job name.
+   */
   async process(job: Job): Promise<void> {
-    if (isMarkBookingAsCompletedJob(job)) {
-      const { bookingId, barberId } = job.data;
+    switch (job.name) {
+      case BOOKING_JOB_NAMES.MARK_AS_COMPLETED: {
+        const { bookingId, barberId } = job.data as MarkAsCompletedJobPayload;
+        await this.bookingService.markBookingAsCompleted(barberId, bookingId);
+        break;
+      }
 
-      await this.bookingService.markBookingAsCompleted(barberId, bookingId);
-    }
+      case BOOKING_JOB_NAMES.CHECK_TIMEOUT: {
+        const { bookingId, status } = job.data as CheckTimeoutJobPayload;
+        await this.bookingService.checkBookingTimeout(bookingId, status);
+        break;
+      }
 
-    if (isCheckBookingTimeout(job)) {
-      const { bookingEntity } = job.data;
-
-      await this.bookingService.checkBookingTimeout(bookingEntity);
+      default:
+        throw new Error(`Unknown job name: ${job.name}`);
     }
   }
 }

@@ -21,13 +21,13 @@ import { ShopEntity } from '@modules/shop/entities/shop.entity';
 
 @Entity('users')
 export class UserEntity extends AbstractEntity {
-  @Column({ unique: true ,nullable:true})
+  @Column({ unique: true, nullable: true })
   email: string;
 
   @Column()
   username: string;
 
-  @Column({nullable:true})
+  @Column({ nullable: true })
   password: string;
 
   @Column({ unique: true })
@@ -55,7 +55,13 @@ export class UserEntity extends AbstractEntity {
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpirationPassword: Date;
 
-  @Column({ type:'varchar', name: 'referralCode', nullable: true, unique: true, length: 11 })
+  @Column({
+    type: 'varchar',
+    name: 'referralCode',
+    nullable: true,
+    unique: true,
+    length: 11,
+  })
   referralCode: string;
 
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
@@ -68,7 +74,7 @@ export class UserEntity extends AbstractEntity {
   @ManyToOne(() => ShopEntity, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'shop_id' })
   shop: ShopEntity;
-  
+
   @ManyToMany(() => BranchEntity, (branch) => branch.users)
   @JoinTable({
     name: 'user_favorite_branches',

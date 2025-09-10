@@ -20,19 +20,7 @@ export class SettingsDto {
   @Min(1)
   @Max(60) // Example: Slot duration in minutes (1-60)
   @IsOptional()
-  slotDuration?: number;
-
-  @ApiPropertyOptional({
-    description: 'Tolerance in minutes for booking slots',
-    minimum: 0,
-    maximum: 30,
-    example: 15,
-  })
-  @IsNumber()
-  @Min(0)
-  @IsOptional()
-  @Max(30) // Example: Tolerance in minutes (0-30)
-  slotTolerance?: number;
+  bookingDivider?: number;
 
   @ApiPropertyOptional({
     description: 'Radius threshold in kilometers for location-based services',
@@ -107,7 +95,8 @@ export class SettingsDto {
   pointsToMoneyConversionRate: number;
 
   @ApiPropertyOptional({
-    description: 'Percentage of points awarded when someone uses your referral code',
+    description:
+      'Percentage of points awarded when someone uses your referral code',
     minimum: 0,
     maximum: 1,
     example: 0.1,
@@ -117,7 +106,7 @@ export class SettingsDto {
   @Max(1) // Referral bonus percentage (0-1)
   @IsOptional()
   referralBonusPercentage?: number; // Points percentage awarded when someone uses your referral code
-  
+
   @IsOptional()
   @IsNumber()
   @Min(0)

@@ -13,8 +13,8 @@ export class MinIoService {
       endPoint: this.configService.get<string>('MINIO_ENDPOINT'),
       port: parseInt(this.configService.get<string>('MINIO_PORT'), 10),
       useSSL: false,
-      accessKey: this.configService.get<string>('MINIO_ACCESS_KEY'),
-      secretKey: this.configService.get<string>('MINIO_SECRET_KEY'),
+      accessKey: this.configService.get<string>('MINIO_ROOT_USER'),
+      secretKey: this.configService.get<string>('MINIO_ROOT_PASSWORD'),
     });
 
     this.ensureBucketExists();

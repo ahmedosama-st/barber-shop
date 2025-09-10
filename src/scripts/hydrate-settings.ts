@@ -1,21 +1,22 @@
 import { Client } from 'pg';
 import { Logger } from '@nestjs/common';
+import { SettingsDto } from '@modules/settings/dtos/settings.dto';
 
-const createDatabaseClient = async () => {
+const createDatabaseClient = async (database: string) => {
   const client = new Client({
     user: process.env.POSTGRES_USER,
     password: process.env.POSTGRES_PASSWORD,
     host: process.env.POSTGRES_HOST,
-    database: process.env.POSTGRES_DATABASE,
+    database,
   });
   await client.connect();
   return client;
 };
 
-export async function hydrateSettings(): Promise<void> {
+export async function hydrateSettings(database: string): Promise<void> {
   let client: Client | null = null;
   try {
-    client = await createDatabaseClient();
+    client = await createDatabaseClient(database);
     const existingSettings = await client.query(
       'SELECT * FROM settings WHERE deleted_at IS NULL',
     );
@@ -27,9 +28,8 @@ export async function hydrateSettings(): Promise<void> {
       return;
     }
 
-    const defaultSettings = {
-      slotDuration: 15,
-      slotTolerance: 5,
+    const defaultSettings: SettingsDto = {
+      bookingDivider: 15,
       radiusThresholdInKM: 400,
       barberBonusPercentage: {
         one: 0.1,
@@ -49,6 +49,8 @@ export async function hydrateSettings(): Promise<void> {
       bookingDaysPenaltyThreshold: 1,
       pointsToMoneyConversionRate: 0.01,
       bookingCancellationPointsDeduction: 100,
+      myFatoorahFee: 1,
+      transferFee: 0.2,
     };
 
     // Insert the default settings
@@ -60,5 +62,9 @@ export async function hydrateSettings(): Promise<void> {
   } catch (error) {
     Logger.error('Failed to hydrate default settings:', error);
     process.exit(1);
+  } finally {
+    if (client) {
+      await client.end();
+    }
   }
 }

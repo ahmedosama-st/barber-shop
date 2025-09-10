@@ -33,7 +33,7 @@ const { NODE_ENV } = process.env;
 
 async function bootstrap() {
   dotenv.config();
-  await hydrateSettings();
+  await hydrateSettings(process.env.POSTGRES_DATABASE);
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
@@ -64,9 +64,6 @@ async function bootstrap() {
       transform: true,
       forbidNonWhitelisted: true,
       whitelist: true,
-      skipMissingProperties: false,
-      skipNullProperties: true,
-      skipUndefinedProperties: true,
     }),
   );
 

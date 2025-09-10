@@ -8,7 +8,7 @@ export class CustomerSatisfactionResponse {
       excellent: 45,
       veryGood: 32,
       good: 18,
-      acceptable: 5
+      acceptable: 5,
     },
   })
   @Expose()

@@ -124,9 +124,6 @@ export class DashboardService {
 
     const entities = await queryBuilder.getMany();
 
-    // Calculate summary statistics and format barber details
-
-    // Calculate summary statistics
     const totalBarbers = await this.barberRepository
       .createQueryBuilder('barber')
       .where('barber.deletedAt IS NULL')
@@ -148,11 +145,9 @@ export class DashboardService {
       })
       .getCount();
 
-    // Format barber details
     const barberDetails: BarberDetailsDto[] = [];
 
     for (const barber of entities) {
-      // Get monthly revenue for this barber
       const monthlyRevenue = await this.entityManager
         .getRepository(AuditEntity)
         .createQueryBuilder('audit')
@@ -161,7 +156,6 @@ export class DashboardService {
         .select('SUM(audit.amount)', 'total')
         .getRawOne();
 
-      // Get appointments count for this barber
       const appointmentsCount = await this.entityManager
         .getRepository(BookingEntity)
         .createQueryBuilder('booking')
@@ -192,17 +186,14 @@ export class DashboardService {
       barberDetails.push(barberDetail);
     }
 
-    // Create and return the dashboard response
     const dashboardResponse = new BarbersDashboardResponse();
 
-    // Set summary
     dashboardResponse.summary = new BarberDashboardSummaryDto();
     dashboardResponse.summary.totalAppointments = totalAppointments;
     dashboardResponse.summary.totalBarbers = totalBarbers;
     dashboardResponse.summary.activeBarbers = activeBarbers;
     dashboardResponse.summary.onLeaveBarbers = onLeaveBarbers;
 
-    // Set barbers
     dashboardResponse.barbers = barberDetails;
 
     return plainToInstance(BarbersDashboardResponse, dashboardResponse, {
@@ -233,7 +224,7 @@ export class DashboardService {
 
     const transactions = audits.map((audit) => {
       const transaction = new TransactionDto();
-      transaction.date = dayjs(audit.booking.bookingDate).format('YYYY-MM-DD');
+      transaction.date = dayjs(audit.booking.startsAt).format('YYYY-MM-DD');
       transaction.amount = audit.amount;
       transaction.description = `Booking - ${audit.branch.city}`;
       return transaction;
@@ -314,7 +305,7 @@ export class DashboardService {
       .innerJoin('booking.barber', 'barber')
       .innerJoin('barber.branch', 'branch')
       .where('branch.id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
@@ -323,7 +314,6 @@ export class DashboardService {
       })
       .getMany();
 
-    // Count total reviews
     const totalReviews = reviews.length;
     if (totalReviews === 0) {
       return plainToInstance(CustomerSatisfactionResponse, {
@@ -336,7 +326,6 @@ export class DashboardService {
       });
     }
 
-    // Count reviews by rating category
     let excellentCount = 0;
     let veryGoodCount = 0;
     let goodCount = 0;
@@ -355,7 +344,6 @@ export class DashboardService {
       }
     });
 
-    // Calculate percentages
     const response = new CustomerSatisfactionResponse();
     response.customerSatisfaction = {
       excellent: Math.round((excellentCount / totalReviews) * 100),
@@ -382,7 +370,6 @@ export class DashboardService {
       });
     }
 
-    // Get all employees (barbers) for the owner's branches
     const employees = await this.barberRepository
       .createQueryBuilder('barber')
       .innerJoinAndSelect('barber.user', 'user')
@@ -392,15 +379,13 @@ export class DashboardService {
 
     const employeePerformance: EmployeePerformanceDto[] = [];
 
-    // For each employee, calculate performance metrics
     for (const employee of employees) {
-      // Get completed bookings for this employee
       const bookings = await this.entityManager
         .createQueryBuilder()
         .select('booking')
         .from('bookings', 'booking')
         .where('booking.barber_id = :barberId', { barberId: employee.id })
-        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
           fromDate,
           toDate,
         })
@@ -409,19 +394,17 @@ export class DashboardService {
         })
         .getMany();
 
-      // Skip employees with no bookings
       if (bookings.length === 0) {
         continue;
       }
 
-      // Calculate total revenue
       const revenue = await this.entityManager
         .createQueryBuilder()
         .select('SUM(audit.amount)', 'total')
         .from('audits', 'audit')
         .innerJoin('bookings', 'booking', 'booking.id = audit.booking_id')
         .where('booking.barber_id = :barberId', { barberId: employee.id })
-        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
           fromDate,
           toDate,
         })
@@ -430,26 +413,22 @@ export class DashboardService {
         })
         .getRawOne();
 
-      // Get average rating
       const avgRating = await this.entityManager
         .createQueryBuilder()
         .select('AVG(review.barber_rating)', 'avg')
         .from('reviews', 'review')
         .innerJoin('bookings', 'booking', 'booking.id = review.booking_id')
         .where('booking.barber_id = :barberId', { barberId: employee.id })
-        .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+        .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
           fromDate,
           toDate,
         })
         .getRawOne();
 
-      // Calculate performance score (weighted combination of bookings, revenue, and rating)
-      // This is a simple formula that can be adjusted based on business needs
       const appointmentsCount = bookings.length;
       const totalRevenue = revenue?.total ? parseFloat(revenue.total) : 0;
       const rating = avgRating?.avg ? parseFloat(avgRating.avg) : 0;
 
-      // Performance formula: 30% bookings + 40% revenue + 30% rating (normalized to 0-100)
       const normalizedBookings = Math.min(appointmentsCount / 100, 1) * 100;
       const normalizedRevenue = Math.min(totalRevenue / 30000, 1) * 100;
       const normalizedRating = (rating / 5) * 100;
@@ -470,7 +449,6 @@ export class DashboardService {
       employeePerformance.push(employeeDto);
     }
 
-    // Sort by performance (descending)
     employeePerformance.sort((a, b) => b.performance - a.performance);
 
     const response = new EmployeePerformanceResponse();
@@ -488,7 +466,6 @@ export class DashboardService {
     const branchIds = await this.getBranchesForOwner(ownerId);
     const { fromDate, toDate } = this.calculateSummaryDateRange(request.range);
 
-    // Total Employees (current total, not range-based)
     const totalEmployees = await this.entityManager
       .getRepository(UserEntity)
       .createQueryBuilder('user')
@@ -500,12 +477,11 @@ export class DashboardService {
       })
       .getCount();
 
-    // Total Appointments in range
     const totalAppointments = await this.entityManager
       .getRepository(BookingEntity)
       .createQueryBuilder('booking')
       .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
@@ -514,7 +490,6 @@ export class DashboardService {
       })
       .getCount();
 
-    // Total Revenue in range
     const audits = await this.getAuditsForDateRange(
       branchIds,
       fromDate,
@@ -522,7 +497,6 @@ export class DashboardService {
     );
     const totalRevenue = audits.reduce((sum, audit) => sum + audit.amount, 0);
 
-    // Average Rating in range
     const reviews = await this.entityManager
       .getRepository(ReviewEntity)
       .createQueryBuilder('review')
@@ -559,13 +533,12 @@ export class DashboardService {
       request.range,
     );
 
-    // Get all bookings with audits in the date range
     const bookings = await this.entityManager
       .getRepository(BookingEntity)
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
@@ -574,7 +547,6 @@ export class DashboardService {
       })
       .getMany();
 
-    // Group by month and calculate statistics
     const monthlyStats = new Map<
       string,
       { revenue: number; appointments: number }
@@ -595,9 +567,8 @@ export class DashboardService {
     ];
 
     bookings.forEach((booking) => {
-      const bookingDate = dayjs(booking.bookingDate);
+      const bookingDate = dayjs(booking.startsAt);
       const monthKey = bookingDate.format('YYYY-MM');
-      const monthName = monthNames[bookingDate.month()];
 
       const current = monthlyStats.get(monthKey) || {
         revenue: 0,
@@ -608,7 +579,6 @@ export class DashboardService {
       monthlyStats.set(monthKey, current);
     });
 
-    // Convert to response format and sort by month
     const monthlyRevenue: MonthlyRevenueDto[] = Array.from(
       monthlyStats.entries(),
     )
@@ -641,14 +611,13 @@ export class DashboardService {
       request.range,
     );
 
-    // Get all bookings with services in the date range
     const bookings = await this.entityManager
       .getRepository(BookingEntity)
       .createQueryBuilder('booking')
       .leftJoinAndSelect('booking.services', 'service')
       .leftJoinAndSelect('booking.audit', 'audit')
       .where('booking.branch_id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
@@ -657,7 +626,6 @@ export class DashboardService {
       })
       .getMany();
 
-    // Calculate service statistics
     const serviceStats = new Map<string, { count: number; revenue: number }>();
     let totalBookings = 0;
 
@@ -674,7 +642,6 @@ export class DashboardService {
       });
     });
 
-    // Convert to response format and calculate percentages
     const topServices: TopServiceDto[] = Array.from(serviceStats.entries())
       .map(([name, stats]) => {
         const topService = new TopServiceDto();
@@ -687,7 +654,7 @@ export class DashboardService {
         topService.revenue = stats.revenue;
         return topService;
       })
-      .sort((a, b) => b.count - a.count); // Sort by count descending
+      .sort((a, b) => b.count - a.count);
 
     const response = new TopServicesResponse();
     response.topServices = topServices;
@@ -700,13 +667,10 @@ export class DashboardService {
   async getBranchesOverview(ownerId: UUID): Promise<BranchesOverviewResponse> {
     const branchIds = await this.getBranchesForOwner(ownerId);
 
-    // Get summary statistics
     const summary = await this.calculateBranchesOverviewSummary(branchIds);
 
-    // Get branch details
     const branches = await this.getBranchDetails(branchIds);
 
-    // Get employee details
     const employees = await this.getEmployeeDetails(branchIds);
 
     const response = new BranchesOverviewResponse();
@@ -736,14 +700,14 @@ export class DashboardService {
       .innerJoinAndSelect('audit.branch', 'branch')
       .innerJoinAndSelect('audit.booking', 'booking')
       .where('branch.id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
       .andWhere('booking.status IN (:...statuses)', {
         statuses: DashboardService.COMPLETED_BOOKING_STATUSES,
       })
-      .orderBy('booking.bookingDate', 'DESC')
+      .orderBy('booking.startsAt', 'DESC')
       .getMany();
   }
 
@@ -757,7 +721,7 @@ export class DashboardService {
       .innerJoin('audit.branch', 'branch')
       .innerJoin('audit.booking', 'booking')
       .where('branch.id IN (:...branchIds)', { branchIds })
-      .andWhere('booking.bookingDate BETWEEN :fromDate AND :toDate', {
+      .andWhere('booking.startsAt BETWEEN :fromDate AND :toDate', {
         fromDate,
         toDate,
       })
@@ -816,7 +780,6 @@ export class DashboardService {
   private async calculateBranchesOverviewSummary(
     branchIds: string[],
   ): Promise<BranchesOverviewSummaryDto> {
-    // Get total appointments
     const totalAppointments = await this.entityManager
       .getRepository(BookingEntity)
       .createQueryBuilder('booking')
@@ -826,7 +789,6 @@ export class DashboardService {
       })
       .getCount();
 
-    // Get employee statistics
     const employeeStats = await this.entityManager
       .getRepository(BarberEntity)
       .createQueryBuilder('barber')
@@ -840,7 +802,6 @@ export class DashboardService {
       (emp) => !emp.available,
     ).length;
 
-    // Get branch statistics
     const branchStats = await this.entityManager
       .getRepository(BranchEntity)
       .createQueryBuilder('branch')
@@ -883,7 +844,6 @@ export class DashboardService {
     const branchDetails: BranchOverviewDto[] = [];
 
     for (const branch of branches) {
-      // Calculate monthly revenue for this branch
       const monthlyRevenue = await this.entityManager
         .getRepository(AuditEntity)
         .createQueryBuilder('audit')
@@ -892,12 +852,10 @@ export class DashboardService {
         .select('SUM(audit.amount)', 'total')
         .getRawOne();
 
-      // Get manager (first barber with manager role or first barber)
       const manager =
         branch.barbers.find((b) => b.user?.role === RolesEnum.Manager) ||
         branch.barbers[0];
 
-      // Format working hours
       const workingHours =
         branch.workingHours.length > 0
           ? `${branch.workingHours[0].startTime} - ${branch.workingHours[0].endTime}`
@@ -940,7 +898,6 @@ export class DashboardService {
     const employeeDetails: EmployeeOverviewDto[] = [];
 
     for (const employee of employees) {
-      // Calculate monthly revenue for this employee
       const monthlyRevenue = await this.entityManager
         .getRepository(AuditEntity)
         .createQueryBuilder('audit')
@@ -949,7 +906,6 @@ export class DashboardService {
         .select('SUM(audit.amount)', 'total')
         .getRawOne();
 
-      // Get appointments count for this employee
       const appointmentsCount = await this.entityManager
         .getRepository(BookingEntity)
         .createQueryBuilder('booking')

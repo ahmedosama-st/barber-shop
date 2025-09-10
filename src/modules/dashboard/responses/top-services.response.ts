@@ -23,7 +23,7 @@ export class TopServiceDto {
   @Expose()
   count: number;
   @Expose()
-  percentage: number
+  percentage: number;
   @ApiProperty({
     description: 'Total revenue generated from this service',
     example: 2250,

@@ -11,7 +11,6 @@ import {
 } from 'typeorm';
 import { UserEntity } from '@modules/user/entities/user.entity';
 import { BarberEntity } from '@modules/barber/entities/barber.entity';
-import { TimeSlotEntity } from '@modules/booking/entities/time-slot.entity';
 import { ServiceEntity } from '@modules/service/entities/service.entity';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { BranchEntity } from '@modules/branch/entities/branch.entity';
@@ -30,14 +29,6 @@ export class BookingEntity extends AbstractEntity {
   @ManyToOne(() => BarberEntity, (barber) => barber.bookings)
   @JoinColumn({ name: 'barber_id' })
   barber: BarberEntity;
-
-  @ManyToMany(() => TimeSlotEntity, (timeSlot) => timeSlot.bookings)
-  @JoinTable({
-    name: 'bookings_time_slots',
-    joinColumn: { name: 'booking_id', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'time_slot_id', referencedColumnName: 'id' },
-  })
-  timeSlots: TimeSlotEntity[];
 
   @ManyToMany(() => ServiceEntity, (service) => service.bookings)
   @JoinTable({
@@ -87,12 +78,6 @@ export class BookingEntity extends AbstractEntity {
   @Column({ type: 'varchar', nullable: true })
   cancellationReason: string | null;
 
-  @Column({ type: 'boolean', default: false })
-  isConfirmed: boolean;
-
-  @Column({ type: 'timestamp', default: null })
-  bookingDate: Date;
-
   @OneToOne(() => ReviewEntity, (review) => review.booking)
   review: ReviewEntity;
 
@@ -107,7 +92,13 @@ export class BookingEntity extends AbstractEntity {
 
   @OneToOne(() => AuditEntity, (audit) => audit.booking)
   audit: AuditEntity;
-  
+
   @Column({ type: 'jsonb', nullable: true })
   priceSnapshot: PriceSnapshotDto;
+
+  @Column({ type: 'timestamp' })
+  startsAt: Date;
+
+  @Column({ type: 'timestamp' })
+  endsAt: Date;
 }

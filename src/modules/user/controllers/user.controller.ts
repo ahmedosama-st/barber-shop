@@ -7,7 +7,7 @@ import {
   Post,
   Put,
   Body,
-  Query
+  Query,
 } from '@nestjs/common';
 import { UserService } from '@modules/user/services/user.service';
 import { UUID } from '@common/types/uuid.type';
@@ -80,14 +80,15 @@ export class UserController {
     return this.userService.create(
       createUserRequest,
       null, // no picture
-      RolesEnum.Admin // specify admin role
+      RolesEnum.Admin, // specify admin role
     );
   }
 
   @Post('managers-owners')
   @ApiOperation({
     summary: 'Create Owner or Manager User',
-    description: 'Creates a new user with Owner or Manager role. Only existing admins can use this endpoint.',
+    description:
+      'Creates a new user with Owner or Manager role. Only existing admins can use this endpoint.',
   })
   @ApiResponse({
     type: UserDto,
@@ -105,21 +106,22 @@ export class UserController {
   @Roles(RolesEnum.Admin) // Only existing admins can create owners and managers
   @ApiBearerAuth()
   async createOwnerOrManager(
-    @Body() createUserRequest: CreateOwnerManagerRequest
+    @Body() createUserRequest: CreateOwnerManagerRequest,
   ) {
     const { role, shopId, ...userRequest } = createUserRequest;
     return this.userService.createOwnerOrManager(
       userRequest,
       null, // no picture
       role, // specify owner or manager role
-      shopId // shop to assign to
+      shopId, // shop to assign to
     );
   }
 
   @Get('managers-owners')
   @ApiOperation({
     summary: 'Get Managers and Owners',
-    description: 'Retrieves all users with Manager or Owner roles. Only existing admins can use this endpoint. Supports filtering by name and role.',
+    description:
+      'Retrieves all users with Manager or Owner roles. Only existing admins can use this endpoint. Supports filtering by name and role.',
   })
   @ApiResponse({
     type: [UserDto],
@@ -136,16 +138,15 @@ export class UserController {
   })
   @Roles(RolesEnum.Admin) // Only existing admins can access this endpoint
   @ApiBearerAuth()
-  async getManagersAndOwners(
-    @Query() query: GetUsersQueryDto
-  ) {
+  async getManagersAndOwners(@Query() query: GetUsersQueryDto) {
     return this.userService.getManagersAndOwners(query);
   }
 
   @Put('managers-owners/:id')
   @ApiOperation({
     summary: 'Update Manager or Owner User',
-    description: 'Updates an existing user with Manager or Owner role. Only existing admins can use this endpoint. Password updates are not allowed through this endpoint.',
+    description:
+      'Updates an existing user with Manager or Owner role. Only existing admins can use this endpoint. Password updates are not allowed through this endpoint.',
   })
   @ApiResponse({
     type: UserDto,
@@ -172,7 +173,7 @@ export class UserController {
   @ApiBearerAuth()
   async updateManagerOrOwner(
     @Param('id', ParseUUIDPipe) userId: UUID,
-    @Body() updateRequest: UpdateManagerOwnerRequest
+    @Body() updateRequest: UpdateManagerOwnerRequest,
   ) {
     return this.userService.updateManagerOrOwner(userId, updateRequest);
   }

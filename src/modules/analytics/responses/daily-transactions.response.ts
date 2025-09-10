@@ -5,8 +5,8 @@ export interface TransactionDetails {
   customerName: string;
   serviceName: string;
   serviceDuration: number;
-  startTime: string;
-  endTime: string;
+  startTime: Date;
+  endTime: Date;
   amount: number;
   paymentMethod: string;
   staffMemberName: string;

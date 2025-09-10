@@ -13,7 +13,7 @@ import { BookingEntity } from '../booking/entities/booking.entity';
 @Module({
   imports: [
     CommonModule,
-    TypeOrmModule.forFeature([AuditEntity, FailedPaymentEntity,BookingEntity]),
+    TypeOrmModule.forFeature([AuditEntity, FailedPaymentEntity, BookingEntity]),
     BookingModule,
     PointsModule,
     SettingsModule,

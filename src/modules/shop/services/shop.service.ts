@@ -91,7 +91,7 @@ export class ShopService {
       .getRawOne();
 
     if (!avgShopRating) {
-      this.logger.error(
+      this.logger.warn(
         'Failed to calculate shop rating',
         'ShopService.updateRating',
       );
@@ -140,38 +140,44 @@ export class ShopService {
     }
 
     // Count active branches
-    const activeBranches = shop.branches?.filter(branch => branch.isActive).length || 0;
+    const activeBranches =
+      shop.branches?.filter((branch) => branch.isActive).length || 0;
 
     // Count employees from shop users (excluding customers)
-    const shopEmployees = shop.users?.filter(user => 
-      user.role !== RolesEnum.Customer
-    ) || [];
-    
+    const shopEmployees =
+      shop.users?.filter((user) => user.role !== RolesEnum.Customer) || [];
+
     // Count employees from branch barbers
-    const branchEmployees = shop.branches?.flatMap(branch => 
-      branch.barbers?.map(barber => barber.user) || []
-    ) || [];
-    
+    const branchEmployees =
+      shop.branches?.flatMap(
+        (branch) => branch.barbers?.map((barber) => barber.user) || [],
+      ) || [];
+
     // Combine all employees and remove duplicates by user ID
     const allEmployees = [...shopEmployees, ...branchEmployees];
-    const uniqueEmployees = allEmployees.filter((user, index, self) => 
-      index === self.findIndex(u => u.id === user.id)
+    const uniqueEmployees = allEmployees.filter(
+      (user, index, self) => index === self.findIndex((u) => u.id === user.id),
     );
-    
-    const activeEmployees = uniqueEmployees.filter(user => user.isActive).length;
-    const inactiveEmployees = uniqueEmployees.filter(user => !user.isActive).length;
+
+    const activeEmployees = uniqueEmployees.filter(
+      (user) => user.isActive,
+    ).length;
+    const inactiveEmployees = uniqueEmployees.filter(
+      (user) => !user.isActive,
+    ).length;
 
     const companyProfile: CompanyProfileDto = {
       company: {
         name: shop.company_name || shop.name,
-        commercial_registration_number: shop.commercial_registration_number || '',
-        iban: shop.iban || ''
+        commercial_registration_number:
+          shop.commercial_registration_number || '',
+        iban: shop.iban || '',
       },
       summary: {
         active_branches: activeBranches,
         active_employees: activeEmployees,
-        inactive_employees: inactiveEmployees
-      }
+        inactive_employees: inactiveEmployees,
+      },
     };
 
     return plainToInstance(CompanyProfileDto, companyProfile, {

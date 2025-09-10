@@ -53,5 +53,4 @@ export class AnalyticsSummaryDto {
     hour: string;
     count: number;
   }[];
-  utilizationRate: number;
 }

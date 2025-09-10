@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose, Transform, Type } from 'class-transformer';
 import { ServiceDto } from '@modules/service/dtos/service.dto';
-import { TimeSlotDto } from '@modules/booking/dtos/time-slot.dto';
 import { BookingStatusEnum } from '@modules/booking/enums/booking-status.enum';
 import { UserDto } from '@modules/user/dto/user.dto';
 import { BarberDto } from '@modules/barber/dtos/barber.dto';
@@ -9,9 +8,10 @@ import { BranchDto } from '@modules/branch/dtos/branch.dto';
 import { ShopDto } from '@modules/shop/dtos/shop.dto';
 import { Collection } from '@common/helpers/collection';
 import { UUID } from '@common/types/uuid.type';
-import dayjs from 'dayjs';
 import { formatDuration } from '@common/helpers/helper-fns'; // ES 2015
 import { PriceSnapshotDto } from '@modules/booking/dtos/price-snapshot.dto';
+import dayjs from 'dayjs';
+import { KSA_TIMEZONE } from '@common/constants';
 
 export class BookingDto {
   @ApiProperty({
@@ -36,16 +36,6 @@ export class BookingDto {
       : value,
   )
   user: UserDto;
-
-  @ApiProperty({
-    description: 'The date of the booking',
-    type: String,
-    format: 'date',
-    example: '2023-12-15',
-  })
-  @Expose()
-  @Transform(({ value }) => dayjs(value).format('YYYY-MM-DD'))
-  bookingDate: Date;
 
   @ApiProperty({
     description: 'The total amount for the booking',
@@ -158,19 +148,6 @@ export class BookingDto {
   shop: Omit<ShopDto, 'branches'>;
 
   @ApiProperty({
-    description: 'Time slots associated with the booking',
-    type: [TimeSlotDto],
-  })
-  @Expose()
-  @Transform(({ value }) =>
-    value && value.length
-      ? value.map((ts) => Collection.from(ts).without(['date']).fold())
-      : null,
-  )
-  @Type(() => TimeSlotDto)
-  timeSlots: TimeSlotDto[];
-
-  @ApiProperty({
     description: 'Services booked for this appointment',
     type: [ServiceDto],
   })
@@ -183,8 +160,6 @@ export class BookingDto {
   @Type(() => ServiceDto)
   services: Omit<ServiceDto, 'averageDuration'>[];
 
-  isConfirmed: boolean;
-  
   @ApiProperty({
     description: 'Price calculation snapshot with detailed breakdown',
     type: PriceSnapshotDto,
@@ -193,4 +168,26 @@ export class BookingDto {
   @Expose()
   @Type(() => PriceSnapshotDto)
   priceSnapshot?: PriceSnapshotDto;
+
+  @ApiProperty({
+    description: 'The date the booking starts, in YYYY-MM-DD HH:mm format',
+    type: Date,
+    example: '2025-09-11 14:00',
+  })
+  @Expose()
+  @Transform(({ value }) =>
+    dayjs(value).tz(KSA_TIMEZONE).format('YYYY-MM-DD HH:mm:ss'),
+  )
+  startsAt: Date;
+
+  @ApiProperty({
+    description: 'The date the booking ends, in YYYY-MM-DD HH:mm format',
+    type: Date,
+    example: '2025-09-11 15:00',
+  })
+  @Expose()
+  @Transform(({ value }) =>
+    dayjs(value).tz(KSA_TIMEZONE).format('YYYY-MM-DD HH:mm:ss'),
+  )
+  endsAt: Date;
 }

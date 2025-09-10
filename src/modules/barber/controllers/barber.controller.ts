@@ -32,6 +32,7 @@ import { UpdateBarberWorkingHoursRequest } from '@modules/barber/requests/update
 import { BarberSpecializationDto } from '@modules/barber/dtos/barber-specialization.dto';
 import { BarberVacationRequest } from '@modules/barber/requests/barber-vacation.request';
 import { UpdateBarberSpecializationRequest } from '@modules/barber/requests/update-barber-specialization.request';
+import { GetNextAvailableDateRequest } from '@modules/barber/requests/get-next-available-date.request';
 
 @ApiTags('Barbers')
 @Controller('barbers')
@@ -87,7 +88,8 @@ export class BarberController {
   @Post(':barberId/specialization')
   @ApiOperation({
     summary: 'Add or delete specialization for a barber',
-    description: 'Allows adding or deleting specialization for a specific barber.',
+    description:
+      'Allows adding or deleting specialization for a specific barber.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -96,9 +98,13 @@ export class BarberController {
   @ApiBearerAuth()
   async updateBarberSpecialization(
     @Param('barberId', ParseUUIDPipe) barberId: UUID,
-    @Body() updateBarberSpecializationRequest: UpdateBarberSpecializationRequest,
+    @Body()
+    updateBarberSpecializationRequest: UpdateBarberSpecializationRequest,
   ) {
-    return this.barberService.updateBarberSpecialization(barberId, updateBarberSpecializationRequest);
+    return this.barberService.updateBarberSpecialization(
+      barberId,
+      updateBarberSpecializationRequest,
+    );
   }
 
   @Post('/:barberId/schedule')
@@ -111,13 +117,30 @@ export class BarberController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'The schedule of the barber',
-    type: Object,
+    type: [String],
   })
   getSchedule(
     @Param('barberId', ParseUUIDPipe) barberId: UUID,
     @Body() getBarberScheduleRequest: GetBarberScheduleRequest,
   ) {
-    return this.barberService.getSchedule(barberId, getBarberScheduleRequest);
+    return this.barberService.getFormattedAvailableTimeSlots({
+      barberId,
+      ...getBarberScheduleRequest,
+    });
+  }
+
+  @Post(':barberId/next-available')
+  async getNextAvailable(
+    @Param('barberId', ParseUUIDPipe) barberId: UUID,
+    @Body() getNextAvailableDateRequest: GetNextAvailableDateRequest,
+  ): Promise<{ nextAvailable: string | null }> {
+    const nextAvailable = await this.barberService.getNextAvailableSlot(
+      barberId,
+      getNextAvailableDateRequest.duration,
+      getNextAvailableDateRequest.branchId,
+    );
+
+    return { nextAvailable };
   }
 
   @Get('shift')
@@ -153,7 +176,7 @@ export class BarberController {
   }
 
   @Patch('/:barberId')
-  @Roles(RolesEnum.Admin,RolesEnum.Barber, RolesEnum.Manager)
+  @Roles(RolesEnum.Admin, RolesEnum.Barber, RolesEnum.Manager)
   async update(
     @Param('barberId') barberId: UUID,
     @Body() updateBarberRequest: UpdateBarberRequest,

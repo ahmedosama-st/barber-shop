@@ -64,7 +64,12 @@ export class ShopController {
   @Get('owner/company-profile')
   @Roles(RolesEnum.Owner, RolesEnum.Admin)
   @ApiResponse({ status: HttpStatus.OK, type: CompanyProfileDto })
-  @ApiQuery({ name: 'owner_id', required: false, type: String, description: 'Optional owner ID, defaults to authenticated user' })
+  @ApiQuery({
+    name: 'owner_id',
+    required: false,
+    type: String,
+    description: 'Optional owner ID, defaults to authenticated user',
+  })
   @ApiBearerAuth()
   async getCompanyProfile(
     @UserId() currentUserId: UUID,

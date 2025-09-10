@@ -1,17 +1,24 @@
 import { UUID } from '@common/types/uuid.type';
 import {
-  ArrayMinSize,
-  ArrayUnique,
-  IsArray,
+  IsDateString,
   IsNotEmpty,
+  IsOptional,
+  IsPositive,
   IsUUID,
 } from 'class-validator';
 
 export class GetBarberScheduleRequest {
+  barberId: UUID;
+
   @IsNotEmpty()
-  @IsArray()
-  @ArrayMinSize(1)
-  @IsUUID(4, { each: true })
-  @ArrayUnique()
-  services: UUID[];
+  @IsDateString({ strict: true })
+  date: Date;
+
+  @IsNotEmpty()
+  @IsPositive()
+  duration: number;
+
+  @IsOptional()
+  @IsUUID(4)
+  branchId?: UUID;
 }

@@ -4,6 +4,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -12,8 +13,6 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Exclude, Type } from 'class-transformer';
-import { AttachTimeSlotRequest } from '@modules/booking/requests/attach-time-slot.request';
-import { IsValidTimeRange } from '@common/validators/is-valid-time-range.validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { VerifiedDiscountsDto } from '@modules/booking/dtos/verified-discounts.dto';
 
@@ -49,14 +48,22 @@ export class CreateBookingRequest {
   shopId: UUID;
 
   @ApiProperty({
-    description: 'Time slot details',
-    type: AttachTimeSlotRequest, // Swagger will use the metadata from AttachTimeSlotRequest to document this field.
+    description: 'Start time in ISO 8601 format',
+    type: 'string',
+    example: '2025-09-11 10:30:00',
   })
   @IsNotEmpty()
-  @ValidateNested({ each: true })
-  @Type(() => AttachTimeSlotRequest)
-  @IsValidTimeRange()
-  timeslot: AttachTimeSlotRequest;
+  @IsDateString({ strict: true })
+  startsAt: Date;
+
+  @ApiProperty({
+    description: 'End time in ISO 8601 format',
+    type: 'string',
+    example: '2025-09-11 11:30:00',
+  })
+  @IsNotEmpty()
+  @IsDateString({ strict: true })
+  endsAt: Date;
 
   @ApiProperty({
     description: 'List of service IDs',

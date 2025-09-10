@@ -116,11 +116,11 @@ export class ServiceService {
     }
 
     const services = await queryBuilder.getMany();
-    
+
     // if (!services || services.length === 0) {
     //   throw new NotFoundException('No services found');
     // }
-    
+
     return plainToInstance(ServiceDto, services, {
       excludeExtraneousValues: true,
     });
