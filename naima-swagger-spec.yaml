@@ -1072,10 +1072,31 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                type: array
+                items:
+                  type: string
       security:
         - bearer: []
       summary: Get the schedule of a barber
+      tags: *a9
+  /api/barbers/{barberId}/next-available:
+    post:
+      operationId: BarberController_getNextAvailable
+      parameters:
+        - name: barberId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetNextAvailableDateRequest"
+      responses:
+        "201":
+          description: ""
       tags: *a9
   /api/barbers/shift:
     get:
@@ -1232,14 +1253,6 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CancelBookingRequest"
-      responses:
-        "200":
-          description: ""
-      tags: *a10
-  /api/bookings/generate_timeslots:
-    get:
-      operationId: BookingController_generateTimeslots
-      parameters: []
       responses:
         "200":
           description: ""
@@ -2210,9 +2223,6 @@ components:
         - yearsOfExperience
         - service
         - priceOverride
-    TimeSlotDto:
-      type: object
-      properties: {}
     PriceSnapshotDto:
       type: object
       properties:
@@ -2263,11 +2273,6 @@ components:
           description: Details of the user associated with the booking
           allOf:
             - $ref: "#/components/schemas/UserDto"
-        bookingDate:
-          type: string
-          description: The date of the booking
-          format: date
-          example: 2023-12-15
         totalAmount:
           type: number
           description: The total amount for the booking
@@ -2311,11 +2316,6 @@ components:
         shop:
           type: object
           description: Details about the shop associated with the booking
-        timeSlots:
-          description: Time slots associated with the booking
-          type: array
-          items:
-            $ref: "#/components/schemas/TimeSlotDto"
         services:
           description: Services booked for this appointment
           type: array
@@ -2325,10 +2325,19 @@ components:
           description: Price calculation snapshot with detailed breakdown
           allOf:
             - $ref: "#/components/schemas/PriceSnapshotDto"
+        startsAt:
+          format: date-time
+          type: string
+          description: The date the booking starts, in YYYY-MM-DD HH:mm format
+          example: 2025-09-11 14:00
+        endsAt:
+          format: date-time
+          type: string
+          description: The date the booking ends, in YYYY-MM-DD HH:mm format
+          example: 2025-09-11 15:00
       required:
         - id
         - user
-        - bookingDate
         - totalAmount
         - totalDuration
         - paymentDate
@@ -2338,8 +2347,9 @@ components:
         - barber
         - branch
         - shop
-        - timeSlots
         - services
+        - startsAt
+        - endsAt
     WorkingHourExclusionDto:
       type: object
       properties:
@@ -2526,7 +2536,7 @@ components:
           type: boolean
           description: Indicates whether the branch is marked as favorite by the user
           example: false
-        commissionPercentage:
+        commission:
           type: number
           description: Commission percentage for the branch
           example: 10
@@ -2546,7 +2556,7 @@ components:
         - barbers
         - isOpen
         - isFavorite
-        - commissionPercentage
+        - commission
     CreateOwnerManagerRequest:
       type: object
       properties:
@@ -2646,18 +2656,12 @@ components:
     SettingsDto:
       type: object
       properties:
-        slotDuration:
+        bookingDivider:
           type: number
           description: Slot duration in minutes
           minimum: 1
           maximum: 60
           example: 30
-        slotTolerance:
-          type: number
-          description: Tolerance in minutes for booking slots
-          minimum: 0
-          maximum: 30
-          example: 15
         radiusThresholdInKM:
           type: number
           description: Radius threshold in kilometers for location-based services
@@ -2774,6 +2778,10 @@ components:
           type: string
           example: VAT123456789
           description: Tax number of the branch
+        commission:
+          type: number
+          example: 15
+          description: The commission percentage for the branch
       required:
         - longitude
         - countryCode
@@ -2784,6 +2792,7 @@ components:
         - buildingNumber
         - postalCode
         - taxNumber
+        - commission
     UpdateBranchRequest:
       type: object
       properties:
@@ -3198,6 +3207,9 @@ components:
     GetBarberScheduleRequest:
       type: object
       properties: {}
+    GetNextAvailableDateRequest:
+      type: object
+      properties: {}
     CreateBarberRequest:
       type: object
       properties:
@@ -3436,28 +3448,6 @@ components:
         - breakdown
         - currency
         - calculatedAt
-    AttachTimeSlotRequest:
-      type: object
-      properties:
-        startTime:
-          type: string
-          description: Start time in HH:mm format
-          example: 10:30
-          pattern: ^[0-9]{2}:[0-9]{2}$
-        endTime:
-          type: string
-          description: End time in HH:mm format
-          example: 11:30
-          pattern: ^[0-9]{2}:[0-9]{2}$
-        date:
-          type: string
-          description: Date of the booking in ISO 8601 format
-          format: date
-          example: 2023-12-01
-      required:
-        - startTime
-        - endTime
-        - date
     VerifiedDiscountsDto:
       type: object
       properties:
@@ -3488,10 +3478,14 @@ components:
           type: string
           description: ID of the shop
           format: uuid
-        timeslot:
-          description: Time slot details
-          allOf:
-            - $ref: "#/components/schemas/AttachTimeSlotRequest"
+        startsAt:
+          type: string
+          description: Start time in ISO 8601 format
+          example: 2025-09-11 10:30:00
+        endsAt:
+          type: string
+          description: End time in ISO 8601 format
+          example: 2025-09-11 11:30:00
         serviceIds:
           description: List of service IDs
           example:
@@ -3517,7 +3511,8 @@ components:
         - barberId
         - branchId
         - shopId
-        - timeslot
+        - startsAt
+        - endsAt
         - serviceIds
         - totalAmount
     CancelBookingRequest:

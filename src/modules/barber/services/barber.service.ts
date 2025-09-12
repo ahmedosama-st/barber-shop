@@ -679,25 +679,68 @@ export class BarberService {
       return [];
     }
 
+    /* ---------- NEW: determine the earliest moment we can start offering slots ---------- */
+    const divider =
+      await this.settingsService.getSettingsByKey('bookingDivider');
+    let effectiveStartTime = workingHours.startTime; // HH:mm:ss
+    const nowKSA = dayjs().tz(KSA_TIMEZONE);
+
+    if (ksaDate.isSame(nowKSA, 'day')) {
+      // today – do not show past time slots
+      const [startHr, startMin] = workingHours.startTime.split(':').map(Number);
+      const workStartToday = ksaDate
+        .clone()
+        .set('hour', startHr)
+        .set('minute', startMin)
+        .set('second', 0)
+        .set('millisecond', 0);
+
+      if (nowKSA.isAfter(workStartToday)) {
+        // round current time **up** to the next divider (e.g. 5-minute) boundary
+        const minutesFromMidnight = nowKSA.hour() * 60 + nowKSA.minute();
+        const roundedMinutes =
+          Math.ceil(minutesFromMidnight / divider) * divider;
+
+        const roundedNow = ksaDate
+          .clone()
+          .startOf('day')
+          .add(roundedMinutes, 'minute');
+
+        // if rounded “now” is still before the working-hours end we use it
+        if (
+          roundedNow.isBefore(
+            ksaDate
+              .clone()
+              .set('hour', Number(workingHours.endTime.split(':')[0]))
+              .set('minute', Number(workingHours.endTime.split(':')[1])),
+          )
+        ) {
+          effectiveStartTime = roundedNow.format('HH:mm:ss');
+        } else {
+          // current time already after end of shift
+          return [];
+        }
+      }
+    }
+    /* ------------------------------------------------------------------------- */
+
     const dayStartKSA = ksaDate.startOf('day');
     const dayEndKSA = ksaDate.endOf('day');
-
-    const dayStartUTC = dayStartKSA.utc().toDate();
-    const dayEndUTC = dayEndKSA.utc().toDate();
 
     const existingBookings = await this.bookingRepository.find({
       where: {
         barber: { id: barberId },
-        startsAt: Between(dayStartUTC, dayEndUTC),
+        startsAt: Between(dayStartKSA.utc().toDate(), dayEndKSA.utc().toDate()),
         status: In(['Pending', 'Confirmed']),
       },
       order: { startsAt: 'ASC' },
     });
 
+    // use effectiveStartTime instead of shift’s original start
     const allSlots = this.generateTimeSlots(
-      workingHours.startTime,
+      effectiveStartTime,
       workingHours.endTime,
-      await this.settingsService.getSettingsByKey('bookingDivider'),
+      divider,
       ksaDate.toDate(),
     );
 
